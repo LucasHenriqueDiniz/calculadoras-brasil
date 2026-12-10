@@ -21,6 +21,7 @@ import {
 } from "@/lib/calculators/energy-tariffs";
 import { formatLongDate, formatNumber, formatShortDate } from "@/lib/format";
 import { lastmodFor } from "@/lib/seo-pages";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /**
  * One distributor's tariff: today, every period since ANEEL's series starts, its place in the
@@ -262,9 +263,12 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
         </Prose>
 
         <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+          <ScrollRegion
+            labelledBy="tariff-history-table-caption"
+            className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+          >
             <table className="w-full min-w-[720px] text-sm" data-table="history">
-              <caption className="sr-only">
+              <caption id="tariff-history-table-caption" className="sr-only">
                 Tarifa residencial B1 da {page.name} em cada período publicado pela ANEEL
               </caption>
               <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -335,7 +339,7 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
 
         <Prose>
@@ -369,9 +373,12 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
         </Prose>
 
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+          <ScrollRegion
+            labelledBy="tariff-bill-table-caption"
+            className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+          >
             <table className="w-full text-sm" data-table="bill">
-              <caption className="sr-only">
+              <caption id="tariff-bill-table-caption" className="sr-only">
                 Custo da energia por consumo mensal na tarifa da {page.name}, sem impostos
               </caption>
               <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -397,7 +404,7 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
 
         <Prose>

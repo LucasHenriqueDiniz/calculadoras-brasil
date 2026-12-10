@@ -23,6 +23,7 @@ import {
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const meta = {
   slug: "irpf-2026",
@@ -168,7 +169,7 @@ function IrpfCalculator() {
         de 2025, as tabelas são outras. Para ela, use o{" "}
         <a
           href="https://www27.receita.fazenda.gov.br/simulador-irpf/"
-          className="text-primary underline-offset-2 hover:underline"
+          className="text-primary underline underline-offset-2"
           rel="noopener noreferrer"
         >
           simulador da Receita Federal
@@ -375,7 +376,7 @@ function IrpfCalculator() {
         </Prose>
       </DisclaimerBox>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <CopyResultButton value={`IRPF 2026: ${formatBRL(result.calculatedTax)}`} />
         <ShareResultButton
           title="Meu IRPF 2026"
@@ -406,9 +407,12 @@ function RegimeThresholdSection() {
         <em>além do INSS</em> você precisa ter? A tabela abaixo foi calculada pela própria
         calculadora, com as regras do ano-calendário 2026.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="irpf-2026-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[640px] text-sm">
-          <caption className="sr-only">
+          <caption id="irpf-2026-table-caption" className="sr-only">
             Deduções necessárias para a declaração completa compensar, por renda anual, em 2026
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -448,7 +452,7 @@ function RegimeThresholdSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         Para chegar a esse valor, some o que você pode deduzir: R$ 2.275,08 por dependente, as
         despesas de saúde (sem limite), a educação (até R$ 3.561,50 por pessoa) e o PGBL (até 12% da

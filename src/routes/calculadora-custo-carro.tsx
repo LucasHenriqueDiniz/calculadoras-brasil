@@ -39,6 +39,7 @@ import { BRAZILIAN_STATES } from "@/lib/public-data/states";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const meta = getCalculator("custo-carro")!;
 const PAGE_TITLE = "Calculadora de Custo de Carro no Brasil";
@@ -774,9 +775,12 @@ function FuelByStateSection() {
         da ANP de {SURVEY_WEEK}. O etanol saía mais barato em {ETHANOL_STATES.length} estados, os
         primeiros da lista.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="custo-carro-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[640px] text-sm">
-          <caption className="sr-only">
+          <caption id="custo-carro-table-caption" className="sr-only">
             Preço médio da gasolina e do etanol por estado e qual sai mais barato por mês
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -830,7 +834,7 @@ function FuelByStateSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         Fonte:{" "}
         <a href={ANP_WEEKLY_SNAPSHOT.sourceUrl} target="_blank" rel="noreferrer">

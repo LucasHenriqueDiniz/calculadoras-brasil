@@ -120,7 +120,11 @@ function BlogPost() {
             investimento, menor o imposto pago no resgate.
           </p>
 
-          <Button asChild className="my-6" size="lg">
+          <Button
+            asChild
+            className="my-6 h-auto min-h-10 whitespace-normal py-2 text-center"
+            size="lg"
+          >
             <a href="/calculadora-irpf-2026">Simular impacto do IRPF nos meus investimentos</a>
           </Button>
         </Prose>

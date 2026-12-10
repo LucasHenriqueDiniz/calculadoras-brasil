@@ -29,6 +29,7 @@ import {
 import { calculateMovingCost, type MovingCostInput } from "@/lib/calculators/movingCost";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const PAGE_TITLE = "Calculadora de custo de mudança residencial";
 const DESCRIPTION =
@@ -284,9 +285,12 @@ function FreightFloorSection() {
         22/2026, em vigor desde {COEFFICIENTS_FROM}. É o piso do caminhão: o orçamento de uma
         mudança soma embalagem, carregamento, montagem e seguro.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="custo-mudanca-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">
+          <caption id="custo-mudanca-table-caption" className="sr-only">
             Piso mínimo de frete da ANTT para carga geral por distância e tamanho do caminhão
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -329,7 +333,7 @@ function FreightFloorSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         O custo por km cai com a distância porque a carga e a descarga são pagas uma vez só. A ANTT
         revisa os coeficientes, e é obrigada a revisá-los sempre que o diesel varia mais de 5% (Lei

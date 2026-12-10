@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { PageShell, PageHeader } from "@/components/layout/PageShell";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { ANTT_COEFFICIENTS_IN_FORCE_FROM } from "@/lib/calculators/antt-freight-floor";
 import { ETHANOL_YIELD_PERCENT } from "@/lib/calculators/carCost";
 import { INSS_CEILING, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
@@ -431,8 +432,14 @@ function MetodologiaPage() {
                 ficar indisponíveis. Todos os campos continuam editáveis para você usar os seus
                 valores.
               </p>
-              <div className="overflow-x-auto rounded-xl border border-border">
+              <ScrollRegion
+                labelledBy="sources-table-caption"
+                className="rounded-xl border border-border"
+              >
                 <table className="w-full border-collapse text-left text-sm">
+                  <caption id="sources-table-caption" className="sr-only">
+                    Fontes de dados públicos usadas nas calculadoras, com atualização e limitações
+                  </caption>
                   <thead className="bg-muted/50 text-foreground">
                     <tr>
                       <th className="px-4 py-3 font-semibold">Fonte</th>
@@ -454,7 +461,7 @@ function MetodologiaPage() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ScrollRegion>
             </SectionCard>
 
             <SectionCard section={section("limitacoes")}>

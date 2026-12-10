@@ -20,6 +20,7 @@ import {
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const PAGE_TITLE = "Calculadora de Salário Líquido 2026";
 const PAGE_DESCRIPTION =
@@ -130,9 +131,12 @@ function SalaryTableSection() {
         é exatamente o que você veria digitando aquele salário bruto no formulário acima.
       </p>
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="salario-liquido-table-caption"
+        className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[720px] text-sm">
-          <caption className="sr-only">
+          <caption id="salario-liquido-table-caption" className="sr-only">
             Salário líquido mensal em 2026 por salário bruto, sem dependentes
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -194,7 +198,7 @@ function SalaryTableSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="text-xs text-muted-foreground">
         Valores mensais. S: desconto simplificado de R$ 607,20. L: deduções legais (INSS,
         dependentes e previdência). Em cada linha vale o que for mais vantajoso.
@@ -333,10 +337,7 @@ function SalarioLiquidoCalculator() {
         <p className="text-sm text-muted-foreground">
           Gastos com saúde e educação não entram no desconto mensal da folha: eles reduzem o imposto
           no ajuste anual. Para simular esse efeito, use a{" "}
-          <a
-            href="/calculadora-irpf-2026"
-            className="text-primary underline-offset-2 hover:underline"
-          >
+          <a href="/calculadora-irpf-2026" className="text-primary underline underline-offset-2">
             calculadora de IRPF
           </a>
           .
@@ -474,7 +475,7 @@ function SalarioLiquidoCalculator() {
         </Prose>
       </DisclaimerBox>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <CopyResultButton value={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`} />
         <ShareResultButton
           title="Meu salário líquido 2026"

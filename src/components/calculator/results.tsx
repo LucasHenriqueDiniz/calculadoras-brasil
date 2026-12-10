@@ -1,6 +1,7 @@
 import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, PieChart } from "lucide-react";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { formatBRL } from "@/lib/format";
 
 interface ResultSummaryCardProps {
@@ -32,19 +33,15 @@ export function ResultSummaryCard({
   if (displayTone === "primary") {
     return (
       <div className="min-w-0 overflow-hidden rounded-2xl border border-primary/20 bg-primary p-5 text-primary-foreground shadow-[var(--shadow-panel)]">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary-foreground/80">
-          {title}
-        </p>
+        <p className="text-xs font-semibold uppercase tracking-wide">{title}</p>
         <p className="mt-2 break-words font-display text-[clamp(1.75rem,7vw,2.25rem)] font-bold leading-tight [overflow-wrap:anywhere]">
           {displayValue}
         </p>
         {displayDescription ? (
-          <p className="mt-2 text-sm text-primary-foreground/85 [overflow-wrap:anywhere]">
-            {displayDescription}
-          </p>
+          <p className="mt-2 text-sm [overflow-wrap:anywhere]">{displayDescription}</p>
         ) : null}
         {secondaryValue ? (
-          <p className="mt-2 text-xs text-primary-foreground/75 [overflow-wrap:anywhere]">
+          <p className="mt-2 text-xs [overflow-wrap:anywhere]">
             {secondaryLabel ? `${secondaryLabel}: ` : ""}
             {secondaryValue}
           </p>
@@ -94,6 +91,7 @@ export function BreakdownTable({
   title?: string;
   items?: LegacyBreakdownItem[];
 }) {
+  const captionId = useId();
   if (!rows && items) {
     return (
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
@@ -127,9 +125,11 @@ export function BreakdownTable({
   const colorMap = buildColorMap(tableRows);
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
-      <div className="overflow-x-auto">
+      <ScrollRegion labelledBy={captionId} className="focus-visible:-outline-offset-2">
         <table className="w-full text-sm">
-          {caption ? <caption className="sr-only">{caption}</caption> : null}
+          <caption id={captionId} className="sr-only">
+            {caption ?? "Custos mensais e anuais por categoria"}
+          </caption>
           <thead>
             <tr className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <th className="px-4 py-3 font-medium">Categoria</th>
@@ -187,7 +187,7 @@ export function BreakdownTable({
             </tr>
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </div>
   );
 }

@@ -37,6 +37,7 @@ import { BRAZILIAN_STATES } from "@/lib/public-data/states";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const meta = getCalculator("conta-de-luz")!;
 const PAGE_TITLE = "Calculadora de conta de luz por aparelho";
@@ -480,9 +481,14 @@ function ConsumptionTable({ result, rows, colorOf }: ConsumptionTableProps) {
             </span>
             <p className="text-sm font-semibold text-foreground">Consumo e custo por aparelho</p>
           </div>
-          <div className="overflow-x-auto">
+          <ScrollRegion
+            labelledBy="appliance-cost-table-caption"
+            className="focus-visible:-outline-offset-2"
+          >
             <table className="w-full text-sm">
-              <caption className="sr-only">Consumo e custo por aparelho</caption>
+              <caption id="appliance-cost-table-caption" className="sr-only">
+                Consumo e custo por aparelho
+              </caption>
               <thead>
                 <tr className="border-b border-border bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-3 font-medium">Aparelho</th>
@@ -543,7 +549,7 @@ function ConsumptionTable({ result, rows, colorOf }: ConsumptionTableProps) {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         </div>
       </div>
     </section>
@@ -900,9 +906,14 @@ function ApplianceTableSection() {
         a tarifa de exemplo de {formatBRL(DEFAULT_TARIFF)} por kWh. Ela está em ordem de consumo: os
         primeiros da lista são onde a economia rende mais.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="typical-use-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[560px] text-sm">
-          <caption className="sr-only">Consumo e custo mensal por aparelho, uso típico</caption>
+          <caption id="typical-use-table-caption" className="sr-only">
+            Consumo e custo mensal por aparelho, uso típico
+          </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th scope="col" className="px-3 py-2.5">
@@ -940,7 +951,7 @@ function ApplianceTableSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         Geladeiras e freezer aparecem com a potência média, não a da etiqueta, porque o compressor
         não fica ligado o tempo todo. Os demais usam a potência típica do aparelho. Para o seu caso,

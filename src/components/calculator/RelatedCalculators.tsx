@@ -23,7 +23,7 @@ export function RelatedCalculators({
       <h2 id="related-heading" className="font-display text-2xl text-foreground">
         Calculadoras relacionadas
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {list.map((c) => {
           const Icon = c.icon;
           return (
