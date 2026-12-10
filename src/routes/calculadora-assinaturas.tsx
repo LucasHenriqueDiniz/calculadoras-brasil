@@ -28,6 +28,7 @@ import {
 } from "@/lib/calculators/subscriptions";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const PAGE_TITLE = "Calculadora de gasto com assinaturas";
 const DESCRIPTION =
@@ -353,9 +354,12 @@ function AnnualPlanSection() {
         tabela foi calculada pela própria calculadora com os preços das páginas oficiais em{" "}
         {PRICES_CHECKED}.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="assinaturas-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[620px] text-sm">
-          <caption className="sr-only">
+          <caption id="assinaturas-table-caption" className="sr-only">
             Plano mensal e anual de serviços de streaming e a partir de quantos meses o anual
             compensa
           </caption>
@@ -396,7 +400,7 @@ function AnnualPlanSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         No Disney+, o plano anual é cobrado em 12 parcelas e a página avisa: "pagamento antecipado
         obrigatório". Os preços mudam; confira a página de cada serviço:{" "}

@@ -17,6 +17,7 @@ import { Prose } from "@/components/layout/PageShell";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const DEFAULTS: TaxFreeBenefitsInput = {
   monthlyGrossSalary: 5000,
@@ -191,9 +192,12 @@ function EquivalenceSection() {
         mês de vale-refeição. A coluna do aumento mostra quanto o salário bruto teria de subir para
         sobrar a mesma quantia depois do INSS e do imposto de renda.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="beneficios-fiscais-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[520px] text-sm">
-          <caption className="sr-only">
+          <caption id="beneficios-fiscais-table-caption" className="sr-only">
             Aumento bruto equivalente a R$ 800 de vale-refeição, por salário, em 2026
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -227,7 +231,7 @@ function EquivalenceSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         A diferença depende da faixa. Até cerca de R$ 5.000, a redução de 2026 isenta o salário do
         imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga INSS e

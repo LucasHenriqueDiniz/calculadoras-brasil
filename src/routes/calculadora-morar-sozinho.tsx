@@ -28,6 +28,7 @@ import {
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const meta = getCalculator("morar-sozinho")!;
 const PAGE_TITLE = "Calculadora de Custo para Morar Sozinho";
@@ -380,9 +381,12 @@ function CapitalCostSection() {
         lei define para um adulto por mês. Condomínio, contas e transporte ficam de fora, por isso é
         um piso, não o custo total.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="morar-sozinho-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[600px] text-sm">
-          <caption className="sr-only">
+          <caption id="morar-sozinho-table-caption" className="sr-only">
             Aluguel de {RENT_AREA_M2} m² e cesta básica por capital, setembro de 2026
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -420,7 +424,7 @@ function CapitalCostSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         O FipeZAP mede o preço pedido em anúncios de novos aluguéis de apartamentos de todos os
         tamanhos. Os de um dormitório custam mais por m²: no país,{" "}

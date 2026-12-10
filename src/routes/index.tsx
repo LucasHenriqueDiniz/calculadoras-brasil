@@ -89,17 +89,21 @@ function Home() {
 
                 <dl className="mt-5 space-y-3">
                   {heroExample.map((row) => (
-                    <div key={row.label}>
-                      <div className="flex items-center justify-between text-sm">
-                        <dt className="text-muted-foreground">{row.label}</dt>
-                        <dd className="font-medium text-foreground">{row.value}</dd>
-                      </div>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      key={row.label}
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 text-sm"
+                    >
+                      <dt className="text-muted-foreground">{row.label}</dt>
+                      <dd className="font-medium text-foreground">{row.value}</dd>
+                      <dd
+                        className="col-span-2 mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
+                        aria-hidden
+                      >
                         <div
                           className="h-full rounded-full bg-primary/70"
                           style={{ width: `${row.pct}%` }}
                         />
-                      </div>
+                      </dd>
                     </div>
                   ))}
                 </dl>

@@ -26,6 +26,7 @@ import {
 } from "@/lib/calculators/petCost";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const PAGE_TITLE = "Calculadora de custo de pet";
 const DESCRIPTION =
@@ -370,9 +371,12 @@ function FeedingSection() {
         {EXAMPLE_KCAL_PER_KG.toLocaleString("pt-BR")} kcal/kg a {formatBRL(EXAMPLE_PRICE_PER_KG)} o
         quilo.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="custo-pet-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[600px] text-sm">
-          <caption className="sr-only">
+          <caption id="custo-pet-table-caption" className="sr-only">
             Energia, porção diária e custo mensal de ração por peso do animal
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -412,7 +416,7 @@ function FeedingSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         São médias: a FEDIAF chama esses valores de ponto de partida, e cada animal pode precisar de
         mais ou de menos conforme atividade, raça e saúde. Com uma ração de mais energia por quilo,

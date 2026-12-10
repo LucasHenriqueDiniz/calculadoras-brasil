@@ -1,4 +1,6 @@
+import { useId } from "react";
 import { Check, X } from "lucide-react";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 export interface ComparisonItem {
   feature: string;
@@ -12,10 +14,13 @@ export interface ComparisonChartProps {
 }
 
 export function ComparisonChart({ title, columns, rows }: ComparisonChartProps) {
+  const captionId = useId();
   return (
-    <div className="my-8 overflow-x-auto">
+    <ScrollRegion labelledBy={captionId} className="my-8">
       <table className="w-full border-collapse border border-border">
-        <caption className="mb-4 text-sm font-semibold text-foreground">{title}</caption>
+        <caption id={captionId} className="mb-4 text-sm font-semibold text-foreground">
+          {title}
+        </caption>
         <thead>
           <tr className="bg-surface">
             <th className="border border-border bg-surface p-4 text-left font-semibold">
@@ -57,6 +62,6 @@ export function ComparisonChart({ title, columns, rows }: ComparisonChartProps) 
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRegion>
   );
 }

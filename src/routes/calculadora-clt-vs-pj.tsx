@@ -19,6 +19,7 @@ import { SIMPLES_ANNEX_III, SIMPLES_ANNEX_V } from "@/lib/calculators/simples-na
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const DEFAULTS: CltVsPjInput = {
   cltGrossSalary: 5000,
@@ -268,9 +269,12 @@ function BreakEvenSection() {
         {formatBRL(EXAMPLE_COSTS)} de custos mensais na empresa. Cada linha é o faturamento de
         equilíbrio que o formulário mostraria para aquele salário CLT.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="clt-vs-pj-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[640px] text-sm">
-          <caption className="sr-only">
+          <caption id="clt-vs-pj-table-caption" className="sr-only">
             Faturamento PJ de equilíbrio por salário CLT, em 2026, no Simples Nacional
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -308,7 +312,7 @@ function BreakEvenSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         A margem não cresce com o salário. Ela é maior nos salários baixos, onde os{" "}
         {formatBRL(EXAMPLE_COSTS)} de custos e o pró-labore mínimo pesam mais sobre a nota, cai na

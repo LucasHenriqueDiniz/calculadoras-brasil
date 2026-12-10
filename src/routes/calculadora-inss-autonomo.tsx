@@ -23,6 +23,7 @@ import { MINIMUM_WAGE, INSS_CEILING } from "@/lib/calculators/inss-constants";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /** The plan table: a man affiliated before the reform, with 30 years of contribution. */
 const TABLE_YEARS = 30;
@@ -279,9 +280,12 @@ function PlanTableSection() {
         antes da reforma e chega a {TABLE_YEARS} anos de contribuição. Ela compara o custo mensal
         dos dois planos com o benefício estimado de cada um.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="inss-autonomo-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[640px] text-sm">
-          <caption className="sr-only">
+          <caption id="inss-autonomo-table-caption" className="sr-only">
             Contribuição mensal e benefício estimado nos planos de 20% e 11%, em 2026
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -323,7 +327,7 @@ function PlanTableSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         Na linha do salário mínimo, os dois planos dão o mesmo benefício, e o de 20% só custa mais.
         A partir daí, o plano de 20% passa a comprar uma aposentadoria maior que um salário mínimo,

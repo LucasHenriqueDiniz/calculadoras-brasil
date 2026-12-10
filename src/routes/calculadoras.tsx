@@ -123,7 +123,7 @@ function CalculatorGuidePage() {
             Nas calculadoras de imposto e contribuição, as alíquotas, faixas e tetos usados estão
             explicados na página de cada uma. Nas de custo do dia a dia, as premissas de cada
             estimativa estão na{" "}
-            <Link to="/metodologia" className="text-primary underline-offset-2 hover:underline">
+            <Link to="/metodologia" className="text-primary underline underline-offset-2">
               metodologia
             </Link>
             . Em todos os casos, o resultado é uma estimativa educativa: não substitui a declaração

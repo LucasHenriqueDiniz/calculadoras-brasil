@@ -4,6 +4,7 @@ import { distributorPageByAgent } from "@/data/distributor-pages";
 import { distributorName, DISTRIBUTOR_NAMES } from "@/data/distributor-names";
 import { rankByTariff } from "@/lib/calculators/energy-tariffs";
 import { formatLongDate, formatNumber, formatShortDate } from "@/lib/format";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /**
  * Every distributor in force, most expensive first. The only importer of the full ANEEL snapshot
@@ -21,9 +22,12 @@ const pct = (value: number) => `${value > 0 ? "+" : ""}${formatNumber(value, 1)}
 export function TariffRankingTable() {
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6">
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="tariff-ranking-table-caption"
+        className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[720px] text-sm">
-          <caption className="sr-only">
+          <caption id="tariff-ranking-table-caption" className="sr-only">
             Tarifa residencial B1 de cada distribuidora em {formatLongDate(DATE)}, sem impostos, e a
             variação em 12 meses
           </caption>
@@ -94,7 +98,7 @@ export function TariffRankingTable() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
     </div>
   );
 }

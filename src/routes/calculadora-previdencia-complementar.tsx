@@ -17,6 +17,7 @@ import { Prose } from "@/components/layout/PageShell";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
+import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 const DEFAULTS: SupplementaryPensionInput = {
   monthlyPgblContribution: 1000,
@@ -225,9 +226,12 @@ function PgblSavingSection() {
         calculada pela calculadora de IRPF do próprio site, com um aporte no limite de 12% da renda,
         sem dependentes nem outras deduções.
       </p>
-      <div className="not-prose overflow-x-auto rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
+      <ScrollRegion
+        labelledBy="previdencia-complementar-table-caption"
+        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
+      >
         <table className="w-full min-w-[640px] text-sm">
-          <caption className="sr-only">
+          <caption id="previdencia-complementar-table-caption" className="sr-only">
             Economia de IRPF com um PGBL de 12% da renda, por renda anual, em 2026
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -269,7 +273,7 @@ function PgblSavingSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p>
         A coluna "Volta do aporte" é o imposto a menos dividido pelo aporte. Ela fica abaixo de
         27,5% porque, sem o PGBL, a declaração simplificada já desconta até R$ 17.640 da renda: o
