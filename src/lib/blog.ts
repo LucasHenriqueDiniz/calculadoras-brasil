@@ -21,6 +21,7 @@ export interface BlogPost {
   publishedAt: string;
   readingTime: number;
   keywords: string[];
+  /** Empty on a post whose page renders none. */
   faqs: Array<{ question: string; answer: string }>;
 }
 
@@ -42,38 +43,7 @@ export const blogPosts: Record<string, BlogPost> = {
       "aparelhos que consomem mais energia",
       "dicas de economia de energia",
     ],
-    faqs: [
-      {
-        question: "Quais aparelhos mais consomem energia em casa?",
-        answer:
-          "Chuveiro elétrico, ar-condicionado, geladeira e máquina de lavar roupa costumam liderar o consumo. O chuveiro sozinho pode representar 20-30% da conta em residências sem aquecimento a gás.",
-      },
-      {
-        question: "Trocar lâmpadas por LED realmente compensa?",
-        answer:
-          "Sim. Uma lâmpada LED consome até 80% menos energia que uma incandescente e dura muito mais. O investimento se paga em poucos meses, especialmente em cômodos usados várias horas por dia.",
-      },
-      {
-        question: "Vale a pena trocar o chuveiro para o modo verão/inverno?",
-        answer:
-          "Sim, sempre que a temperatura da água permitir. A resistência no modo verão consome bem menos potência. Ajustar isso no dia a dia é uma das formas mais simples de reduzir a conta.",
-      },
-      {
-        question: "Ar-condicionado ligado a noite toda pesa muito na conta?",
-        answer:
-          "Pesa bastante, principalmente em aparelhos antigos e sem inversor. Usar o timer, manter a temperatura em 23-24°C e vedar portas/janelas reduz o consumo sem perder o conforto.",
-      },
-      {
-        question: "Como saber quanto cada aparelho consome?",
-        answer:
-          "Multiplique a potência do aparelho (em watts, geralmente na etiqueta) pelo tempo de uso diário e pela tarifa da sua distribuidora. Nossa calculadora de conta de luz faz essa conta automaticamente para vários aparelhos ao mesmo tempo.",
-      },
-      {
-        question: "Bandeira tarifária vermelha aumenta muito a conta?",
-        answer:
-          "Sim, a bandeira vermelha patamar 2 pode adicionar mais de R$ 9 a cada 100 kWh consumidos. Acompanhar a bandeira do mês ajuda a entender variações na conta mesmo sem mudar o consumo.",
-      },
-    ],
+    faqs: [],
   },
 
   "custo-pet-anual": {
@@ -89,38 +59,7 @@ export const blogPosts: Record<string, BlogPost> = {
     publishedAt: "2026-06-25",
     readingTime: 7,
     keywords: ["custo pet anual", "quanto custa ter um cachorro", "custos com gato"],
-    faqs: [
-      {
-        question: "Quanto custa ter um cachorro por ano?",
-        answer:
-          "Em média, entre R$ 3.000 e R$ 8.000 por ano considerando ração, vacinas, banho e tosa, vermífugo e uma reserva para imprevistos veterinários. Raças grandes e de pelo longo custam mais.",
-      },
-      {
-        question: "Gato é mais barato que cachorro?",
-        answer:
-          "Geralmente sim, pois gatos comem menos ração, não precisam de passeios com profissional e costumam gerar menos gastos com adestramento. Ainda assim, vacinas e castração pesam igual no orçamento.",
-      },
-      {
-        question: "Quais são os custos veterinários mais comuns?",
-        answer:
-          "Consultas de rotina, vacinas anuais, vermifugação, castração e exames preventivos. Um plano de saúde pet ou uma reserva de emergência de R$ 1.500 a R$ 2.000 evita sustos com cirurgias ou internações.",
-      },
-      {
-        question: "Vale a pena contratar plano de saúde para pet?",
-        answer:
-          "Vale a pena principalmente para raças com predisposição a problemas de saúde ou para donos que preferem parcelar o custo mensalmente em vez de arcar com um valor alto de uma vez em emergências.",
-      },
-      {
-        question: "Quanto gastar em ração faz diferença no orçamento?",
-        answer:
-          "Sim, e bastante. Rações premium custam 2 a 3 vezes mais que rações econômicas, mas rendem mais e geram menos problemas de saúde a longo prazo — o que também reduz gastos veterinários.",
-      },
-      {
-        question: "Como estimar o custo real antes de adotar um pet?",
-        answer:
-          "Some ração mensal, higiene, uma reserva mensal para saúde e custos únicos (castração, vacinas iniciais, microchipagem). Nossa calculadora de custo de pet organiza esses valores e mostra o gasto mensal e anual esperado.",
-      },
-    ],
+    faqs: [],
   },
 
   "deducoes-irpf-esqueca": {
