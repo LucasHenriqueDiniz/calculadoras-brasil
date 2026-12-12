@@ -50,3 +50,46 @@ None in code. The commands above are the test.
 - the two measurement files exist with the raw API output;
 - D9 is in `ARCHITECTURE.md`, citing the row it took and the counts that put it there:
   `indexed N/11, impressions M, clicks K, best position P`.
+
+## Day 28 — 2026-12-12
+
+Index state only; impressions are day 42's read. Raw output in
+`docs/research/2026-12-12-organic-pilot-gate/measurements/`:
+`url-inspection-pilot-2026-12-12.txt` (`sitestats inspect`, 13 URLs) and
+`url-inspection-sitemap-2026-12-12.txt` (`sitestats inspect --json`, all 37 URLs of `/sitemap.xml`).
+
+**Tariff cluster: indexed 9/11.** Exactly on the ≥ 9 bar, so on today's count the gate is not in the
+"fix first" row; one more page dropping by day 42 would put it there.
+
+| URL | state | last crawl |
+|---|---|---|
+| `/tarifa-de-energia` | Submitted and indexed | 2026-12-05 |
+| `/tarifa-de-energia/cemig` | Submitted and indexed | 2026-12-08 |
+| `/tarifa-de-energia/enel-sao-paulo` | Submitted and indexed | 2026-12-08 |
+| `/tarifa-de-energia/neoenergia-coelba` | Submitted and indexed | 2026-11-29 |
+| `/tarifa-de-energia/cpfl-paulista` | **Crawled - currently not indexed** | 2026-12-08 |
+| `/tarifa-de-energia/copel` | Submitted and indexed | 2026-11-14 |
+| `/tarifa-de-energia/neoenergia-pernambuco` | Submitted and indexed | 2026-11-29 |
+| `/tarifa-de-energia/light` | Submitted and indexed | 2026-11-15 |
+| `/tarifa-de-energia/enel-ceara` | Submitted and indexed | 2026-11-15 |
+| `/tarifa-de-energia/equatorial-goias` | Submitted and indexed | 2026-11-15 |
+| `/tarifa-de-energia/celesc` | **Crawled - currently not indexed** | 2026-11-26 |
+
+For both declined pages Google gives no reason beyond the coverage state: fetch `SUCCESSFUL`, robots
+`ALLOWED`, `indexingState` `INDEXING_STATE_UNSPECIFIED`, no Google-selected canonical. Fetched and
+declined, not blocked or folded into another URL.
+
+**Slice 2 targets: both still Submitted and indexed.** `/calculadora-assinaturas` (last crawl
+2026-12-01) and `/calculadora-conta-de-luz` (last crawl 2026-12-08).
+
+**Sitemap-wide (37 URLs):**
+
+| state | count |
+|---|---|
+| Submitted and indexed | 34 |
+| Crawled - currently not indexed | 3 |
+
+The third declined URL is `/blog/despesas-dedutiveis-autonomo` (last crawl 2026-12-06), outside the
+pilot.
+
+D9 is not written today; it waits for day 42 (2026-12-29 run).

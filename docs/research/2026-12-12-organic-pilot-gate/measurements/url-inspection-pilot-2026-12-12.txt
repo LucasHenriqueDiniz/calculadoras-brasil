@@ -1,0 +1,13 @@
+Submitted and indexed                  2026-12-05  https://calculebrasil.com/tarifa-de-energia
+Submitted and indexed                  2026-12-08  https://calculebrasil.com/tarifa-de-energia/cemig
+Submitted and indexed                  2026-12-08  https://calculebrasil.com/tarifa-de-energia/enel-sao-paulo
+Submitted and indexed                  2026-11-29  https://calculebrasil.com/tarifa-de-energia/neoenergia-coelba
+Crawled - currently not indexed        2026-12-08  https://calculebrasil.com/tarifa-de-energia/cpfl-paulista
+Submitted and indexed                  2026-11-14  https://calculebrasil.com/tarifa-de-energia/copel
+Submitted and indexed                  2026-11-29  https://calculebrasil.com/tarifa-de-energia/neoenergia-pernambuco
+Submitted and indexed                  2026-11-15  https://calculebrasil.com/tarifa-de-energia/light
+Submitted and indexed                  2026-11-15  https://calculebrasil.com/tarifa-de-energia/enel-ceara
+Submitted and indexed                  2026-11-15  https://calculebrasil.com/tarifa-de-energia/equatorial-goias
+Crawled - currently not indexed        2026-11-26  https://calculebrasil.com/tarifa-de-energia/celesc
+Submitted and indexed                  2026-12-01  https://calculebrasil.com/calculadora-assinaturas
+Submitted and indexed                  2026-12-08  https://calculebrasil.com/calculadora-conta-de-luz
