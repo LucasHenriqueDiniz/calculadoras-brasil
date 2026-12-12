@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { linkGraph } from "../scripts/link-graph.mjs";
 
 const HOST = "127.0.0.1";
@@ -523,7 +524,7 @@ try {
 
   // Slice 5: the tariff pages are reached the way Google reaches pages it keeps. From the built
   // site, crawled from "/": at most two clicks deep, and linked from at least three distinct pages.
-  const graph = await linkGraph(new URL("../dist/client", import.meta.url).pathname);
+  const graph = await linkGraph(fileURLToPath(new URL("../dist/client", import.meta.url)));
   for (const row of graph.filter((r) => r.path.startsWith("/tarifa-de-energia"))) {
     assert.ok(
       row.depth !== null && row.depth <= 2,
