@@ -5,9 +5,33 @@ import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsForPost } from "@/data/calculators";
 import { absoluteUrl } from "@/lib/site";
 import { getBlogPost } from "@/lib/blog";
+import {
+  EXAMPLE_TARIFF,
+  calculateApplianceConsumption,
+  typicalUseOf,
+} from "@/lib/calculators/electricityBill";
+import { formatBRL } from "@/lib/format";
 import { lastmodFor } from "@/lib/seo-pages";
 
 const post = getBlogPost("como-economizar-conta-de-luz")!;
+
+const kwh = (value: number) => `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kWh`;
+
+const SHOWER = typicalUseOf("Chuveiro elétrico");
+const AC_9000 = typicalUseOf("Ar-condicionado 9.000 BTUs");
+const TOP_APPLIANCES = [
+  typicalUseOf("Ar-condicionado 12.000 BTUs"),
+  AC_9000,
+  typicalUseOf("Geladeira duplex frost free"),
+  SHOWER,
+  typicalUseOf("Secadora"),
+  typicalUseOf("Máquina de lavar"),
+];
+
+/** What the same appliance costs in a month with other hours, at the example tariff. */
+const costAt = (appliance: typeof SHOWER, hoursPerDay: number) =>
+  calculateApplianceConsumption({ ...appliance, id: appliance.name, quantity: 1, hoursPerDay })
+    .kwhPerMonth * EXAMPLE_TARIFF;
 
 const articleSchema = {
   "@context": "https://schema.org",
@@ -36,7 +60,7 @@ function BlogPost() {
   return (
     <PageShell>
       <article>
-        <PageHeader eyebrow="Dica SEO" title={post.title} description={post.description} />
+        <PageHeader eyebrow="Dica" title={post.title} description={post.description} />
 
         <Prose>
           <p>
@@ -45,50 +69,47 @@ function BlogPost() {
           </p>
 
           <h2>Os aparelhos que mais consomem</h2>
-          <table>
+          <table className="w-full text-sm [&_td]:py-1.5 [&_td]:pr-3 [&_th]:pr-3 [&_th]:text-left">
             <thead>
               <tr>
                 <th>Aparelho</th>
-                <th>Potência (W)</th>
-                <th>Consumo mensal (8h/dia)</th>
+                <th>Uso típico</th>
+                <th>Consumo por mês</th>
+                <th>Custo por mês</th>
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td>Ar-condicionado</td>
-                <td>3.000W</td>
-                <td>720 kWh</td>
-              </tr>
-              <tr>
-                <td>Chuveiro elétrico</td>
-                <td>5.500W</td>
-                <td>220 kWh</td>
-              </tr>
-              <tr>
-                <td>Refrigerador</td>
-                <td>500W</td>
-                <td>360 kWh</td>
-              </tr>
-              <tr>
-                <td>Máquina de lavar</td>
-                <td>2.000W</td>
-                <td>240 kWh</td>
-              </tr>
-              <tr>
-                <td>Chuveiro morno (40°C)</td>
-                <td>3.000W</td>
-                <td>180 kWh</td>
-              </tr>
+              {TOP_APPLIANCES.map((row) => (
+                <tr key={row.name}>
+                  <td>{row.name}</td>
+                  <td>
+                    {row.hoursPerDay.toLocaleString("pt-BR")} h × {row.daysPerMonth} dias
+                  </td>
+                  <td>{kwh(row.kwhPerMonth)}</td>
+                  <td>{formatBRL(row.cost)}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
+          <p>
+            Os valores saem da <a href="/calculadora-conta-de-luz">calculadora de conta de luz</a>,
+            com uma tarifa de exemplo de {formatBRL(EXAMPLE_TARIFF)} por kWh. A geladeira entra com
+            a potência média do dia, porque o compressor não fica ligado o tempo todo.
+          </p>
 
           <h2>10 dicas de economia</h2>
 
           <h3>1. Reduzir tempo de banho</h3>
-          <p>Cada 5 minutos menos = economia de R$ 10-15/mês com chuveiro elétrico.</p>
+          <p>
+            Cada 5 minutos a menos no banho diário economizam {formatBRL(costAt(SHOWER, 5 / 60))}{" "}
+            por mês em um chuveiro de {SHOWER.watts.toLocaleString("pt-BR")} W.
+          </p>
 
           <h3>2. Usar ar-condicionado com moderação</h3>
-          <p>Ar ligado 24h custa ~R$ 600/mês. Ligar apenas à noite reduz em 70%.</p>
+          <p>
+            Um aparelho de 9.000 BTUs ligado 24 horas por dia custa {formatBRL(costAt(AC_9000, 24))}{" "}
+            por mês. Ligado só 8 horas por noite, {formatBRL(AC_9000.cost)}.
+          </p>
 
           <h3>3. Desligar aparelhos da tomada</h3>
           <p>Carregadores, TVs em standby, videogames: consomem ~5% da sua conta sem fazer nada.</p>

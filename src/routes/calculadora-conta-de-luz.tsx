@@ -26,8 +26,9 @@ import { DISTRIBUTOR_PAGES, distributorPageByAgent } from "@/data/distributor-pa
 import { formatBRL, formatNumber } from "@/lib/format";
 import {
   APPLIANCE_PRESETS,
-  calculateApplianceConsumption,
+  EXAMPLE_TARIFF,
   calculateElectricityBill,
+  typicalUseOf,
   type ApplianceInput,
   type ElectricityResult,
 } from "@/lib/calculators/electricityBill";
@@ -82,26 +83,16 @@ const DEFAULT_APPLIANCES: ApplianceInput[] = [
   { id: nextId(), name: "Lâmpada LED", watts: 10, hoursPerDay: 5, daysPerMonth: 30, quantity: 6 },
 ];
 
-const DEFAULT_TARIFF = 0.95;
-
-/** Monthly kWh and cost of a catalogue appliance at its typical use, for the copy and the table. */
-function presetUse(name: string) {
-  const preset = APPLIANCE_PRESETS.find((p) => p.name === name);
-  if (!preset) throw new Error(`no appliance preset named ${name}`);
-  const { kwhPerMonth } = calculateApplianceConsumption({ id: name, quantity: 1, ...preset });
-  return { ...preset, kwhPerMonth, cost: kwhPerMonth * DEFAULT_TARIFF };
-}
-
 const kwh = (value: number) => `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kWh`;
 
-const FRIDGE = presetUse("Geladeira duplex frost free");
-const FRIDGE_ONE_DOOR = presetUse("Geladeira 1 porta frost free");
-const SHOWER = presetUse("Chuveiro elétrico");
-const AC_9000 = presetUse("Ar-condicionado 9.000 BTUs");
-const AC_12000 = presetUse("Ar-condicionado 12.000 BTUs");
-const WASHER = presetUse("Máquina de lavar");
+const FRIDGE = typicalUseOf("Geladeira duplex frost free");
+const FRIDGE_ONE_DOOR = typicalUseOf("Geladeira 1 porta frost free");
+const SHOWER = typicalUseOf("Chuveiro elétrico");
+const AC_9000 = typicalUseOf("Ar-condicionado 9.000 BTUs");
+const AC_12000 = typicalUseOf("Ar-condicionado 12.000 BTUs");
+const WASHER = typicalUseOf("Máquina de lavar");
 
-const PRESET_TABLE = APPLIANCE_PRESETS.map((preset) => presetUse(preset.name)).sort(
+const PRESET_TABLE = APPLIANCE_PRESETS.map((preset) => typicalUseOf(preset.name)).sort(
   (a, b) => b.kwhPerMonth - a.kwhPerMonth,
 );
 
@@ -132,7 +123,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Quanto custa ligar o ar-condicionado 8 horas por dia?",
-    answer: `Um aparelho de 9.000 BTUs (cerca de ${AC_9000.watts.toLocaleString("pt-BR")} W) consome ${kwh(AC_9000.kwhPerMonth)} por mês nesse uso, o que dá ${formatBRL(AC_9000.cost)} na tarifa de exemplo de ${formatBRL(DEFAULT_TARIFF)} por kWh. Um de 12.000 BTUs (cerca de ${AC_12000.watts.toLocaleString("pt-BR")} W) consome ${kwh(AC_12000.kwhPerMonth)}, ou ${formatBRL(AC_12000.cost)}. Modelos inverter costumam gastar menos depois que o ambiente atinge a temperatura.`,
+    answer: `Um aparelho de 9.000 BTUs (cerca de ${AC_9000.watts.toLocaleString("pt-BR")} W) consome ${kwh(AC_9000.kwhPerMonth)} por mês nesse uso, o que dá ${formatBRL(AC_9000.cost)} na tarifa de exemplo de ${formatBRL(EXAMPLE_TARIFF)} por kWh. Um de 12.000 BTUs (cerca de ${AC_12000.watts.toLocaleString("pt-BR")} W) consome ${kwh(AC_12000.kwhPerMonth)}, ou ${formatBRL(AC_12000.cost)}. Modelos inverter costumam gastar menos depois que o ambiente atinge a temperatura.`,
   },
   {
     question: "Por que o chuveiro elétrico consome tanto?",
@@ -570,7 +561,7 @@ function ElectricityArticle() {
         O custo mensal é o consumo em kWh multiplicado pela tarifa da sua distribuidora, informada
         em R$/kWh. Por exemplo, um ar-condicionado de 9.000 BTUs (
         {AC_9000.watts.toLocaleString("pt-BR")} W) ligado 8 horas por dia consome{" "}
-        {kwh(AC_9000.kwhPerMonth)} por mês. Com uma tarifa de {formatBRL(DEFAULT_TARIFF)}/kWh, isso
+        {kwh(AC_9000.kwhPerMonth)} por mês. Com uma tarifa de {formatBRL(EXAMPLE_TARIFF)}/kWh, isso
         dá {formatBRL(AC_9000.cost)} por mês.
       </p>
       <p>
@@ -697,7 +688,7 @@ export const Route = createFileRoute("/calculadora-conta-de-luz")({
 function ElectricityPage() {
   const [tariff, setTariff] = usePersistedState<number>(
     "calculadoras-brasil:conta-luz:tariff:v1",
-    DEFAULT_TARIFF,
+    EXAMPLE_TARIFF,
   );
   const [appliances, setAppliances] = usePersistedState<ApplianceInput[]>(
     "calculadoras-brasil:conta-luz:appliances:v2",
@@ -741,7 +732,7 @@ function ElectricityPage() {
     setPresetValue("");
   }
   function reset() {
-    setTariff(DEFAULT_TARIFF);
+    setTariff(EXAMPLE_TARIFF);
     setAppliances(DEFAULT_APPLIANCES.map((a) => ({ ...a, id: nextId() })));
     setUf("SP");
     setDistributor("");
@@ -903,7 +894,7 @@ function ApplianceTableSection() {
       <h2>Quanto cada aparelho gasta por mês</h2>
       <p>
         A tabela abaixo foi calculada pela própria calculadora, com o uso típico de cada aparelho e
-        a tarifa de exemplo de {formatBRL(DEFAULT_TARIFF)} por kWh. Ela está em ordem de consumo: os
+        a tarifa de exemplo de {formatBRL(EXAMPLE_TARIFF)} por kWh. Ela está em ordem de consumo: os
         primeiros da lista são onde a economia rende mais.
       </p>
       <ScrollRegion

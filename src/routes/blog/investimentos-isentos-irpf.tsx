@@ -69,8 +69,8 @@ function BlogPost() {
 
           <h2>Poupança tradicional</h2>
           <p>
-            <strong>Rendimento:</strong> aproximadamente 70% da taxa Selic quando ela está acima de
-            8,5% ao ano.
+            <strong>Rendimento:</strong> com a Selic acima de 8,5% ao ano, 0,5% ao mês mais a TR.
+            Com a Selic em 8,5% ou menos, 70% da Selic mais a TR.
           </p>
           <p>
             <strong>Vantagem:</strong> totalmente isenta de IRPF e de fácil acesso, mas rende menos
@@ -106,11 +106,26 @@ function BlogPost() {
             infraestrutura.
           </p>
           <p>
-            <strong>Isenção de IRPF:</strong> parcial, geralmente entre 50% e 75% conforme a
-            estrutura da emissão.
+            <strong>Isenção de IRPF:</strong> total para pessoa física. A alíquota é zero (Lei
+            12.431/2011, art. 2º).
           </p>
           <p>
             <strong>Risco:</strong> médio, pois depende da saúde financeira da empresa emissora.
+          </p>
+
+          <h2>O que deve mudar para LCI e LCA emitidas a partir de 2027</h2>
+          <p>
+            O Congresso aprovou em dezembro de 2026 o{" "}
+            <a
+              href="https://www25.senado.leg.br/web/atividade/materias/-/materia/176914"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              PL 6.155/2026
+            </a>
+            , que cobra 5% de imposto na fonte sobre o rendimento de novas LCI e LCA. Os títulos
+            emitidos e pagos até 31 de dezembro de 2026 continuam isentos. Em 12 de dezembro de
+            2026, o texto aguardava a sanção do presidente.
           </p>
 
           <h2>Tesouro Direto: não isento, mas otimizável</h2>

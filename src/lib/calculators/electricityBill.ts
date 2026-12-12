@@ -156,3 +156,24 @@ export const APPLIANCE_PRESETS: {
   { name: "Cafeteira", watts: 800, hoursPerDay: 0.2, daysPerMonth: 30 },
   { name: "Chapinha / secador", watts: 1800, hoursPerDay: 0.1, daysPerMonth: 20 },
 ];
+
+/** R$ per kWh, taxes included, behind every worked example. Not any distributor's tariff. */
+export const EXAMPLE_TARIFF = 0.95;
+
+export interface TypicalUse {
+  name: string;
+  watts: number;
+  hoursPerDay: number;
+  daysPerMonth: number;
+  kwhPerMonth: number;
+  /** R$ per month at `EXAMPLE_TARIFF`. */
+  cost: number;
+}
+
+/** What a catalogue appliance uses and costs in a month of its typical use. */
+export function typicalUseOf(name: string): TypicalUse {
+  const preset = APPLIANCE_PRESETS.find((p) => p.name === name);
+  if (!preset) throw new Error(`no appliance preset named ${name}`);
+  const { kwhPerMonth } = calculateApplianceConsumption({ id: name, quantity: 1, ...preset });
+  return { ...preset, kwhPerMonth, cost: kwhPerMonth * EXAMPLE_TARIFF };
+}

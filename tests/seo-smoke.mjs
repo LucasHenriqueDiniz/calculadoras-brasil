@@ -336,6 +336,20 @@ try {
   );
   assert.ok(electricityPage.includes("56,9 kWh"), "the refrigerator row must show 56,9 kWh");
 
+  // The energy article reads the same catalogue: it once gave the refrigerator 360 kWh.
+  const energyArticle = textContent(
+    await (await fetch(`${BASE_URL}/blog/como-economizar-conta-de-luz`)).text(),
+  ).replaceAll("\u00a0", " ");
+  assert.ok(
+    energyArticle.includes("56,9 kWh"),
+    "the energy article must give the refrigerator the calculator's 56,9 kWh",
+  );
+  // 5.500 W for 5 minutes a day is 13,75 kWh a month, at R$ 0,95.
+  assert.ok(
+    energyArticle.includes("R$ 13,06"),
+    "the energy article must price 5 minutes of shower at R$ 13,06 a month",
+  );
+
   // The fuel table, built from the dated ANP snapshot: one row per state.
   const carHtml = await (await fetch(`${BASE_URL}/calculadora-custo-carro`)).text();
   const carPage = textContent(carHtml).replaceAll("\u00a0", " ");
