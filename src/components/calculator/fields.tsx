@@ -1,7 +1,12 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { parseBRNumber } from "@/lib/format";
+import {
+  readNumber,
+  textInProgress,
+  useDecimalField,
+  type TypedNumber,
+} from "@/lib/useDecimalField";
 
 interface BaseProps {
   label: string;
@@ -60,6 +65,7 @@ export function NumberInput({
 }: NumberFieldProps) {
   const reactId = useId();
   const inputId = id ?? reactId;
+  const [typed, setTyped] = useState<TypedNumber | null>(null);
   return (
     <FieldWrap htmlFor={inputId} label={label} hint={hint}>
       <div className="relative">
@@ -71,12 +77,19 @@ export function NumberInput({
           max={max}
           step={step}
           placeholder={placeholder}
-          value={Number.isFinite(value) ? value : 0}
+          value={textInProgress(typed, value) ?? (Number.isFinite(value) ? value : 0)}
           onChange={(e) => {
-            const n = Number(e.target.value);
-            const safe = Number.isFinite(n) ? Math.max(min, n) : 0;
-            onChange(max !== undefined ? Math.min(max, safe) : safe);
+            // Text the browser cannot read yet, such as "9." where the separator is a comma, has an
+            // empty value. Keep the last number, and write nothing over what is being typed.
+            if (e.target.validity.badInput) {
+              setTyped({ text: "", value });
+              return;
+            }
+            const next = readNumber(e.target.value, min, max);
+            setTyped(next);
+            onChange(next.value);
           }}
+          onBlur={() => setTyped(null)}
           className={`${FIELD_CLASS} ${suffix ? "pr-14" : ""}`}
         />
         {suffix ? (
@@ -100,6 +113,7 @@ export function CurrencyInput({
 }: NumberFieldProps) {
   const reactId = useId();
   const inputId = id ?? reactId;
+  const field = useDecimalField(value, onChange, min);
   return (
     <FieldWrap htmlFor={inputId} label={label} hint={hint}>
       <div className="relative">
@@ -111,11 +125,7 @@ export function CurrencyInput({
           type="text"
           inputMode="decimal"
           placeholder={placeholder}
-          value={Number.isFinite(value) ? value.toString().replace(".", ",") : "0"}
-          onChange={(e) => {
-            const n = parseBRNumber(e.target.value);
-            onChange(Math.max(min, n));
-          }}
+          {...field}
           className={`${FIELD_CLASS} pl-9`}
         />
       </div>

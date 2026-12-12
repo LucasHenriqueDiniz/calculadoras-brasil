@@ -24,7 +24,7 @@ import { PublicDataField } from "@/components/public-data/PublicDataField";
 import { Button } from "@/components/ui/button";
 import { ANP_WEEKLY_SNAPSHOT } from "@/data/anp-weekly-snapshot";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
-import { formatBRL, formatLongDate, parseBRNumber } from "@/lib/format";
+import { formatBRL, formatLongDate } from "@/lib/format";
 import {
   ETHANOL_YIELD_PERCENT,
   buildFuelByStateTable,
@@ -415,8 +415,8 @@ function CarCostPage() {
   );
   const result = useMemo(() => calculateCarCost(input), [input]);
 
-  function updateFuelManually(key: FuelPriceKey, value: string) {
-    update(key, parseBRNumber(value));
+  function updateFuelManually(key: FuelPriceKey, value: number) {
+    update(key, value);
     fuelPrices.markFuelManual(key);
   }
 
@@ -478,7 +478,7 @@ interface CarCostFormProps {
   activeFuelRequests: FuelRequest[];
   onUpdate: <K extends keyof CarCostInput>(key: K, value: CarCostInput[K]) => void;
   onUfChange: (uf: string) => void;
-  onFuelManualChange: (key: FuelPriceKey, value: string) => void;
+  onFuelManualChange: (key: FuelPriceKey, value: number) => void;
   onRefreshFuel: () => void;
   onReset: () => void;
 }

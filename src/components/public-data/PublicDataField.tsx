@@ -1,12 +1,13 @@
 import { LoaderCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDecimalField } from "@/lib/useDecimalField";
 import { DataFreshnessNotice } from "./DataFreshnessNotice";
 import { SourceBadge } from "./SourceBadge";
 
 interface PublicDataFieldProps {
   label: string;
-  value: number | string;
+  value: number;
   sourceName?: string;
   sourceLastUpdated?: string | null;
   sourceUrl?: string;
@@ -16,7 +17,7 @@ interface PublicDataFieldProps {
   error?: string | null;
   isManual?: boolean;
   helperText?: string;
-  onManualChange: (value: string) => void;
+  onManualChange: (value: number) => void;
 }
 
 export function PublicDataField({
@@ -34,6 +35,7 @@ export function PublicDataField({
   onManualChange,
 }: PublicDataFieldProps) {
   const id = `public-data-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+  const field = useDecimalField(value, onManualChange);
   const state = error ? "unavailable" : isManual ? "manual" : isStale ? "stale" : "fresh";
 
   return (
@@ -44,9 +46,8 @@ export function PublicDataField({
           id={id}
           type="text"
           inputMode="decimal"
-          value={value}
+          {...field}
           disabled={isLoading}
-          onChange={(event) => onManualChange(event.target.value)}
           aria-describedby={`${id}-help`}
           aria-busy={isLoading}
           className={`h-11 bg-background transition-shadow focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 ${isLoading ? "pr-10" : ""}`}

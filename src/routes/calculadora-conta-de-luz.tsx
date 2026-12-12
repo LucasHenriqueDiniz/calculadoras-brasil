@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { DISTRIBUTOR_PAGES, distributorPageByAgent } from "@/data/distributor-pages";
-import { formatBRL, formatNumber, parseBRNumber } from "@/lib/format";
+import { formatBRL, formatNumber } from "@/lib/format";
 import {
   APPLIANCE_PRESETS,
   calculateApplianceConsumption,
@@ -178,7 +178,7 @@ interface TariffSectionProps {
   onUfChange: (value: string) => void;
   onDistributorChange: (value: string) => void;
   onRefresh: () => void;
-  onTariffChange: (value: string) => void;
+  onTariffChange: (value: number) => void;
 }
 
 function TariffSection({
@@ -754,8 +754,8 @@ function ElectricityPage() {
     setTariffState({ isLoading: false, isManual: true, isStale: false });
   }
 
-  function updateTariffManually(value: string) {
-    setTariff(parseBRNumber(value));
+  function updateTariffManually(value: number) {
+    setTariff(value);
     setTariffState((prev) => ({ ...prev, isLoading: false, isManual: true, error: null }));
   }
 
