@@ -19,7 +19,8 @@ export const Route = createFileRoute("/api/energy-tariffs")({
           );
         }
 
-        return respondWithEdgeCache(request, async () => {
+        const lookup: Record<string, string> = distributor ? { uf, distributor } : { uf };
+        return respondWithEdgeCache(request, lookup, async () => {
           try {
             if (!distributor) {
               const distributors = await fetchAneelDistributors(uf);

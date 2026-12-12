@@ -55,7 +55,7 @@ src/
     adapters/aneel.ts   ANEEL open data  -> energy tariffs
     adapters/anp.ts     ANP price survey -> fuel prices
     bounded-fetch.ts    timeout + response-size ceiling around fetch
-    edge-cache.ts       Cloudflare Cache API, keyed on the request URL
+    edge-cache.ts       Cloudflare Cache API, keyed on the validated lookup
     normalization.ts  responses.ts  validation.ts  states.ts
   components/
     calculator/         8 shared calculator components

@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/fuel-prices")({
           );
         }
 
-        return respondWithEdgeCache(request, async () => {
+        return respondWithEdgeCache(request, { uf, fuel }, async () => {
           try {
             const result = await fetchAnpFuelPrice(uf, fuel);
             if (!result) {
