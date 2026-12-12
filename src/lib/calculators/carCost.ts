@@ -77,26 +77,29 @@ function safe(n: number): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function cityShareOf(cityUsePercent: number): number {
+  return Math.min(Math.max(cityUsePercent, 0), 100) / 100;
+}
+
+/**
+ * A month of one fuel. A road type with no km/l runs at the other's. Its
+ * kilometres used to be left out instead, which halved the fuel of a car that
+ * splits its month evenly between town and road.
+ */
 function fuelCostFor(
   pricePerLiter: number,
   monthlyKm: number,
   cityKmL: number,
   highwayKmL: number,
   cityUsePercent: number,
-): { monthly: number; averageConsumption: number; liters: number } {
-  const cityUse = Math.min(Math.max(cityUsePercent, 0), 100) / 100;
-  const highwayUse = 1 - cityUse;
-  const cKm = safe(cityKmL);
-  const hKm = safe(highwayKmL);
-  if (cKm === 0 && hKm === 0) {
-    return { monthly: 0, averageConsumption: 0, liters: 0 };
-  }
-  const denom =
-    (cityUse / (cKm || 1)) * (cKm > 0 ? 1 : 0) + (highwayUse / (hKm || 1)) * (hKm > 0 ? 1 : 0);
-  const averageConsumption = denom > 0 ? 1 / denom : 0;
-  const liters = averageConsumption > 0 ? safe(monthlyKm) / averageConsumption : 0;
-  const monthly = liters * safe(pricePerLiter);
-  return { monthly, averageConsumption, liters };
+): number {
+  const city = safe(cityKmL) || safe(highwayKmL);
+  const highway = safe(highwayKmL) || safe(cityKmL);
+  if (city === 0) return 0;
+
+  const cityShare = cityShareOf(cityUsePercent);
+  const litersPerKm = cityShare / city + (1 - cityShare) / highway;
+  return safe(monthlyKm) * litersPerKm * safe(pricePerLiter);
 }
 
 /** The yield typed, or the PBE median when it is missing or out of (0, 100]. */
@@ -129,7 +132,7 @@ function chooseFuel(input: CarCostInput, monthlyKm: number): FuelChoice {
       input.cityConsumptionKmL * yieldFactor,
       input.highwayConsumptionKmL * yieldFactor,
       input.cityUsePercent,
-    ).monthly;
+    );
 
   if (input.fuelType === "gasoline") {
     return { monthlyFuelCost: costOf(input.gasolinePrice), selectedFuelLabel: FUEL_LABEL.gasoline };
@@ -271,8 +274,15 @@ function collectWarnings(input: CarCostInput, monthlyKm: number): string[] {
   if (monthlyKm === 0) {
     warnings.push("Informe quilômetros por mês para calcular o custo por km.");
   }
-  if (safe(input.cityConsumptionKmL) === 0 || safe(input.highwayConsumptionKmL) === 0) {
+  const cityMissing = safe(input.cityConsumptionKmL) === 0;
+  const highwayMissing = safe(input.highwayConsumptionKmL) === 0;
+  const cityShare = cityShareOf(input.cityUsePercent);
+  if (cityMissing && highwayMissing) {
     warnings.push("Consumo informado inválido; ajuste os valores de km/l.");
+  } else if (cityMissing && cityShare > 0) {
+    warnings.push("Consumo na cidade inválido; usamos o da estrada em todo o trajeto.");
+  } else if (highwayMissing && cityShare < 1) {
+    warnings.push("Consumo na estrada inválido; usamos o da cidade em todo o trajeto.");
   }
   if (input.fuelType === "flex" && ethanolYieldOf(input) !== input.ethanolYieldPercent) {
     warnings.push(

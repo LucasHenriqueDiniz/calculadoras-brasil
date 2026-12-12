@@ -44,13 +44,16 @@ export function formatShortDate(isoDate: string): string {
 /**
  * Parse a string with brazilian number format (1.234,56) or plain (1234.56)
  * into a finite number. Returns 0 for invalid input.
+ *
+ * A dot before three digits separates thousands, except after a lone zero: no
+ * amount is written "0.855" to mean 855, and a tariff per kWh is.
  */
 export function parseBRNumber(raw: string): number {
   if (!raw) return 0;
-  const cleaned = raw
-    .replace(/[R$\s]/g, "")
-    .replace(/\.(?=\d{3}(\D|$))/g, "")
-    .replace(",", ".");
+  const digits = raw.replace(/[R$\s]/g, "");
+  const isBelowOne = /^0*\.\d+$/.test(digits);
+  const ungrouped = isBelowOne ? digits : digits.replace(/\.(?=\d{3}(\D|$))/g, "");
+  const cleaned = ungrouped.replace(",", ".");
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : 0;
 }

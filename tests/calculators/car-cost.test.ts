@@ -91,6 +91,51 @@ describe("calculateCarCost — flex compares each fuel at its own yield", () => 
   });
 });
 
+/** R$ 6,00 a litre over 800 km, 80% of them in town, on the example car's 10 and 13 km/l. */
+describe("calculateCarCost — a consumption left empty", () => {
+  const consumption = (overrides: Partial<CarCostInput>) => {
+    const result = calculateCarCost({ ...CAR, fuelType: "gasoline", ...overrides });
+    return {
+      fuel: result.monthlyFuelCost,
+      warnings: result.warnings.filter((w) => w.startsWith("Consumo")),
+    };
+  };
+
+  it("runs the road at the city's km/l, and says so", () => {
+    // 800 km at 10 km/l is 80 litres. It used to charge the 640 city km alone, 64 litres.
+    const { fuel, warnings } = consumption({ highwayConsumptionKmL: 0 });
+
+    expect(fuel).toBeCloseTo(480, 6);
+    expect(warnings).toEqual([
+      "Consumo na estrada inválido; usamos o da cidade em todo o trajeto.",
+    ]);
+  });
+
+  it("runs the city at the road's km/l, and says so", () => {
+    // 800 km at 13 km/l is 61,5385 litres.
+    const { fuel, warnings } = consumption({ cityConsumptionKmL: 0 });
+
+    expect(fuel).toBeCloseTo((800 / 13) * 6, 6);
+    expect(warnings).toEqual([
+      "Consumo na cidade inválido; usamos o da estrada em todo o trajeto.",
+    ]);
+  });
+
+  it("does not ask for the km/l of a road the car never takes", () => {
+    const { fuel, warnings } = consumption({ highwayConsumptionKmL: 0, cityUsePercent: 100 });
+
+    expect(fuel).toBeCloseTo(480, 6);
+    expect(warnings).toEqual([]);
+  });
+
+  it("charges no fuel, and warns, with neither", () => {
+    const { fuel, warnings } = consumption({ cityConsumptionKmL: 0, highwayConsumptionKmL: 0 });
+
+    expect(fuel).toBe(0);
+    expect(warnings).toEqual(["Consumo informado inválido; ajuste os valores de km/l."]);
+  });
+});
+
 describe("buildFuelByStateTable", () => {
   const STATES = [
     { uf: "SP", gasoline: 6.36, ethanol: 3.86 },

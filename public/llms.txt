@@ -10,6 +10,16 @@
 - [Gasto com assinaturas](https://calculebrasil.com/calculadora-assinaturas)
 - [Custo de mudança residencial](https://calculebrasil.com/calculadora-custo-mudanca)
 - [Custo de pet](https://calculebrasil.com/calculadora-custo-pet)
+- [IRPF 2026](https://calculebrasil.com/calculadora-irpf-2026)
+- [Salário líquido](https://calculebrasil.com/calculadora-salario-liquido)
+- [INSS de autônomo](https://calculebrasil.com/calculadora-inss-autonomo)
+- [CLT vs PJ](https://calculebrasil.com/calculadora-clt-vs-pj)
+- [Previdência complementar](https://calculebrasil.com/calculadora-previdencia-complementar)
+- [Benefícios fiscais](https://calculebrasil.com/calculadora-beneficios-fiscais)
+
+## Dados
+
+- [Tarifa de energia por distribuidora](https://calculebrasil.com/tarifa-de-energia)
 
 ## Institucional
 

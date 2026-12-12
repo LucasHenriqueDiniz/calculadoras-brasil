@@ -5,6 +5,7 @@ import {
   APPLIANCE_PRESETS,
   calculateApplianceConsumption,
   calculateElectricityBill,
+  typicalUseOf,
 } from "../src/lib/calculators/electricityBill";
 import { calculateSubscriptions } from "../src/lib/calculators/subscriptions";
 import { calculateMovingCost } from "../src/lib/calculators/movingCost";
@@ -177,6 +178,20 @@ describe("core calculators", () => {
     expect(result.monthlyFoodKg).toBeCloseTo(73 / 12, 10);
     expect(result.foodPackageDurationDays).toBe(50);
     expect(result.monthlyTotal).toBeCloseTo(730 / 12 + 10, 10);
+  });
+});
+
+describe("typicalUseOf", () => {
+  it("prices a month of the appliance's typical use", () => {
+    // 5.500 W for 15 minutes on 30 days is 41,25 kWh, at R$ 0,95.
+    const shower = typicalUseOf("Chuveiro elétrico");
+
+    expect(shower.kwhPerMonth).toBeCloseTo(41.25, 10);
+    expect(shower.cost).toBeCloseTo(39.1875, 10);
+  });
+
+  it("throws on a name the catalogue does not have, instead of printing zeros", () => {
+    expect(() => typicalUseOf("Chuveiro a gás")).toThrow("Chuveiro a gás");
   });
 });
 

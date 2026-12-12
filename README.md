@@ -6,21 +6,20 @@
 
 A hub of Brazilian calculators for estimating day-to-day costs, taxes and common financial decisions in Brazil. The application uses React, TypeScript, TanStack Start and Cloudflare Workers.
 
-The 29 public pages are prerendered at build time so that content, metadata and JSON-LD are delivered without depending on JavaScript execution. The calculators stay interactive after hydration.
+The 37 public pages are prerendered at build time so that content, metadata and JSON-LD are delivered without depending on JavaScript execution. The calculators stay interactive after hydration.
 
 The site's own content is written in Brazilian Portuguese, for a Brazilian audience. This repository — code, comments, docs and commit messages — is written in English.
 
 **Contents:**
 
 - 12 interactive calculators: car cost, living alone, electricity bill, subscriptions, pet, moving, IRPF 2026 (income tax), net salary, self-employed INSS, CLT vs PJ (employee vs contractor), supplementary pension and tax-free benefits.
-- 15 blog articles with educational content and support for SEO clusters.
-- 4 side-by-side comparisons: streaming, gym, moving and energy.
-- 1 central comparison hub.
+- an electricity tariff ranking, and a page for each of 10 distributors, from ANEEL's open data.
+- 6 blog articles.
 - 6 institutional pages: about, methodology, privacy, terms, contact and 404.
 
 ## Requirements
 
-- Node.js 22.12 or newer
+- Node.js 22.13 or newer (pnpm 11 needs it)
 - pnpm (the exact version lives in the `packageManager` field of `package.json`)
 
 ## Development
@@ -44,7 +43,7 @@ The gate runs:
 - the formula tests;
 - TypeScript and ESLint;
 - the client and Worker builds;
-- prerendering of the 29 public routes;
+- prerendering of the 37 public routes;
 - the SEO smoke test without JavaScript;
 - the deploy dry-run;
 - the dependency audit.
@@ -68,7 +67,7 @@ The production target is Cloudflare Workers. The `preview` environment uses the 
 
 `pnpm run preview` serves a local preview of the build for validation before deploying. The first remote deploy should go through `pnpm run deploy:preview`; use `pnpm run deploy` only after validating the preview Worker, the APIs, the sitemap, the 404 and the headers.
 
-Deploys happen automatically through **Cloudflare Workers Builds**, connected to the repository: every push builds and publishes straight from Cloudflare. The commands above remain valid for a manual deploy from a local machine. GitHub Actions does not deploy — it only runs CI (typecheck, lint, tests and a build check).
+Deploys happen automatically through **Cloudflare Workers Builds**, connected to the repository: a push to `main` builds and publishes, and a pull request only uploads a preview version (`docs/deploy.md`). The commands above remain valid for a manual deploy from a local machine. GitHub Actions does not deploy — it only runs CI (typecheck, lint, tests and the SEO smoke test, which builds).
 
 ## Variables and secrets
 

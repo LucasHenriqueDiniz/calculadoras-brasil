@@ -63,23 +63,26 @@ function BlogPost() {
         <Prose>
           <p>
             Ao virar PJ, uma das primeiras dúvidas é se realmente precisa contratar um contador ou
-            se dá para tocar a contabilidade sozinho. A resposta depende do regime tributário e do
-            faturamento, mas na maioria dos casos vale muito a pena.
+            se dá para tocar a contabilidade sozinho. A lei responde: toda empresa precisa, menos o
+            MEI.
           </p>
 
-          <h2>Quando é praticamente obrigatório</h2>
+          <h2>Quando é obrigatório</h2>
+          <p>
+            O Código Civil obriga a empresa a manter escrituração contábil (art. 1.179), sob a
+            responsabilidade de um contabilista habilitado (art. 1.182). O regime tributário não
+            muda isso:
+          </p>
           <ul>
             <li>
-              <strong>Lucro Real:</strong> contabilidade completa é exigida por lei, com contador
-              habilitado.
+              <strong>Lucro Real e Lucro Presumido:</strong> obrigatório.
             </li>
             <li>
-              <strong>Simples Nacional com faturamento crescente:</strong> altamente recomendado
-              para não errar guias e prazos.
+              <strong>Simples Nacional:</strong> obrigatório. A empresa pode adotar uma
+              contabilidade simplificada (LC 123/2006, art. 27), mas não dispensar o contador.
             </li>
             <li>
-              <strong>Faturamento acima de R$ 78 mil/ano:</strong> a complexidade tributária já
-              justifica o custo do serviço.
+              <strong>MEI:</strong> dispensado.
             </li>
           </ul>
 
@@ -102,11 +105,12 @@ function BlogPost() {
             <li>Orienta sobre deduções e o regime tributário mais vantajoso</li>
           </ul>
 
-          <h2>Quando talvez não precise contratar</h2>
+          <h2>Quando não precisa contratar</h2>
           <p>
-            Faturamento abaixo de R$ 50 mil/ano operando como MEI, rotina simples e disponibilidade
-            para aprender a declaração anual sozinho são cenários em que muitos dispensam o contador
-            — pelo menos no início.
+            O MEI pode cuidar sozinho do DAS mensal e da declaração anual. Vale enquanto o
+            faturamento ficar no limite: R$ 81 mil em 2026 e R$ 110 mil em 2027 (Lei Complementar
+            238/2026). Passando dele, a empresa vira microempresa e o contador deixa de ser
+            opcional. Nem toda atividade pode ser MEI.
           </p>
 
           <h2>Vale a pena o investimento?</h2>

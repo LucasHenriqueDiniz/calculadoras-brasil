@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 import { linkGraph } from "../scripts/link-graph.mjs";
 
 const HOST = "127.0.0.1";
@@ -336,6 +337,20 @@ try {
   );
   assert.ok(electricityPage.includes("56,9 kWh"), "the refrigerator row must show 56,9 kWh");
 
+  // The energy article reads the same catalogue: it once gave the refrigerator 360 kWh.
+  const energyArticle = textContent(
+    await (await fetch(`${BASE_URL}/blog/como-economizar-conta-de-luz`)).text(),
+  ).replaceAll("\u00a0", " ");
+  assert.ok(
+    energyArticle.includes("56,9 kWh"),
+    "the energy article must give the refrigerator the calculator's 56,9 kWh",
+  );
+  // 5.500 W for 5 minutes a day is 13,75 kWh a month, at R$ 0,95.
+  assert.ok(
+    energyArticle.includes("R$ 13,06"),
+    "the energy article must price 5 minutes of shower at R$ 13,06 a month",
+  );
+
   // The fuel table, built from the dated ANP snapshot: one row per state.
   const carHtml = await (await fetch(`${BASE_URL}/calculadora-custo-carro`)).text();
   const carPage = textContent(carHtml).replaceAll("\u00a0", " ");
@@ -509,7 +524,7 @@ try {
 
   // Slice 5: the tariff pages are reached the way Google reaches pages it keeps. From the built
   // site, crawled from "/": at most two clicks deep, and linked from at least three distinct pages.
-  const graph = await linkGraph(new URL("../dist/client", import.meta.url).pathname);
+  const graph = await linkGraph(fileURLToPath(new URL("../dist/client", import.meta.url)));
   for (const row of graph.filter((r) => r.path.startsWith("/tarifa-de-energia"))) {
     assert.ok(
       row.depth !== null && row.depth <= 2,

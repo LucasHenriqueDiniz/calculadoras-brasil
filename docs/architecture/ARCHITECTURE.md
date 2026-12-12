@@ -22,6 +22,10 @@ zero violations. Four recorded facts had drifted and are corrected in place; one
 written and is corrected with a note, because a record that quietly fixes its own errors teaches
 the next reader nothing.
 
+**Re-verified 2026-12-12**, on the maintenance branch of that day. The one rule still holds: the
+greps below are empty. The tree, the counts and five known gaps had fallen behind the work of
+October and November, and are corrected in place.
+
 ## How to keep this file
 
 - **Record, do not prescribe.** Present tense, about the code as it stands.
@@ -37,46 +41,45 @@ the next reader nothing.
 ```
 src/
   lib/
-    calculators/        THE DOMAIN. 12 calculators + inss-constants, irpf-constants, money. Pure.
+    calculators/        THE DOMAIN. 12 calculators, the rules they share, and the tariff maths. Pure.
     public-data/        browser-side client for the two public-data endpoints
-    seo-pages.ts        51 paths + per-page lastmod. Drives BOTH the sitemap and the prerender
+    seo-pages.ts        37 paths + per-page lastmod. Drives BOTH the sitemap and the prerender
     structured-data.ts  JSON-LD builders (WebApplication, BreadcrumbList, FAQPage)
-    site.ts  format.ts  blog.ts  chart-colors.ts
-    error-page.ts  utils.ts
+    useDecimalField.ts  usePersistedState.ts
+    site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts
   data/
     calculators.ts      metadata for the 12 calculators, keyed by slug
+    aneel-*.ts  anp-*.ts  GENERATED snapshots of the public data (scripts/refresh-*.mjs)
   routes/               THE DRIVING SIDE. TanStack Start file-based routing
     __root.tsx          the only root layout
-    index.tsx           plus 12 calculator pages and 6 institutional pages
+    index.tsx           plus calculadoras.tsx, 12 calculator pages and 5 institutional pages
     api.*.ts            7 JSON endpoints, server-only
-    blog/               26 articles
-    comparar/           5 comparisons, under comparar.tsx
+    blog/               6 articles
+    tarifa-de-energia*  the tariff ranking and one page per pilot distributor (10)
   server/               THE DRIVEN SIDE
     adapters/aneel.ts   ANEEL open data  -> energy tariffs
     adapters/anp.ts     ANP price survey -> fuel prices
     bounded-fetch.ts    timeout + response-size ceiling around fetch
-    edge-cache.ts       Cloudflare Cache API, keyed on the request URL
+    edge-cache.ts       Cloudflare Cache API, keyed on the validated lookup
     normalization.ts  responses.ts  validation.ts  states.ts
   components/
     calculator/         8 shared calculator components
-    ui/                 46 shadcn primitives
+    ui/                 6 shadcn primitives, the ones a page uses
     layout/  content/  public-data/
-  hooks/
   routeTree.gen.ts      GENERATED. Never edited by hand
   router.tsx  styles.css
 ```
 
 ### The domain is pure, and that is measured
 
-`src/lib/calculators/` is 15 modules and **2044 lines that do no I/O**. Every `import` line in the
-whole directory is internal — the four calculators that need a shared rule reach for one of the
-three constant modules and for nothing else:
+`src/lib/calculators/` is 19 modules that do no I/O. Every import in the directory is internal. The
+shared rules (`inss-constants`, `irpf-constants`, `irpf-monthly`, `simples-nacional`,
+`antt-freight-floor`, `money`) import at most one another, and a calculator imports them or another
+calculator whose answer it needs: `cltVsPj` and `beneficiosFiscais` call `salarioLiquido`, and
+`previdenciaComplementar` calls `irpf`. This prints any import that leaves the directory:
 
-```
-src/lib/calculators/inssAutonomo.ts    -> ./inss-constants
-src/lib/calculators/irpf.ts            -> ./inss-constants, ./irpf-constants
-src/lib/calculators/salarioLiquido.ts  -> ./inss-constants, ./irpf-constants, ./money
-src/lib/calculators/cltVsPj.ts         -> ./inss-constants, ./irpf-constants, ./money
+```bash
+grep -rnE 'from "[^"]+"' src/lib/calculators/ | grep -v 'from "\./'              # empty
 ```
 
 No React, no `@tanstack/*`, no component, nothing from `src/server/`. The checks:
@@ -86,7 +89,7 @@ grep -rnE 'fetch\(|localStorage|Date\.now|new Date' src/lib/calculators/        
 grep -rnE 'Math\.random|process\.env|import\.meta|window\.|globalThis' src/lib/calculators/  # empty
 ```
 
-Both returned nothing on 2026-09-04. **That property is why these functions test with no fixture,
+All three returned nothing on 2026-12-12. **That property is why these functions test with no fixture,
 no mock and no clock**, and it is the single thing this document exists to protect. A calculator
 that grows a `fetch` stops being testable that way, and the cost does not show up as a failing
 test — it shows up as a test nobody writes.
@@ -116,7 +119,7 @@ Four properties the CLAUDE.md requires, and where each one lives:
 | timeout             | `bounded-fetch.ts`, `DEFAULT_TIMEOUT_MS = 15_000`                                                                                                                         |
 | response-size limit | `bounded-fetch.ts`, `maxBytes` — checked on `content-length` **and** while streaming                                                                                      |
 | cache               | `edge-cache.ts` (Cloudflare Cache API) + `s-maxage=300` in `responses.ts`, no `stale-while-revalidate` (the Cache API ignores it; a browser would not)                    |
-| manual fallback     | `unavailable()` in `responses.ts` returns **HTTP 200** with `available: false`; the page then renders `PUBLIC_DATA_FALLBACK_MESSAGE` and lets the visitor type the number |
+| manual fallback     | `unavailable()` in `responses.ts` returns **HTTP 200** with `available: false`; the page then says the source is down and lets the visitor type the number                |
 
 ⚠️ **The fallback answers 200, not an error status, on purpose.** An upstream outage is a normal
 state for this site, not a failure of this site: the calculator still works, the visitor just fills
@@ -359,7 +362,6 @@ decision; both only raise the price of a rename.
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **No `ports/` and no `application/` layer**                           | four layers always — domain, ports, application, adapters                                                               | two: a pure domain (`lib/calculators/`) and a driven side (`server/`), with route components orchestrating directly                                    | This is a site of pure functions plus **two read-only adapters**. There is no write path, no transaction, no second implementation of anything, and no use case shared by two entry points. A port here would be a contract with exactly one implementation and one caller. **Stated as a position, not an accident.**                                                                                                                                                           |
 | **`server/` is not `adapters/driven/`**                               | driving and driven, everywhere, never mixed vocabularies                                                                | `src/server/` for the driven side, `src/routes/` for the driving side                                                                                  | The framework owns `src/routes/` — TanStack Start file-based routing is not negotiable without leaving the framework. Renaming only `server/` would put half the vocabulary in place and half not, which is worse than neither.                                                                                                                                                                                                                                                  |
-| **Domain identifiers are in Portuguese**                              | everything that lands in the repo is English (`language` skill)                                                         | `calcularInssEmpregado`, `aliquota`, `deducao`, `salarioBruto` and ~47 more lines under `lib/calculators/`                                             | **Not a position — a violation with a plan.** `docs/plans/english-domain-identifiers/` is four slices that close it. Recorded here so it is not mistaken for a deliberate carve-out of the product-is-Portuguese rule: this is code, not copy.                                                                                                                                                                                                                                   |
 | **The core is not deterministic, and does not claim to be**           | the house style's second commitment is a replayable core: no floats in state, seeded rng behind a port, state as a fold | none of the seven rules is implemented, and `money.ts:20` is `Math.round(amount * 100) / 100` — float arithmetic with a rounding step, not fixed point | Nothing here is persisted and nothing is replayed: there is no state, no command log and no second replica, so rules 2–7 have no subject. Rule 1 does have one — the arithmetic should give the same centavo on every machine — and float rounding is where a cent can move. **Recorded 2026-09-10 as a divergence rather than a gap**, because adopting fixed point across 12 calculators is a decision about this project's ambitions, not a defect anyone has been bitten by. |
 | **No `.mcp.json`, no `docs/.obsidian/`**                              | the scaffold ships both; `docs/` is an Obsidian vault                                                                   | neither is present                                                                                                                                     | `docs/` here is plain markdown read in an editor and on GitHub. The two belong together — the `obsidian` MCP server exists to serve a vault — and neither is used. Recorded 2026-09-04 as deliberate, so the next audit finds a reason instead of an omission.                                                                                                                                                                                                                   |
 | **No `.claude/statusline.sh`, no `statusLine` key**                   | the scaffold ships both                                                                                                 | `.claude/settings.json` carries the `hooks` block only, byte-identical to the template                                                                 | Per-machine cosmetics. The hooks are the half that does work. Recorded 2026-09-04 as deliberate.                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -369,16 +371,16 @@ decision; both only raise the price of a rename.
 
 Four build settings live in the Cloudflare dashboard, not here, and `docs/deploy.md` is the only
 record of them. The Worker is published by **Workers Builds** on push; `.github/workflows/ci.yml`
-runs typecheck, lint and tests and deliberately does **not** build, because Workers Builds already
-does. `wrangler.jsonc` declares no `routes` block, so the mapping from `calculebrasil.com` to this
+runs typecheck, lint, tests and the SEO smoke test. Only the last one builds, because it reads the
+prerendered HTML; there is no build job of its own, because Workers Builds already is one. `wrangler.jsonc` declares no `routes` block, so the mapping from `calculebrasil.com` to this
 Worker is dashboard state too.
 
 ## Known gaps
 
 The violations that exist right now.
 
-- [ ] **`/calculadora-irpf-2026` tells the visitor health expenses have no limit, and then caps
-      them.** The form hint says "Sem limite legal. Mantenha comprovantes." and the FAQ says "Sim,
+- [x] **`/calculadora-irpf-2026` tells the visitor health expenses have no limit, and then caps
+      them.** ✅ Resolved: the cap is gone from `irpf.ts`, and the copy was right. The form hint says "Sem limite legal. Mantenha comprovantes." and the FAQ says "Sim,
       completamente. Sem limite legal" — while `MAX_DEDUCTION_HEALTH = 2666.67` silently truncates
       the figure they typed. The law agrees with the copy; the module does not. This is the most
       visible contradiction left on the page, and it is a product decision rather than a defect:
@@ -431,14 +433,15 @@ The violations that exist right now.
           over**, so naming two was always a selection rather than a census. The two named are the
           extremes.
 
-- [ ] **`blog/quanto-custa-morar-sozinho.tsx` is 278 lines**, up from 147. Introduced 2026-09-10
+- [x] **`blog/quanto-custa-morar-sozinho.tsx` is 278 lines** ✅ Closed 2026-10-19: the article was
+      merged into its calculator with a 301 (D5). It was 278 lines, up from 147. Introduced 2026-09-10
       by the content rewrite that took the article from 286 to 1127 words, which was the fix for
       an AdSense `ADS-CONTENT-03` failure. It is prose in JSX rather than logic, but the 200-line
       limit does not carve that out, and the same tension applies to the six other blog and
       `comparar` files over 200. Recorded rather than resolved: the same open decision as the
       entry above.
-- [ ] **Portuguese identifiers in the domain.** See Divergences.
-      Plan: `docs/plans/english-domain-identifiers/`.
+- [x] **Portuguese identifiers in the domain.** ✅ Resolved: the four slices of
+      `docs/plans/english-domain-identifiers/` are done. File names such as `salarioLiquido.ts` stay.
 - [x] **`/calculadora-clt-vs-pj` overstates what a PJ must invoice, and its FAQ was right all
       along.** ✅ Resolved 2026-10-18 by D6: the PJ is a one-person Simples Nacional company, the
       11% is capped and levied on the pró-labore, and the break-even now sits 10%–39% above the
@@ -461,10 +464,10 @@ The violations that exist right now.
       contradicts its own label in one line: "Gastos mensais… (limite: R$ 3.561,50/**ano**)".
       Pre-existing, and entangled with the open question of whether those deductions belong in a
       monthly withholding at all (in law they belong to the annual adjustment).
-- [ ] **Result fields nothing renders.** `previdencia.projecao`/`rendimentoTotal`. Narrowed
-      2026-10-18: the CLT vs PJ details, the dependants input and the salary breakdown are now
-      rendered, and `regimeSimplificado` is gone, because the law picks the route and the module
-      now does too.
+- [ ] **Result fields nothing renders.** `projection` and `totalEarnings` in
+      `previdenciaComplementar`, once `projecao` and `rendimentoTotal`. Narrowed 2026-10-18: the CLT
+      vs PJ details, the dependants input and the salary breakdown are now rendered, and
+      `regimeSimplificado` is gone, because the law picks the route and the module now does too.
 - [x] **`previdenciaComplementar` headlines a saving from a rate the visitor cannot set.** ✅ Resolved
       2026-10-18: the visitor gives an income, and the saving is the IRPF calculator's own tax
       without the PGBL less the tax with it, on the better return each time.
@@ -516,5 +519,7 @@ The violations that exist right now.
       ✅ Resolved 2026-10-19: deleted in slice 6 of [[adsense-reapplication]]. It graded itself 63/63
       before a rejection; the owner's 12 answers now live in `docs/adsense/owner-attestations.md`, and
       the verdict comes from the auditor's report in slice 7, whose `Unknown` rows survive into it.
-- [ ] **No test covers the two adapters.** `aneel.ts` and `anp.ts` parse third-party formats — an
-      upstream column rename is caught today only by a visitor seeing the fallback message.
+- [ ] **The adapters are only partly tested.** `tests/aneel-distributors.test.ts` covers the
+      distributor list and `tests/anp-workbook-link.test.ts` covers finding the weekly workbook.
+      Nothing covers `fetchAneelTariff` or the reading of the workbook itself: a column renamed
+      upstream is caught only by a visitor seeing the fallback message.

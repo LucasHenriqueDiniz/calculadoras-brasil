@@ -6,7 +6,9 @@ import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsForPost } from "@/data/calculators";
 import { Button } from "@/components/ui/button";
 import { absoluteUrl } from "@/lib/site";
-import { getBlogPost } from "@/lib/blog";
+import { RECEITA_FAQ_2026, getBlogPost } from "@/lib/blog";
+import { MAX_DEDUCTION_EDUCATION_ANNUAL } from "@/lib/calculators/irpf-constants";
+import { formatBRL } from "@/lib/format";
 import { lastmodFor } from "@/lib/seo-pages";
 
 const post = getBlogPost("despesas-dedutiveis-autonomo")!;
@@ -63,46 +65,80 @@ function BlogPost() {
         <Prose>
           <p>
             Muitos autônomos pagam mais IRPF do que deveriam porque não descontam despesas que a lei
-            permite abater. Conhecer essas categorias e guardar os comprovantes certos reduz
-            legalmente sua base de cálculo.
+            permite abater. O caminho é o livro-caixa: nele entram as despesas de custeio, as que
+            são necessárias para gerar a receita da atividade. Outras, comuns no dia a dia, ficam de
+            fora, e descontá-las pode levar à malha fina.
           </p>
 
-          <h2>Equipamentos e ferramentas de trabalho</h2>
+          <h2>O que entra no livro-caixa</h2>
+          <ul>
+            <li>
+              <strong>Espaço de trabalho:</strong> aluguel, água, luz, telefone e condomínio do
+              escritório ou consultório.
+            </li>
+            <li>
+              <strong>Material de consumo:</strong> papel, tinta, produtos de limpeza e tudo o que
+              se gasta com o uso.
+            </li>
+            <li>
+              <strong>Pagamentos a terceiros:</strong> salário e encargos de empregados e serviços
+              necessários à atividade.
+            </li>
+            <li>
+              <strong>Divulgação:</strong> propaganda da sua atividade profissional.
+            </li>
+            <li>
+              <strong>Atualização profissional:</strong> inscrição, material e viagem para
+              congressos e seminários da sua especialidade, com o certificado de comparecimento, e
+              livros necessários ao trabalho.
+            </li>
+          </ul>
+
+          <h2>Trabalho em casa: a regra de um quinto</h2>
           <p>
-            Notebook, câmera, microfone e ferramentas específicas da sua atividade são dedutíveis.
-            Guarde sempre a nota fiscal — sem ela, a Receita pode negar a dedução em uma eventual
-            auditoria.
+            Quando o imóvel é também a sua residência e não dá para comprovar o que é da atividade,
+            a Receita aceita um quinto (20%) de aluguel, energia, água, gás, condomínio, impostos do
+            imóvel e telefone. A regra não considera a área: um escritório que ocupa 1/4 da casa não
+            dá direito a 25% do aluguel.
           </p>
 
-          <h2>Combustível e transporte</h2>
+          <h2>O que não entra</h2>
+          <ul>
+            <li>
+              <strong>Equipamentos e móveis:</strong> notebook, câmera, máquinas e ferramentas que
+              duram mais de um ano são aplicação de capital. Vão para a ficha Bens e Direitos, e a
+              depreciação também não é dedutível.
+            </li>
+            <li>
+              <strong>Carro, combustível e transporte:</strong> só o representante comercial
+              autônomo pode descontar, quando paga essas despesas do próprio bolso.
+            </li>
+            <li>
+              <strong>Prestações de leasing:</strong> a lei veda a dedução.
+            </li>
+          </ul>
+
+          <h2>Cursos: outra dedução, outro limite</h2>
           <p>
-            Se usa o carro para trabalhar, é possível descontar combustível, seguro, manutenção e
-            IPVA de forma proporcional ao uso profissional do veículo (não o uso pessoal).
+            Graduação, pós-graduação e curso técnico não passam pelo livro-caixa. Eles entram como
+            despesa com instrução na declaração anual, até{" "}
+            {formatBRL(MAX_DEDUCTION_EDUCATION_ANNUAL)} por pessoa. Curso de idiomas e preparatório
+            para concurso não são dedutíveis.
           </p>
 
-          <h2>Aluguel do espaço de trabalho</h2>
+          <h2>O limite é a receita do mês</h2>
           <p>
-            Trabalhando em casa, você pode deduzir o percentual do aluguel proporcional ao espaço
-            usado exclusivamente para o trabalho. Exemplo: se o escritório ocupa 1/4 do imóvel, dá
-            para descontar 25% do valor do aluguel.
+            As despesas do livro-caixa descontam no máximo a receita do trabalho autônomo naquele
+            mês. O que passar pode ser usado nos meses seguintes, até dezembro, e não vai para o ano
+            seguinte.
           </p>
 
-          <h2>Internet e telefone</h2>
           <p>
-            Parcialmente dedutíveis, proporcional ao uso profissional. Guarde as faturas mensais
-            como comprovante.
-          </p>
-
-          <h2>Material de consumo</h2>
-          <p>
-            Papel, tinta, suprimentos e materiais usados diretamente na atividade, sempre com
-            comprovante.
-          </p>
-
-          <h2>Cursos e educação profissional</h2>
-          <p>
-            Treinamentos e cursos relacionados à sua área de atuação são dedutíveis, respeitando o
-            limite anual de dedução com educação.
+            As regras estão nas perguntas 427 a 444 do{" "}
+            <a href={RECEITA_FAQ_2026} target="_blank" rel="noopener noreferrer">
+              Perguntas e Respostas do IRPF 2026
+            </a>
+            , da Receita Federal.
           </p>
 
           <h2>Cuidado: comprovação é obrigatória</h2>

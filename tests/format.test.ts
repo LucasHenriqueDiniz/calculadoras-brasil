@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLongDate, formatShortDate } from "../src/lib/format";
+import { formatLongDate, formatShortDate, parseBRNumber } from "../src/lib/format";
 
 describe("formatLongDate", () => {
   it("writes the date out the way a visitor reads it", () => {
@@ -17,5 +17,22 @@ describe("formatShortDate", () => {
   // The ANP week ending 10/10/2026 showed as "09/10/2026" in Brasília.
   it("keeps a source's calendar day in any time zone", () => {
     expect(formatShortDate("2026-10-10")).toBe("10/10/2026");
+  });
+});
+
+describe("parseBRNumber", () => {
+  it.each([
+    ["1.234,56", 1234.56],
+    ["R$ 1.234,56", 1234.56],
+    ["1234.56", 1234.56],
+    ["1.234", 1234],
+    ["1.234.567", 1234567],
+    ["0,855", 0.855],
+    // A tariff per kWh has three decimals, and no thousands group follows a lone zero.
+    ["0.855", 0.855],
+    ["", 0],
+    ["abc", 0],
+  ])("reads %s as %d", (raw, expected) => {
+    expect(parseBRNumber(raw)).toBe(expected);
   });
 });
