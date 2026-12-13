@@ -75,6 +75,9 @@ export const Route = createFileRoute("/calculadora-previdencia-complementar")({
     meta: [
       { title: "Calculadora Previdência Complementar | Calcule Brasil" },
       { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: "Calculadora Previdência Complementar" },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:url", content: absoluteUrl("/calculadora-previdencia-complementar") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/calculadora-previdencia-complementar") }],
     scripts: calculatorStructuredData({

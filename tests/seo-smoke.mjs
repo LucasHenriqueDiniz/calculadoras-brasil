@@ -49,9 +49,6 @@ const PUBLIC_ROUTES = [
   "/contato",
 ];
 const CALCULATOR_ROUTES = new Set(PUBLIC_ROUTES.filter((path) => path.startsWith("/calculadora-")));
-// Routes still without their own Open Graph title, description and URL. Remove a route from here in
-// the change that adds them.
-const OPEN_GRAPH_PENDING = new Set(["/calculadora-previdencia-complementar"]);
 
 function decodeHtml(value) {
   return value
@@ -157,23 +154,21 @@ try {
     // The card a shared link shows comes from Open Graph. Without og:title and og:description
     // each app guesses them from the page, and an og:url other than the canonical points the
     // card at another URL.
-    if (!OPEN_GRAPH_PENDING.has(path)) {
-      for (const property of ["og:title", "og:description"]) {
-        assert.ok(
-          readAttribute(
-            html,
-            new RegExp(`<meta\\b[^>]*property=["']${property}["'][^>]*>`, "i"),
-            "content",
-          ),
-          `${path} must have its own ${property}`,
-        );
-      }
-      assert.equal(
-        readAttribute(html, /<meta\b[^>]*property=["']og:url["'][^>]*>/i, "content"),
-        canonical,
-        `${path} must have an og:url equal to its canonical`,
+    for (const property of ["og:title", "og:description"]) {
+      assert.ok(
+        readAttribute(
+          html,
+          new RegExp(`<meta\\b[^>]*property=["']${property}["'][^>]*>`, "i"),
+          "content",
+        ),
+        `${path} must have its own ${property}`,
       );
     }
+    assert.equal(
+      readAttribute(html, /<meta\b[^>]*property=["']og:url["'][^>]*>/i, "content"),
+      canonical,
+      `${path} must have an og:url equal to its canonical`,
+    );
 
     // adsbygoogle.js run from the server HTML can append its <ins> inside the page markup before
     // React hydrates it, and hydration fails; the root route adds it after hydration instead.
