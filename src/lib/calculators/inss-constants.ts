@@ -5,6 +5,10 @@
  * minimum wage and the contribution table are adjusted. The site's calculators
  * show educational estimates — the official amount is always the one assessed by
  * INSS/Receita Federal.
+ *
+ * Sources: Decreto 12.797/2025 for the minimum wage, and the INSS contribution
+ * table under Portaria Interministerial MPS/MF nº 13/2026 for the brackets and
+ * the ceiling: docs/research/2026-12-13-december-rates-check/.
  */
 
 /** Base year of the table below. Shown alongside the estimates. */

@@ -44,7 +44,7 @@ export const SEO_PAGES = [
     priority: 0.9,
   },
   { path: "/calculadora-custo-pet", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
-  { path: "/calculadora-irpf-2026", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.95 },
+  { path: "/calculadora-irpf-2026", lastmod: "2026-12-13", changefreq: "monthly", priority: 0.95 },
   {
     path: "/calculadora-salario-liquido",
     lastmod: "2026-10-19",
@@ -60,7 +60,7 @@ export const SEO_PAGES = [
   { path: "/calculadora-clt-vs-pj", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-previdencia-complementar",
-    lastmod: "2026-10-18",
+    lastmod: "2026-12-13",
     changefreq: "monthly",
     priority: 0.85,
   },

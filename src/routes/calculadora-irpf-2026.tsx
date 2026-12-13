@@ -83,7 +83,7 @@ const FAQ: FAQItem[] = [
   {
     question: "Quando devo declarar IRPF?",
     answer:
-      "A declaração do ano-calendário 2026 é feita em 2027, entre março e abril. Os limites de obrigatoriedade desse ano ainda não foram publicados pela Receita. Como referência, na declaração entregue em 2026 — referente a 2025 — era obrigado a declarar quem teve mais de R$ 35.584,00 de rendimentos tributáveis ou bens acima de R$ 800.000,00. Confirme o valor vigente no site da Receita Federal.",
+      "A declaração do ano-calendário 2026 é feita em 2027. A Receita ainda não publicou o prazo nem os limites de obrigatoriedade desse ano. Como referência, a declaração entregue em 2026, referente a 2025, foi recebida de 23 de março a 29 de maio, e era obrigado a declarar quem teve mais de R$ 35.584,00 de rendimentos tributáveis ou bens acima de R$ 800.000,00. Confirme as datas e os valores vigentes no site da Receita Federal.",
   },
   {
     question: "Como funciona o desconto INSS na calculadora?",

@@ -41,12 +41,12 @@ const FAQ = [
   {
     question: "Qual é a diferença entre PGBL e VGBL?",
     answer:
-      "No PGBL você pode deduzir as contribuições da base do IRPF, mas na hora do resgate o imposto incide sobre o valor total, principal mais rendimento. Ele só faz sentido para quem declara no modelo completo e contribui para o INSS. No VGBL não há dedução, porém o imposto no resgate incide apenas sobre o rendimento — é a opção usual para quem declara no simplificado ou já usou todo o limite de dedução.",
+      "No PGBL você pode deduzir as contribuições da base do IRPF, mas na hora do resgate o imposto incide sobre o valor total, principal mais rendimento. Ele só faz sentido para quem declara no modelo completo e contribui para o INSS ou para um regime próprio de previdência. No VGBL não há dedução, porém o imposto no resgate incide apenas sobre o rendimento — é a opção usual para quem declara no simplificado ou já usou todo o limite de dedução.",
   },
   {
     question: "Qual é o limite de dedução do PGBL?",
     answer:
-      "A dedução é limitada a 12% da sua renda bruta anual tributável, e só vale para quem declara no modelo completo e contribui para o Regime Geral de Previdência Social. Contribuições acima desse percentual não deixam de existir, mas não geram dedução adicional. Não existe um teto em reais fixo: o limite é sempre proporcional à sua renda.",
+      "A dedução é limitada a 12% da sua renda bruta anual tributável, e só vale para quem declara no modelo completo e contribui para o INSS ou para um regime próprio de previdência; aposentados e pensionistas são dispensados dessa exigência. Contribuições acima desse percentual não deixam de existir, mas não geram dedução adicional. Não existe um teto em reais fixo: o limite é sempre proporcional à sua renda.",
   },
   {
     question: "A dedução do PGBL é um desconto definitivo no imposto?",
@@ -56,7 +56,7 @@ const FAQ = [
   {
     question: "Devo escolher a tabela progressiva ou a regressiva?",
     answer:
-      "A regressiva parte de 35% e cai até 10% para recursos aplicados por mais de dez anos, o que favorece quem tem horizonte longo e não pretende resgatar antes. A progressiva segue a tabela do IRPF e costuma ser melhor para quem pode resgatar em prazo curto ou espera receber um benefício mensal baixo. A escolha da regressiva é irreversível em muitos planos — confirme antes de assinar.",
+      "A regressiva parte de 35% e cai até 10% para recursos aplicados por mais de dez anos, o que favorece quem tem horizonte longo e não pretende resgatar antes. A progressiva segue a tabela do IRPF e costuma ser melhor para quem pode resgatar em prazo curto ou espera receber um benefício mensal baixo. Desde a Lei 14.803/2024, a escolha pode ser feita até o primeiro resgate ou o início do benefício, e não precisa mais acontecer na contratação. Depois de feita, não pode ser desfeita.",
   },
   {
     question: "Posso sacar antes de me aposentar?",
