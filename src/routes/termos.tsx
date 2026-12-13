@@ -40,16 +40,16 @@ const sections: Section[] = [
   { id: "foro", label: "Foro", title: "6. Foro", icon: Gavel },
 ];
 
+const DESCRIPTION =
+  "Termos de uso do Calcule Brasil: conteúdo informativo, sem aconselhamento profissional, sem garantia de resultados.";
+
 export const Route = createFileRoute("/termos")({
   head: () => ({
     meta: [
       { title: "Termos de Uso | Calcule Brasil" },
-      {
-        name: "description",
-        content:
-          "Termos de uso do Calcule Brasil: conteúdo informativo, sem aconselhamento profissional, sem garantia de resultados.",
-      },
+      { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Termos de Uso | Calcule Brasil" },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: absoluteUrl("/termos") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/termos") }],

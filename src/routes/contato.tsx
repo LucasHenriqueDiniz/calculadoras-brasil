@@ -32,16 +32,16 @@ const topics = [
   },
 ];
 
+const DESCRIPTION =
+  "Sugestões, correções, parcerias e questões legais sobre o Calcule Brasil — fale com a gente por e-mail.";
+
 export const Route = createFileRoute("/contato")({
   head: () => ({
     meta: [
       { title: "Contato | Calcule Brasil" },
-      {
-        name: "description",
-        content:
-          "Sugestões, correções, parcerias e questões legais sobre o Calcule Brasil — fale com a gente por e-mail.",
-      },
+      { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Contato | Calcule Brasil" },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: absoluteUrl("/contato") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/contato") }],

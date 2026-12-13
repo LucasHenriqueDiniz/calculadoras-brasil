@@ -91,6 +91,7 @@ export const Route = createFileRoute("/calculadora-inss-autonomo")({
       { title: "Calculadora INSS Autônomo: 20% ou 11%? | Calcule Brasil" },
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Calculadora INSS Autônomo: 20% ou 11%?" },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: absoluteUrl("/calculadora-inss-autonomo") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/calculadora-inss-autonomo") }],

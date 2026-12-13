@@ -102,6 +102,9 @@ export const Route = createFileRoute("/calculadora-clt-vs-pj")({
     meta: [
       { title: "Calculadora CLT vs PJ | Calcule Brasil" },
       { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: "Calculadora CLT vs PJ" },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:url", content: absoluteUrl("/calculadora-clt-vs-pj") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/calculadora-clt-vs-pj") }],
     scripts: calculatorStructuredData({
