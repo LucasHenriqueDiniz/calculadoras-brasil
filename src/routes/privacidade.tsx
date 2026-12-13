@@ -72,16 +72,16 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
   );
 }
 
+const DESCRIPTION =
+  "Como o Calcule Brasil trata seus dados: sem cadastro, cálculos no seu navegador, cookies próprios e de terceiros, Google AdSense, anúncios personalizados e direitos LGPD.";
+
 export const Route = createFileRoute("/privacidade")({
   head: () => ({
     meta: [
       { title: "Política de Privacidade | Calcule Brasil" },
-      {
-        name: "description",
-        content:
-          "Como o Calcule Brasil trata seus dados: sem cadastro, cálculos no seu navegador, cookies próprios e de terceiros, Google AdSense, anúncios personalizados e direitos LGPD.",
-      },
+      { name: "description", content: DESCRIPTION },
       { property: "og:title", content: "Política de Privacidade | Calcule Brasil" },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: absoluteUrl("/privacidade") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/privacidade") }],
