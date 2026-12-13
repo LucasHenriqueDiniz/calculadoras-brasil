@@ -40,6 +40,7 @@ export const Route = createFileRoute("/blog/contador-necessario-pj")({
       { property: "og:title", content: post.title },
       { property: "og:description", content: post.description },
       { property: "og:type", content: "article" },
+      { property: "og:url", content: absoluteUrl(`/blog/${post.slug}`) },
     ],
     links: [{ rel: "canonical", href: absoluteUrl(`/blog/${post.slug}`) }],
     scripts: [

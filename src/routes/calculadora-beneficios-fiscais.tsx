@@ -74,6 +74,9 @@ export const Route = createFileRoute("/calculadora-beneficios-fiscais")({
     meta: [
       { title: "Calculadora Benefícios Fiscais | Calcule Brasil" },
       { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: "Calculadora Benefícios Fiscais" },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:url", content: absoluteUrl("/calculadora-beneficios-fiscais") },
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/calculadora-beneficios-fiscais") }],
     scripts: calculatorStructuredData({
