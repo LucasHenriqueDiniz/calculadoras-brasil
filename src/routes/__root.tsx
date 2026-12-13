@@ -15,6 +15,17 @@ import { SITE_URL, isProductionHost } from "@/lib/site";
 const ADSENSE_CLIENT = "ca-pub-2600827684802809";
 const ADSENSE_SCRIPT_SRC = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
 
+// public/_headers applies only to what the asset server answers, which is every prerendered page. A
+// page the Worker renders, the 404 above all, never passes through it and went out with none of
+// these, so the root route sends the same values. tests/seo-smoke.mjs holds the two lists equal.
+const SECURITY_HEADERS = {
+  "X-Frame-Options": "SAMEORIGIN",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+};
+
 const siteSchema = {
   "@context": "https://schema.org",
   "@graph": [
@@ -132,6 +143,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
   }),
+  headers: () => SECURITY_HEADERS,
   component: RootComponent,
   shellComponent: RootDocument,
   notFoundComponent: NotFoundComponent,

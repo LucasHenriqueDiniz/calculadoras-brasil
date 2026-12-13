@@ -578,6 +578,24 @@ try {
   const missing = await fetch(`${BASE_URL}/route-that-does-not-exist`, { redirect: "manual" });
   assert.equal(missing.status, 404, "An unknown URL must return HTTP 404");
 
+  // The 404 is rendered by the Worker, which public/_headers never reaches; the root route sends
+  // the same security headers instead, and they must match the file's site-wide block.
+  const headersFile = await readFile(new URL("../public/_headers", import.meta.url), "utf8");
+  const siteWideLines = headersFile.split(/\r?\n\r?\n/)[0].split(/\r?\n/);
+  assert.equal(siteWideLines[0].trim(), "/*", "public/_headers must open with its site-wide block");
+  const securityHeaders = siteWideLines
+    .slice(1)
+    .map((line) => line.trim().split(/:\s(.*)/s))
+    .filter(([name]) => name && name.toLowerCase() !== "cache-control");
+  assert.ok(securityHeaders.length >= 5, "public/_headers must carry the security headers");
+  for (const [name, value] of securityHeaders) {
+    assert.equal(
+      missing.headers.get(name),
+      value,
+      `The 404 must send ${name} as public/_headers does`,
+    );
+  }
+
   // `_redirects` is applied by the Workers asset server, which the Cloudflare
   // Vite plugin runs under `vite preview`, so every rule is exercised for real:
   // the source answers 301 to a route that renders, and is not itself public.
