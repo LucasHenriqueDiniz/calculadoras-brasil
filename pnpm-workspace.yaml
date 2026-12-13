@@ -9,5 +9,11 @@ allowBuilds:
 # asks for ^10. Its one call is minimatch(path, pattern, { dot: true }) for
 # allowDefaultProject, which 11 keeps and this repo's ESLint config never reaches
 # (no projectService). Drop this once typescript-estree depends on ^11 itself.
+#
+# GHSA-37g9-w4hg-h9qr (ws, unbounded pong responses) is fixed from ws 8.23.0.
+# miniflare and @cloudflare/vite-plugin pin ws exactly (8.21.0 and 8.22.0), and
+# both are dev tooling: ws never reaches the Worker bundle. Drop this once the
+# wrangler and plugin versions in use pin 8.23 or later themselves.
 overrides:
   "@typescript-eslint/typescript-estree>minimatch": ^11.0.1
+  ws: ^8.23.0
