@@ -201,6 +201,26 @@ try {
     assert.equal(h1Count, 1, `${path} must have exactly one H1`);
     assert.ok(textContent(html).length >= 300, `${path} must carry text content in the HTML`);
 
+    // Screen readers navigate by the heading outline, and a skipped level reads as a missing
+    // section. /calculadora-conta-de-luz went from its H1 straight to an H3.
+    const headingLevels = [...html.matchAll(/<h([1-6])\b/gi)].map((match) => Number(match[1]));
+    for (let i = 1; i < headingLevels.length; i++) {
+      assert.ok(
+        headingLevels[i] <= headingLevels[i - 1] + 1,
+        `${path} must not skip from H${headingLevels[i - 1]} to H${headingLevels[i]}`,
+      );
+    }
+
+    // A calculator's form groups are fieldsets whose title is not a first-child legend, so each
+    // one is named by aria-labelledby or a screen reader announces an unnamed group.
+    for (const [fieldset] of html.matchAll(/<fieldset\b[^>]*>/gi)) {
+      const labelledBy = fieldset.match(/\baria-labelledby=["']([^"']+)["']/i)?.[1];
+      assert.ok(
+        labelledBy && html.includes(`id="${labelledBy}"`),
+        `${path} must name every fieldset by an element on the page`,
+      );
+    }
+
     const jsonLdBlocks = [
       ...html.matchAll(
         /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
