@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useLocation } from "@tanstack/react-router";
 import { PageShell, PageHeader } from "@/components/layout/PageShell";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
@@ -72,10 +72,19 @@ interface FormSectionProps {
 }
 
 export function FormSection({ title, description, children }: FormSectionProps) {
+  // A <legend> names its fieldset only as the fieldset's first child, and there the browser draws
+  // it across the card's top border. The title sits inside the header block instead, so the
+  // fieldset takes its accessible name from it by id.
+  const titleId = useId();
   return (
-    <fieldset className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+    <fieldset
+      aria-labelledby={titleId}
+      className="space-y-5 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6"
+    >
       <div className="space-y-1 border-b border-border/70 pb-4">
-        <legend className="font-display text-lg font-semibold text-foreground">{title}</legend>
+        <p id={titleId} className="font-display text-lg font-semibold text-foreground">
+          {title}
+        </p>
         {description ? (
           <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}

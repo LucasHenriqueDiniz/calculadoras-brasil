@@ -364,7 +364,7 @@ function ApplianceSection({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-display text-lg text-foreground">Seus aparelhos</h3>
+        <h2 className="font-display text-lg text-foreground">Seus aparelhos</h2>
         <Button type="button" variant="outline" size="sm" onClick={onAdd}>
           <Plus className="mr-1 h-4 w-4" /> Adicionar
         </Button>
