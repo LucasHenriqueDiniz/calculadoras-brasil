@@ -433,6 +433,12 @@ The violations that exist right now.
           over**, so naming two was always a selection rather than a census. The two named are the
           extremes.
 
+          ✅ Partially resolved 2026-12-18 (CALC-3): the editorial part of
+          `calculadora-conta-de-luz.tsx` — the FAQ array, `ElectricityArticle`,
+          `ApplianceTableSection` and the constants only they read — moved to
+          `src/components/calculator/electricity/`, and the route file is now **707 lines**.
+          `calculadora-custo-carro.tsx` and the form/result sub-components are untouched.
+
 - [x] **`blog/quanto-custa-morar-sozinho.tsx` is 278 lines** ✅ Closed 2026-10-19: the article was
       merged into its calculator with a 301 (D5). It was 278 lines, up from 147. Introduced 2026-09-10
       by the content rewrite that took the article from 286 to 1127 words, which was the fix for
