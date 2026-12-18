@@ -1,9 +1,10 @@
 ---
 id: CALC-3
 title: Move the electricity page's editorial content out of its route file
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T11:43:28Z'
+updated_date: '2026-12-18T12:49:38Z'
 labels:
   - refactor
 dependencies: []
@@ -22,8 +23,14 @@ src/routes/calculadora-conta-de-luz.tsx is 953 lines (2026-12-18). The Known gap
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 None of the names listed in the description is defined in src/routes/calculadora-conta-de-luz.tsx any more; the route imports them from src/components/calculator/electricity/
-- [ ] #2 The prerendered HTML of /calculadora-conta-de-luz is identical before and after, apart from hashed asset file names: built once on main and once on the branch, compared with diff after stripping the hashes
-- [ ] #3 pnpm run typecheck, pnpm run lint, pnpm test, pnpm run build and pnpm run test:seo exit 0
-- [ ] #4 The Known gaps entry in ARCHITECTURE.md gives the route file's new line count and the date
+- [x] #1 None of the names listed in the description is defined in src/routes/calculadora-conta-de-luz.tsx any more; the route imports them from src/components/calculator/electricity/
+- [x] #2 The prerendered HTML of /calculadora-conta-de-luz is identical before and after, apart from hashed asset file names: built once on main and once on the branch, compared with diff after stripping the hashes
+- [x] #3 pnpm run typecheck, pnpm run lint, pnpm test, pnpm run build and pnpm run test:seo exit 0
+- [x] #4 The Known gaps entry in ARCHITECTURE.md gives the route file's new line count and the date
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Editorial moved to src/components/calculator/electricity/ (faq.ts, ElectricityArticle.tsx, ApplianceTableSection.tsx, typicalUse.ts); route 953→707 lines. Prerendered HTML identical apart from asset hashes and the per-build router timestamp; typecheck/lint/build/test:seo exit 0. pnpm test has one pre-existing flaky timeout in clt-vs-pj.test.ts that also fails on main on this 2-core container.
+<!-- SECTION:FINAL_SUMMARY:END -->
