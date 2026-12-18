@@ -112,7 +112,7 @@ route component
         -> src/server/bounded-fetch.ts    15s timeout, byte ceiling
 ```
 
-Four properties the CLAUDE.md requires, and where each one lives:
+Four properties AGENTS.md requires, and where each one lives:
 
 | requirement         | where                                                                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
