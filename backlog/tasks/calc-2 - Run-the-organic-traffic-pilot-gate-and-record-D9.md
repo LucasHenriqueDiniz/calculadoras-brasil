@@ -5,11 +5,12 @@ status: To Do
 assignee:
   - '@lucas'
 created_date: '2026-12-18T11:43:04Z'
-updated_date: '2026-12-18T11:43:59Z'
+updated_date: '2026-12-18T23:59:06Z'
 due_date: '2026-12-26'
 labels:
   - search-console
-milestone: m-1
+  - organic-traffic
+milestone: m-2
 dependencies: []
 references:
   - docs/plans/organic-traffic/slice-06-pilot-gate.md

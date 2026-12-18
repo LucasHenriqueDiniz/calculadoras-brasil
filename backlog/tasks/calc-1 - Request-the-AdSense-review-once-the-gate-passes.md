@@ -5,11 +5,11 @@ status: To Do
 assignee:
   - '@lucas'
 created_date: '2026-12-18T11:43:00Z'
-updated_date: '2026-12-18T11:43:56Z'
+updated_date: '2026-12-18T23:59:04Z'
 labels:
   - owner
   - search-console
-milestone: m-0
+  - adsense-reapplication
 dependencies: []
 references:
   - docs/plans/adsense-reapplication/slice-07-gate-and-review.md

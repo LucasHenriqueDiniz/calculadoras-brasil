@@ -21,19 +21,24 @@ A push to `main` publishes to production through Cloudflare Workers Builds. The 
 
 - `docs/architecture/ARCHITECTURE.md`: the shape of the code, the dated decisions (D1 onwards), the divergences from the house style and the known gaps. The decisions bind. Read them before adding a public page, changing a tax model, or renaming the Worker or a `localStorage` key.
 - `docs/research/`: the source behind each rate, price and legal claim on the site.
-- `docs/pitches/` and `docs/plans/`: why each feature exists and what each slice found, with a `status` on each slice. What is open now is in `backlog/` (see Tasks). `docs/IDEAS.md` holds what is parked.
+- `docs/pitches/` and `docs/plans/`: why each feature exists and what each slice found, with a `status` on each slice. What is open now is in `backlog/` (see Tasks and sprints). `docs/IDEAS.md` holds what is parked.
 - `.claude/skills/update-calculator/SKILL.md`: what correcting, refreshing or adding a calculator involves.
 
 Two decisions limit what gets added: D5 rules out new articles and calculators until the AdSense review, and D8 allows pages built on public data, at most ten per deploy and a week apart.
 
-## Tasks
+## Tasks and sprints
 
-Open work is in `backlog/`, as [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks, read and changed through its `backlog` command (version 1.57.4). A plan's next step becomes one task, with the feature as its milestone; the plan keeps the why and the record.
+Open work is in `backlog/`, as [Backlog.md](https://github.com/MrLesk/Backlog.md) tasks, read and changed through its `backlog` command (version 1.57.4). A plan's next step becomes one task, with the feature as a label; the plan keeps the why and the record. The board of every project runs on the owner's home server: it reads GitHub, branches included, and only displays.
 
-- Read: `backlog task list --plain`, `backlog task <ID> --plain`. Change a task only through `backlog task edit`, never by editing its file: the command keeps the metadata consistent.
-- One task is one session and one PR. The PR that delivers a task also checks its acceptance criteria, writes its final summary, sets it to Done and archives it (`backlog task archive <ID>`).
-- At most ten open tasks. A later step or an idea is a draft (`backlog draft create`) or a line in `docs/IDEAS.md`. Search (`backlog task list --search <words>`) before creating one.
+- Read: `backlog milestone list --plain`, `backlog task list --plain`, `backlog task <ID> --plain`. Change a task only through `backlog task edit`, never by editing its file: the command keeps the metadata consistent.
+- Open a conversation with one line on the sprint, in Portuguese: "S3: 0 de 1 feito, o próximo é a CALC-2, no dia 26".
+- A sprint is a one-week milestone, Monday to Sunday, numbered the same in every project: S3 is 2026-12-21 to 2026-12-27. At most six tasks in a sprint and ten open outside it. A later step or an idea is a draft (`backlog draft create`) or a line in `docs/IDEAS.md`. Search (`backlog task list --search <words>`) before creating one.
+- What the owner asks for becomes a task of the current sprint, quoting him. If that makes seven, say which one leaves.
+- Starting: set the task to `In Progress`, commit only that on the task's branch, and push the branch. That push is what moves the card on the board. Never commit a task change straight to `main`: it publishes the site.
+- One task is one session and one PR. The PR that delivers it also checks its acceptance criteria, writes its final summary and sets it to `Done`. `Waiting` is for work that stopped on the owner, with the question in the notes.
+- At the turn of the week, close the sprint in one PR: what is left goes back to the queue, is cut or moves to the next sprint, with the reason in its notes; then archive the done tasks (`backlog task archive <ID>`) and the milestone (`backlog milestone archive S3`). A done task stays in `backlog/tasks/` until then, so the sprint can count it.
 - A task assigned to `@lucas` needs the owner or one of his machines: Search Console, AdSense, the Cloudflare dashboard. Any agent may take the others.
+- What went wrong, or a large delivery that ended, gets `docs/postmortem/<slug>.md`. Not one per task.
 
 ## Implementation conventions
 
