@@ -165,7 +165,9 @@ describe.each(TAX_PATHS)("calculateCltVsPj — the monthly IRPF table, $name sid
    * Neither side may leave a higher income with less in hand, and neither may
    * hand back more than the raise that produced it.
    */
-  it("moves smoothly across the whole comparison range", () => {
+  // 29.000 salaries, a real apart, and each comparison also bisects for its
+  // break-even invoice: 5,4 s on a slow machine, past Vitest's default 5 s.
+  it("moves smoothly across the whole comparison range", { timeout: 30_000 }, () => {
     expect(firstNonSmoothPoint(path.net, 1_000, 30_000, 1)).toBeUndefined();
   });
 });
@@ -568,8 +570,8 @@ describe("calculateCltVsPj — the PJ side, a Simples Nacional company (D6)", ()
    * and the `dividendThreshold` strategy is what keeps it out of the net.
    */
   // 149.000 invoices, a real apart: the sweep is the point, so it gets its own
-  // budget. It ran 5,0–5,2 s on a loaded machine and failed Vitest's default 5 s.
-  it("moves smoothly across the whole range the model covers", { timeout: 30_000 }, () => {
+  // budget. It ran 28 s on a slow machine, so the budget leaves room above that.
+  it("moves smoothly across the whole range the model covers", { timeout: 120_000 }, () => {
     expect(
       firstNonSmoothPoint((monthlyPjOffer) => compare({ monthlyPjOffer }).pjNet, 1_000, 150_000, 1),
     ).toBeUndefined();
