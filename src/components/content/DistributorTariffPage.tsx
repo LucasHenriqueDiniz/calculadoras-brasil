@@ -12,14 +12,20 @@ import {
 } from "@/data/distributor-pages";
 import {
   billTable,
+  distributionSharePct,
   distributorFacts,
   historyWithGaps,
+  median,
+  periodOn,
   rankByTariff,
+  usualMonth,
+  yearsBefore,
   type DistributorFacts,
   type HistoryEntry,
   type RankedDistributor,
+  type TariffPeriod,
 } from "@/lib/calculators/energy-tariffs";
-import { formatLongDate, formatNumber, formatShortDate } from "@/lib/format";
+import { formatLongDate, formatMonth, formatNumber, formatShortDate } from "@/lib/format";
 import { lastmodFor } from "@/lib/seo-pages";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
@@ -34,6 +40,21 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
  */
 const DATE = ANEEL_TARIFF_SNAPSHOT.referenceDate;
 const RANKED = rankByTariff(ANEEL_TARIFF_SNAPSHOT.distributors, DATE);
+const RANKED_FIVE_YEARS_BEFORE = rankByTariff(
+  ANEEL_TARIFF_SNAPSHOT.distributors,
+  yearsBefore(DATE, 5),
+);
+const MEDIAN_DISTRIBUTION_PCT = median(
+  ANEEL_TARIFF_SNAPSHOT.distributors.flatMap(({ periods }) => {
+    const current = periodOn(periods, DATE);
+    return current ? [distributionSharePct(current)] : [];
+  }),
+);
+
+/** A move of this many places or fewer in five years reads as standing still. */
+const STEADY_PLACES = 5;
+/** Percentage points around the median that read as "like the others". */
+const STEADY_POINTS = 1;
 
 const kwh = (value: number) => `R$ ${formatNumber(value, 5)}`;
 const brl = (value: number) => `R$ ${formatNumber(value, 2)}`;
@@ -110,6 +131,42 @@ function yearSentence(f: DistributorFacts): string {
     return `Em 12 meses subiu ${abs(f.changePct)}, mais que a mediana das distribuidoras, de ${pct(median)}.`;
   }
   return `Em 12 meses subiu ${abs(f.changePct)}, menos que a mediana das distribuidoras, de ${pct(median)}.`;
+}
+
+/** The ranking five years ago has only today's distributors: the snapshot drops the ones that ended. */
+function fiveYearSentence(f: DistributorFacts): string {
+  const before = RANKED_FIVE_YEARS_BEFORE.find((row) => row.agent === f.agent);
+  if (!before) return "";
+  const group = `entre as ${RANKED_FIVE_YEARS_BEFORE.length} desta lista que já tinham tarifa`;
+  const climbed = before.rank - f.rank;
+  const places = Math.abs(climbed);
+  if (places <= STEADY_PLACES) {
+    return `Há cinco anos era a ${before.rank}ª mais cara ${group}: quase não mudou de lugar.`;
+  }
+  return climbed > 0
+    ? `Há cinco anos era a ${before.rank}ª mais cara ${group}: subiu ${places} posições e ficou mais cara em relação às outras.`
+    : `Há cinco anos era a ${before.rank}ª mais cara ${group}: desceu ${places} posições e ficou mais barata em relação às outras.`;
+}
+
+function monthSentence(periods: readonly TariffPeriod[]): string {
+  const usual = usualMonth(periods);
+  if (!usual) return "";
+  const when = `O reajuste costuma entrar em vigor em ${formatMonth(usual.month)}`;
+  return usual.times === usual.of
+    ? `${when}, como nas ${usual.of} últimas mudanças.`
+    : `${when}, como em ${usual.times} das ${usual.of} últimas mudanças.`;
+}
+
+function shareSentence(periods: readonly TariffPeriod[]): string {
+  const current = periodOn(periods, DATE);
+  if (!current) return "";
+  const share = distributionSharePct(current);
+  const difference = share - MEDIAN_DISTRIBUTION_PCT;
+  const split = `Da tarifa, ${abs(share)} pagam a distribuição (TUSD) e ${abs(100 - share)}, a energia (TE)`;
+  if (Math.abs(difference) <= STEADY_POINTS) {
+    return `${split}, divisão parecida com a da mediana das distribuidoras.`;
+  }
+  return `${split}: a distribuição pesa ${difference > 0 ? "mais" : "menos"} que na mediana das distribuidoras, de ${abs(MEDIAN_DISTRIBUTION_PCT)}.`;
 }
 
 function historySentences(f: DistributorFacts): string[] {
@@ -251,7 +308,10 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
               {reh(facts.current.resolution)}. {rankSentence(facts)}{" "}
               {stateSentence(facts, page.name)}
             </p>
-            <p>{yearSentence(facts)}</p>
+            <p>
+              {yearSentence(facts)} {monthSentence(distributor.periods)} {fiveYearSentence(facts)}
+            </p>
+            <p>{shareSentence(distributor.periods)}</p>
             <p>{historySentences(facts).join(" ")}</p>
             <p>
               {`A ${page.name} atende cerca de ${consumers} milhões de unidades consumidoras residenciais, segundo o SAMP da ANEEL de ${SAMP_MONTH.slice(5)}/${SAMP_MONTH.slice(0, 4)}.`}

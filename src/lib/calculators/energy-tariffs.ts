@@ -89,6 +89,34 @@ export function kwhPrice(period: Pick<TariffPeriod, "tusdMwh" | "teMwh">): numbe
   return Math.round(((period.tusdMwh + period.teMwh) / 1000) * 100_000) / 100_000;
 }
 
+/** "3.592/2026" -> 2026003592, so that resolutions sort by year and number. */
+function resolutionOrder(resolution: string | null): number {
+  const [number, year] = (resolution ?? "").replaceAll(".", "").split("/").map(Number);
+  return (year || 0) * 1_000_000 + (number || 0);
+}
+
+/**
+ * Leaves one tariff on each day. ANEEL's rows overlap in two ways: a tariff that ends on the day
+ * its successor starts (EAC and ERO on 2026-12-12), and two resolutions for the same dates (CEA,
+ * 2021-11-30 to 2021-12-16). The later one holds, as in the live lookup of the server's adapter.
+ *
+ * A period inside a longer one is left as it is: cutting the longer one would lose the days after.
+ */
+export function trimOverlaps(periods: readonly TariffPeriod[]): TariffPeriod[] {
+  const sorted = [...periods].sort(
+    (a, b) =>
+      a.start.localeCompare(b.start) ||
+      resolutionOrder(a.resolution) - resolutionOrder(b.resolution),
+  );
+  return sorted
+    .map((period, i) => {
+      const next = sorted[i + 1];
+      const overlaps = next && next.start <= period.end && next.end >= period.end;
+      return overlaps ? { ...period, end: previousDay(next.start) } : period;
+    })
+    .filter((period) => period.start <= period.end);
+}
+
 /**
  * Joins consecutive periods that carry the same resolution and the same values into one. ANEEL
  * split the 2025 cycle at 2026-01-01 for several distributors (COPEL-DIS: 19 rows, 18 periods),
@@ -139,13 +167,15 @@ export function groupByDistributor(
     const current = list.find((row) => row.start <= referenceDate && row.end >= referenceDate);
     if (!current) continue;
     const periods = mergeRepeatedPeriods(
-      list.map(({ start, end, tusdMwh, teMwh, resolution }) => ({
-        start,
-        end,
-        tusdMwh,
-        teMwh,
-        resolution,
-      })),
+      trimOverlaps(
+        list.map(({ start, end, tusdMwh, teMwh, resolution }) => ({
+          start,
+          end,
+          tusdMwh,
+          teMwh,
+          resolution,
+        })),
+      ),
     );
     distributors.push({ agent: current.agent, cnpj: current.cnpj, periods });
   }
@@ -442,6 +472,47 @@ export function distributorFacts(
     stateRank: state.findIndex((row) => row.agent === distributor.agent) + 1,
     stateCount: state.length,
   };
+}
+
+/** How many of a distributor's latest changes its usual month is read from. */
+const RECENT_CHANGES = 5;
+
+export interface UsualMonth {
+  /** 1 to 12. */
+  month: number;
+  /** How many of the latest `of` changes took effect in it. */
+  times: number;
+  of: number;
+}
+
+/**
+ * The month most of a distributor's latest changes took effect in: its contract fixes the date of
+ * the yearly adjustment. null when no month holds a majority of them.
+ */
+export function usualMonth(periods: readonly Pick<TariffPeriod, "start">[]): UsualMonth | null {
+  // The first period is where the series starts, not a change.
+  const months = periods
+    .slice(1)
+    .slice(-RECENT_CHANGES)
+    .map((period) => Number(period.start.slice(5, 7)));
+  const month = months.find((candidate) => {
+    const times = months.filter((other) => other === candidate).length;
+    return times > months.length / 2;
+  });
+  if (month === undefined) return null;
+  return { month, times: months.filter((other) => other === month).length, of: months.length };
+}
+
+/** The same calendar day `years` earlier, for comparing two rankings. */
+export function yearsBefore(date: string, years: number): string {
+  let before = date;
+  for (let step = 0; step < years; step += 1) before = yearBefore(before);
+  return before;
+}
+
+/** The part of the tariff that pays for the network (TUSD), in percent with one decimal. */
+export function distributionSharePct(period: Pick<TariffPeriod, "tusdMwh" | "teMwh">): number {
+  return Math.round((period.tusdMwh / (period.tusdMwh + period.teMwh)) * 1000) / 10;
 }
 
 /** What a distributor page's <head> states: small enough to sit outside the code-split chunk. */

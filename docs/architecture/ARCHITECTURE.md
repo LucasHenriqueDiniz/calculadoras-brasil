@@ -113,6 +113,9 @@ route component
         -> src/server/bounded-fetch.ts    15s timeout, byte ceiling
 ```
 
+The tariff pages and the fuel table do not take that path: they are prerendered from the snapshots in
+`src/data/`, which `.github/workflows/refresh-public-data.yml` renews every week through a pull request.
+
 Four properties AGENTS.md requires, and where each one lives:
 
 | requirement         | where                                                                                                                                                                     |
