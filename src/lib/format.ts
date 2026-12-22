@@ -41,6 +41,13 @@ export function formatShortDate(isoDate: string): string {
   return shortDateFormatter.format(new Date(`${isoDate.slice(0, 10)}T00:00:00Z`));
 }
 
+const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
+
+/** A month from 1 to 12 as its name ("agosto"). */
+export function formatMonth(month: number): string {
+  return monthFormatter.format(new Date(Date.UTC(2026, month - 1, 1)));
+}
+
 /**
  * Parse a string with brazilian number format (1.234,56) or plain (1234.56)
  * into a finite number. Returns 0 for invalid input.

@@ -7,8 +7,8 @@
 import type { TariffSummary } from "@/lib/calculators/energy-tariffs";
 
 export const ANEEL_TARIFF_SUMMARY: TariffSummary = {
-  referenceDate: "2026-11-14",
-  count: 102,
+  referenceDate: "2026-12-22",
+  count: 99,
   most: {
     agent: "CERES",
     uf: "RJ",
@@ -27,11 +27,11 @@ export const ANEEL_TARIFF_SUMMARY: TariffSummary = {
     since: "2026-09-30",
     resolution: "3.772/2026",
   },
-  medianKwh: 0.80713,
-  withChange: 102,
-  medianChangePct: 9.2,
-  roseTenOrMore: 47,
-  fell: 12,
+  medianKwh: 0.80168,
+  withChange: 99,
+  medianChangePct: 8.5,
+  roseTenOrMore: 40,
+  fell: 13,
   biggestRise: {
     agent: "COOPERCOCAL",
     uf: "SC",

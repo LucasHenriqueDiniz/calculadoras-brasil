@@ -134,7 +134,8 @@ function EnergyTariffRanking() {
             A variação de 12 meses compara a tarifa em vigor em {formatShortDate(DATE)} com a que
             estava em vigor no mesmo dia do ano anterior. Fica em branco quando a ANEEL não publicou
             tarifa para aquela data. Quando a ANEEL repete a mesma tarifa, com a mesma resolução, em
-            dois registros seguidos, a tabela conta um só.
+            dois registros seguidos, a tabela conta um só. Quando uma tarifa vence e a ANEEL ainda
+            não publicou a seguinte, a distribuidora sai da tabela até a próxima atualização.
           </p>
           <p>
             A UF das concessionárias vem do próprio cadastro de atendimento da ANEEL. A das

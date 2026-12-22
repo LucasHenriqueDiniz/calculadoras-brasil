@@ -20,7 +20,7 @@ export const SEO_PAGES = [
   { path: "/calculadoras", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.8 },
   {
     path: "/calculadora-custo-carro",
-    lastmod: "2026-11-13",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.9,
   },
@@ -103,11 +103,11 @@ export const SEO_PAGES = [
     priority: 0.75,
   },
   // Moves with ANEEL_TARIFF_SNAPSHOT.referenceDate; tests/aneel-snapshot.test.ts holds the two together.
-  { path: "/tarifa-de-energia", lastmod: "2026-11-14", changefreq: "monthly", priority: 0.85 },
+  { path: "/tarifa-de-energia", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.85 },
   // One per distributor page, dated by the same snapshot (tests/aneel-snapshot.test.ts).
   ...DISTRIBUTOR_PAGES.map((page) => ({
     path: `/tarifa-de-energia/${page.slug}`,
-    lastmod: "2026-11-14",
+    lastmod: "2026-12-22",
     changefreq: "monthly" as const,
     priority: 0.8,
   })),

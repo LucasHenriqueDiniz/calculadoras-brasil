@@ -1,0 +1,151 @@
+name: Refresh public data
+
+# The tariff ranking and the fuel table are snapshots of ANEEL's and the ANP's data, and nothing
+# else renews them. Every week this rewrites both and, when a figure changed, opens a pull request.
+# It never publishes: merging the pull request is what does.
+#
+# A pull request opened with GITHUB_TOKEN does not start ci.yml, so the same checks run here and the
+# pull request says how they ended. A failed run is the warning that a snapshot is getting old:
+# GitHub emails the owner about it.
+
+on:
+  schedule:
+    # Wednesday, 07:23 in Brasília. The ANP's survey closes on Saturday and is out by then.
+    - cron: '23 10 * * 3'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: refresh-public-data
+
+env:
+  # ANEEL answered 502 for some 20 minutes on 2026-12-22, so the last wait is a long one.
+  RETRY_WAITS: 0 60 300 900 1200
+
+jobs:
+  refresh:
+    name: Refresh snapshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Dependencies and downloaded data run below; the token is handed only to the last steps.
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      - name: Start a branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "chore/public-data-$(date -u +%F)-${GITHUB_RUN_NUMBER}"
+
+      # Each source is committed on its own, so one that is down does not hold back the other.
+      - name: Fuel prices (ANP)
+        id: anp
+        continue-on-error: true
+        run: |
+          for wait in $RETRY_WAITS; do
+            sleep "$wait"
+            if summary=$(node scripts/refresh-anp-snapshot.mjs); then
+              echo "$summary"
+              git diff --quiet || git commit -am "chore(data): refresh the ANP fuel prices" -m "$summary"
+              exit 0
+            fi
+            git checkout -- .
+          done
+          exit 1
+
+      - name: Electricity tariffs (ANEEL)
+        id: aneel
+        continue-on-error: true
+        run: |
+          for wait in $RETRY_WAITS; do
+            sleep "$wait"
+            if summary=$(node scripts/refresh-aneel-snapshot.mjs); then
+              echo "$summary"
+              git diff --quiet || git commit -am "chore(data): refresh the ANEEL tariffs" -m "$summary"
+              exit 0
+            fi
+            git checkout -- .
+          done
+          exit 1
+
+      - name: See if a figure changed
+        id: changes
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$GITHUB_SHA" ]; then
+            echo "No figure changed."
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the site with the new data
+        id: checks
+        if: steps.changes.outputs.found
+        continue-on-error: true
+        run: |
+          pnpm run typecheck
+          pnpm run lint
+          pnpm test
+          pnpm run build
+          pnpm run test:seo
+
+      - name: Open the pull request
+        if: steps.changes.outputs.found
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKS: ${{ steps.checks.outcome }}
+          ANP: ${{ steps.anp.outcome }}
+          ANEEL: ${{ steps.aneel.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          branch=$(git branch --show-current)
+          gh auth setup-git
+          git push origin "$branch"
+
+          {
+            echo "New figures for the pages built from public data. Merging this publishes them."
+            echo
+            git log --reverse --format='- **%s**: %b' "$GITHUB_SHA..HEAD" | sed '/^$/d'
+            echo
+            echo "| step | outcome |"
+            echo "|---|---|"
+            echo "| ANP fuel prices | $ANP |"
+            echo "| ANEEL tariffs | $ANEEL |"
+            echo "| typecheck, lint, tests, build, test:seo | $CHECKS |"
+            echo
+            echo "[The run]($RUN_URL) has the details. CI does not start on a pull request opened by a workflow, so the checks ran there."
+            echo
+            echo "If \`test:seo\` failed on COPEL-DIS, its yearly tariff changed: check the new figure at ANEEL and update the row pinned in \`tests/seo-smoke.mjs\`."
+            echo
+            echo "If it failed because two distributor pages read the same, their facts now tell the same story (D8): give \`DistributorTariffPage\` one more fact that sets them apart, and do not loosen the check."
+          } > "$RUNNER_TEMP/body.md"
+
+          if ! url=$(gh pr create --base main --head "$branch" --title "chore(data): refresh the public data snapshots" --body-file "$RUNNER_TEMP/body.md"); then
+            echo "::error::The branch is pushed, but the pull request was not opened. Allow it in Settings > Actions > General > Allow GitHub Actions to create and approve pull requests. Until then: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+            exit 1
+          fi
+          echo "$url"
+
+          # An older refresh still open is out of date by now, unless this one lacks a source it has.
+          if [ "$ANP" != success ] || [ "$ANEEL" != success ]; then exit 0; fi
+          gh pr list --state open --json number,headRefName \
+            --jq ".[] | select(.headRefName | startswith(\"chore/public-data-\")) | select(.headRefName != \"$branch\") | .number" |
+            while read -r older; do
+              gh pr close "$older" --delete-branch --comment "Superseded by $url."
+            done
+
+      - name: Fail when a source or a check did
+        if: always() && (steps.anp.outcome == 'failure' || steps.aneel.outcome == 'failure' || steps.checks.outcome == 'failure')
+        run: |
+          echo "::error::ANP: ${{ steps.anp.outcome }}. ANEEL: ${{ steps.aneel.outcome }}. Checks: ${{ steps.checks.outcome || 'not run' }}."
+          exit 1

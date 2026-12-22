@@ -71,9 +71,19 @@ describe("ANEEL_TARIFF_SNAPSHOT", () => {
   });
 
   it("writes the same states into the file the API filters by", () => {
-    expect(ANEEL_DISTRIBUTOR_STATES).toEqual(
+    expect(ANEEL_DISTRIBUTOR_STATES).toMatchObject(
       Object.fromEntries(distributors.map((d) => [d.agent, d.uf])),
     );
+  });
+
+  // Their tariffs ended on 2026-12-21 with no successor published. Forgetting the state would list
+  // them under all 27 states from the day ANEEL publishes until the next refresh.
+  it("keeps the state of a distributor between two tariffs", () => {
+    expect(ANEEL_DISTRIBUTOR_STATES).toMatchObject({
+      CEPRAG: "SC",
+      COOPERNORTE: "RS",
+      COOPERSUL: "RS",
+    });
   });
 });
 

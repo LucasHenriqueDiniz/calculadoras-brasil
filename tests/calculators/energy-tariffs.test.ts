@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fixture from "../fixtures/aneel-b1-history-2026-11-14.json";
 import {
   billTable,
+  distributionSharePct,
   distributorFacts,
   groupByDistributor,
   historyWithGaps,
@@ -13,7 +14,10 @@ import {
   periodOn,
   rankByTariff,
   shortResolution,
+  trimOverlaps,
+  usualMonth,
   yearBefore,
+  yearsBefore,
   type DistributorTariffs,
   type RawTariffRow,
 } from "../../src/lib/calculators/energy-tariffs";
@@ -124,6 +128,55 @@ describe("rankByTariff", () => {
   });
 });
 
+describe("trimOverlaps", () => {
+  // The rows below are ANEEL's own, read on 2026-12-22.
+  it("ends a tariff the day before its successor starts", () => {
+    const old = {
+      start: "2026-08-26",
+      end: "2026-12-12",
+      tusdMwh: 715.85,
+      teMwh: 113.86,
+      resolution: "3.318/2026",
+    };
+    const current = {
+      start: "2026-12-12",
+      end: "2027-12-11",
+      tusdMwh: 642.02,
+      teMwh: 248.61,
+      resolution: "3.622/2026",
+    };
+    const eac = trimOverlaps([current, old]);
+
+    expect(eac).toEqual([{ ...old, end: "2026-12-11" }, current]);
+    expect(periodOn(eac, "2026-12-12")).toEqual(current);
+  });
+
+  it("keeps the later of two resolutions for the same dates", () => {
+    const dates = { start: "2021-11-30", end: "2021-12-16" };
+    const first = { ...dates, tusdMwh: 432.18, teMwh: 108.61, resolution: "2.979/2021" };
+    const second = { ...dates, tusdMwh: 362.45, teMwh: 142.8, resolution: "3.001/2021" };
+
+    expect(trimOverlaps([second, first])).toEqual([second]);
+  });
+
+  it("resumes a tariff after a shorter one that ran inside it", () => {
+    const year = { tusdMwh: 1, teMwh: 1, resolution: "1/2020" };
+    const may = {
+      start: "2020-05-01",
+      end: "2020-05-31",
+      tusdMwh: 2,
+      teMwh: 1,
+      resolution: "2/2020",
+    };
+
+    expect(trimOverlaps([{ start: "2020-01-01", end: "2020-12-31", ...year }, may])).toEqual([
+      { start: "2020-01-01", end: "2020-04-30", ...year },
+      may,
+      { start: "2020-06-01", end: "2020-12-31", ...year },
+    ]);
+  });
+});
+
 describe("mergeRepeatedPeriods", () => {
   it("does not merge equal values that are not contiguous", () => {
     const a = {
@@ -218,6 +271,56 @@ describe("distributorFacts", () => {
     expect(copel.biggestDrop).toMatchObject({ start: "2020-06-24", changePct: -0.9 });
     expect(copel.above?.agent).toBe("ELETROPAULO");
     expect(copel.below).toBeNull();
+  });
+});
+
+describe("usualMonth", () => {
+  const starting = (...starts: string[]) => starts.map((start) => ({ start }));
+
+  it("finds the month of the yearly adjustment despite a revision outside it", () => {
+    // Enel Ceará: April every year, and an extraordinary revision in August 2026.
+    const periods = starting(
+      "2022-04-22",
+      "2023-04-22",
+      "2024-04-22",
+      "2025-04-22",
+      "2026-04-22",
+      "2026-08-26",
+    );
+    expect(usualMonth(periods)).toEqual({ month: 4, times: 4, of: 5 });
+  });
+
+  it("reads only the latest changes, so a date the contract moved is the new one", () => {
+    const periods = starting(
+      "2018-11-07",
+      "2019-11-07",
+      "2020-11-07",
+      "2022-03-15",
+      "2023-03-15",
+      "2024-03-15",
+      "2025-03-15",
+      "2026-03-15",
+    );
+    expect(usualMonth(periods)).toEqual({ month: 3, times: 5, of: 5 });
+  });
+
+  it("names no month when none holds a majority, or when nothing has changed yet", () => {
+    expect(usualMonth(starting("2023-01-01", "2024-02-01", "2025-03-01"))).toBeNull();
+    expect(usualMonth(starting("2026-07-01"))).toBeNull();
+  });
+});
+
+describe("distributionSharePct", () => {
+  it("is the network's part of the tariff", () => {
+    expect(distributionSharePct({ tusdMwh: 600, teMwh: 400 })).toBe(60);
+    expect(distributionSharePct({ tusdMwh: 157.17, teMwh: 147.08 })).toBe(51.7);
+  });
+});
+
+describe("yearsBefore", () => {
+  it("keeps the calendar day, and 28 February for a leap day", () => {
+    expect(yearsBefore("2026-12-22", 5)).toBe("2021-12-22");
+    expect(yearsBefore("2028-02-29", 5)).toBe("2023-02-28");
   });
 });
 
