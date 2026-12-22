@@ -4,8 +4,11 @@ import { INSS_REFERENCE_YEAR } from "@/lib/calculators/inss-constants";
 import { yearAfterReference } from "@/lib/reference-year";
 
 interface ReferenceYearNoticeProps {
-  /** What the page takes from the table: the wage and INSS behind its result, or one table column. */
-  scope?: "result" | "minimumWageColumn";
+  /**
+   * What the page takes from the tables: the wage and INSS behind its result, the tax a deduction
+   * saves, or one table column.
+   */
+  scope?: "result" | "taxSaving" | "minimumWageColumn";
 }
 
 /**
@@ -36,6 +39,18 @@ export function ReferenceYearNotice({ scope = "result" }: ReferenceYearNoticePro
           </p>
         </DisclaimerBox>
       </div>
+    );
+  }
+
+  if (scope === "taxSaving") {
+    return (
+      <DisclaimerBox>
+        <p>
+          <strong>Valores de {INSS_REFERENCE_YEAR}.</strong> A economia de imposto usa as tabelas do
+          INSS e do imposto de renda de {INSS_REFERENCE_YEAR}. As de {currentYear} ainda não
+          entraram na conta, e a economia pode mudar.
+        </p>
+      </DisclaimerBox>
     );
   }
 

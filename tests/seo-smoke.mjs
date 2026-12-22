@@ -309,7 +309,7 @@ try {
     await (await fetch(`${BASE_URL}/calculadora-salario-liquido`)).text(),
   ).replaceAll("\u00a0", " ");
   assert.ok(
-    salaryPage.includes("Quanto sobra do salário em 2026, faixa a faixa"),
+    /Quanto sobra do salário em \d{4}, faixa a faixa/.test(salaryPage),
     "the salary table must be prerendered",
   );
   assert.ok(salaryPage.includes("R$ 4.498,49"), "the R$ 5.000 row must show its net salary");

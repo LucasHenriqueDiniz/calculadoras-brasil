@@ -243,7 +243,7 @@ function EquivalenceSection() {
         A diferença depende da faixa. Até cerca de R$ 5.000, a redução de 2026 isenta o salário do
         imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga INSS e
         imposto de renda e ainda encolhe a redução de 2026, que vai sumindo até R$ 7.350. Por isso,
-        para quem ganha {formatBRL(AT_5000?.monthlyGrossSalary ?? 5000)}, {formatBRL(TABLE_BENEFIT)}
+        para quem ganha {formatBRL(AT_5000?.monthlyGrossSalary ?? 5000)}, {formatBRL(TABLE_BENEFIT)}{" "}
         de vale-refeição valem {formatBRL(AT_5000?.equivalentGrossRaise ?? 0)} de aumento. Acima do
         teto do INSS, só o imposto de renda incide. Em contrapartida, salário maior aumenta também o
         FGTS, o 13º e as férias, o que o benefício não faz.

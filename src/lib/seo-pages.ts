@@ -66,7 +66,7 @@ export const SEO_PAGES = [
   },
   {
     path: "/calculadora-beneficios-fiscais",
-    lastmod: "2026-10-18",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.8,
   },

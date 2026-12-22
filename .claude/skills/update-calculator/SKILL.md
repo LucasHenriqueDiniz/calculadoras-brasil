@@ -32,7 +32,7 @@ The bar: every figure a page shows is either computed by its own calculator or t
 | ANEEL tariffs                                                                   | `node scripts/refresh-aneel-snapshot.mjs`           | `lastmod` of `/tarifa-de-energia` and of the distributor pages, set to the snapshot's `referenceDate`; the COPEL row pinned in `tests/seo-smoke.mjs`. After the deploy, `node scripts/verify-aneel-pages.mjs <page url>` compares a published page with ANEEL |
 | Rents and food basket, streaming plans, ANTT freight floor, INSS, IRPF, Simples | by hand, from the source named in the file's header | a new `fetches/` note and the page's `lastmod`                                                                                                                                                                                                                |
 
-`INSS_REFERENCE_YEAR` moves with the minimum wage and the INSS table, once both are published: the net-salary page takes its year from it, and it takes down the "Valores de <ano>" notice that five pages show from 1 January. The other pages still have the year typed in their table captions and descriptions.
+`INSS_REFERENCE_YEAR` moves once the minimum wage and the INSS table of the new year are both in, and the monthly IRPF table in `irpf-constants.ts` has been checked against the Receita's page for that year: the net-salary page dates all three with it, and it takes down the "Valores de <ano>" notice that six pages show from 1 January. The other pages still have the year typed in their table captions and descriptions.
 
 ## Adding a calculator
 
