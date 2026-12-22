@@ -360,11 +360,9 @@ function useFuelPrices(
 
     if (isNewState) {
       cancelLookups();
-      // A price typed for a fuel that is not on screen belonged to the last state too.
-      setOrigin(
-        FUEL_REQUESTS.filter((request) => !activeFuelRequests.includes(request)),
-        "public",
-      );
+      // What was typed belonged to the last state, for the fuels off screen too. It stays on screen
+      // if the lookup fails, and the next opening tries again.
+      setOrigin(FUEL_REQUESTS, "public");
       void loadFuelPrices();
       return;
     }

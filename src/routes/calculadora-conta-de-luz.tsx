@@ -36,6 +36,7 @@ import {
 } from "@/lib/calculators/electricityBill";
 import { getEnergyDistributors, getEnergyTariff } from "@/lib/public-data/client";
 import { createLatestLookup } from "@/lib/public-data/latest-lookup";
+import { publishedTariffs } from "@/lib/public-data/published-tariffs";
 import type { EnergyDistributorOption } from "@/lib/public-data/types";
 import { BRAZILIAN_STATES } from "@/lib/public-data/states";
 import { isTypedValue, type ValueOrigin } from "@/lib/public-data/value-origin";
@@ -129,6 +130,10 @@ function TariffSection({
   onRefresh,
   onTariffChange,
 }: TariffSectionProps) {
+  // The saved distributor keeps its name on the field while the list loads, or if it never does.
+  const isListed = distributors.some((item) => item.distributor === distributor);
+  const options = distributor && !isListed ? [{ distributor, uf }, ...distributors] : distributors;
+
   return (
     <FormSection
       title="Tarifa de energia"
@@ -144,7 +149,7 @@ function TariffSection({
         label="Distribuidora"
         value={distributor}
         onChange={onDistributorChange}
-        options={distributors.map(distributorOption)}
+        options={options.map(distributorOption)}
         placeholder={isLoadingDistributors ? "Carregando distribuidoras..." : "Selecionar"}
         searchPlaceholder="Buscar distribuidora..."
         emptyText="Nenhuma distribuidora encontrada."
@@ -579,7 +584,10 @@ function ElectricityPage() {
   }
 
   function updateDistributor(value: string) {
+    // Choosing the same one again asks for nothing new, and would replace a typed tariff.
+    if (value === distributor) return;
     setDistributor(value);
+    setTariffOrigin("public");
     void loadEnergyTariff(value);
   }
 
@@ -593,7 +601,12 @@ function ElectricityPage() {
   async function loadEnergyTariff(agent: string, isOpening = false) {
     setTariffState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-    const outcome = await tariffLookup.run((signal) => getEnergyTariff(uf, agent, signal));
+    const outcome = await tariffLookup.run(async (signal) => {
+      const data = await getEnergyTariff(uf, agent, signal);
+      // A tariff saved without its origin may be ANEEL's own from before the last readjustment.
+      const isUnknown = isOpening && tariffOrigin === null && data.available;
+      return { data, published: isUnknown ? await publishedTariffs(agent) : [] };
+    });
     if (outcome.status === "cancelled") return;
     if (outcome.status === "failed") {
       setTariffState((prev) => ({
@@ -605,7 +618,7 @@ function ElectricityPage() {
       return;
     }
 
-    const { data } = outcome;
+    const { data, published } = outcome.data;
     if (!data.available) {
       setTariffState({
         isLoading: false,
@@ -620,8 +633,8 @@ function ElectricityPage() {
       return;
     }
 
-    // A tariff saved without its origin can only be told from ANEEL's own once ANEEL answers.
-    if (isOpening && isTypedValue(tariffOrigin, tariff, [EXAMPLE_TARIFF, data.tariffKwh])) {
+    const notTyped = [EXAMPLE_TARIFF, data.tariffKwh, ...published];
+    if (isOpening && isTypedValue(tariffOrigin, tariff, notTyped)) {
       setTariffOrigin("manual");
       setTariffState(MANUAL_TARIFF);
       return;
@@ -667,7 +680,8 @@ function ElectricityPage() {
   useEffect(() => {
     // Only the opening of the page: a choice made on it looks up its own tariff.
     if (!isRestored) return;
-    if (distributor.trim() && tariffOrigin !== "manual") void loadEnergyTariff(distributor, true);
+    const isKept = tariffOrigin === "manual" && tariff > 0;
+    if (distributor.trim() && !isKept) void loadEnergyTariff(distributor, true);
     return () => tariffLookup.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRestored]);

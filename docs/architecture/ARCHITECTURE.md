@@ -134,9 +134,11 @@ Two rules decide which number stays in the field, and both live in `src/lib/publ
 - **A typed value outlives a reload.** Each page saves the origin of its price beside it
   (`conta-luz:tariff-origin:v1`, `custo-carro:price-origins:v1`), and opening the page looks up only
   what the visitor did not type. Another state, another distributor or the "Atualizar" button brings
-  the public price back. The origin changes when a value lands, so a lookup that fails keeps the
-  typed one. A value saved before the origin existed is judged by `isTypedValue`
-  (`value-origin.ts`): it counts as typed unless it is the page's example or a price the source gave.
+  the public price back. A typed value belongs to the state and the distributor it was typed for:
+  after a change of either, a lookup that fails leaves it on screen, and the next opening tries
+  again. A value saved before the origin existed is judged by `isTypedValue` (`value-origin.ts`): it
+  counts as typed unless it is the page's example or a price the source gave, now or, for ANEEL, in
+  any period of the snapshot.
 - **Only the latest lookup counts.** `latest-lookup.ts` cancels a lookup when another starts for the
   same field, when the state changes and when the visitor types. Without it the previous state's
   answer, which can take ten seconds, landed on the new one.

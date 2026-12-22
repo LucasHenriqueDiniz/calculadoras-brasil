@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { defaultFilter } from "cmdk";
 import { distributorOption } from "../src/data/distributor-names";
 import { createLatestLookup } from "../src/lib/public-data/latest-lookup";
+import { publishedTariffs } from "../src/lib/public-data/published-tariffs";
 import { isTypedValue } from "../src/lib/public-data/value-origin";
 
 /**
@@ -43,6 +44,11 @@ describe("isTypedValue: what opening the page may replace", () => {
     expect(isTypedValue("public", 0.98, [EXAMPLE, PUBLIC])).toBe(false);
   });
 
+  it("never keeps an emptied field, which reads as zero", () => {
+    expect(isTypedValue("manual", 0, [EXAMPLE, PUBLIC])).toBe(false);
+    expect(isTypedValue(null, 0, [EXAMPLE, PUBLIC])).toBe(false);
+  });
+
   describe.each([null, undefined])("a value saved before the origin was (%s)", (origin) => {
     it("is typed when it is neither the example nor a public price", () => {
       expect(isTypedValue(origin, 1.25, [EXAMPLE, PUBLIC])).toBe(true);
@@ -52,6 +58,19 @@ describe("isTypedValue: what opening the page may replace", () => {
       expect(isTypedValue(origin, EXAMPLE, [EXAMPLE, PUBLIC])).toBe(false);
       expect(isTypedValue(origin, PUBLIC, [EXAMPLE, PUBLIC])).toBe(false);
     });
+  });
+});
+
+describe("publishedTariffs: what ANEEL may have answered on an earlier visit", () => {
+  it("has CEEE-D's tariff of today and the one before the readjustment of 22 November 2026", async () => {
+    const tariffs = await publishedTariffs("CEEE-D");
+
+    expect(tariffs).toContain(1.00431);
+    expect(tariffs).toContain(0.822);
+  });
+
+  it("is empty for a distributor the snapshot does not have", async () => {
+    expect(await publishedTariffs("NOBODY")).toEqual([]);
   });
 });
 
