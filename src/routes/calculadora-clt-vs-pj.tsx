@@ -62,12 +62,13 @@ function percent(share: number, digits = 0): string {
 /** Completes the card's amount: who is ahead, and by how much of the CLT package. */
 function verdictLabel({ analysis, differencePercent }: CltVsPjResult): string {
   if (analysis.isTie) return "CLT e PJ rendem o mesmo por mês";
+  const winner = analysis.cltIsBetter ? "a mais por mês na CLT" : "a mais por mês como PJ";
+  if (!analysis.hasBaseForPercentage) return winner;
   const percentApart = Math.abs(differencePercent);
   const gap = percentApart < 0.1 ? "menos de 0,1%" : formatPercent(percentApart);
-  if (analysis.cltIsBetter) return `a mais por mês na CLT. O PJ fica ${gap} abaixo`;
-  return analysis.hasBaseForPercentage
-    ? `a mais por mês como PJ. Fica ${gap} acima da CLT`
-    : "a mais por mês como PJ";
+  return analysis.cltIsBetter
+    ? `${winner}. O PJ fica ${gap} abaixo`
+    : `${winner}. Fica ${gap} acima da CLT`;
 }
 
 const STRATEGY_LABEL: Record<ProLaboreStrategy, string> = {
