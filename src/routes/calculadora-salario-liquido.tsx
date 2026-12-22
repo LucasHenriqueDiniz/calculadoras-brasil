@@ -5,6 +5,7 @@ import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, ResultSummaryCard, BreakdownTable } from "@/components/calculator/results";
 import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
@@ -370,6 +371,8 @@ function SalarioLiquidoCalculator() {
           <span>Autorizei a contribuição sindical (um dia de salário, descontado só em março)</span>
         </label>
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Seu Salário Líquido"

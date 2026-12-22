@@ -4,6 +4,7 @@ import { CalculatorLayout, FormSection } from "@/components/calculator/Calculato
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
 import { FAQSection } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { Prose } from "@/components/layout/PageShell";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
@@ -162,6 +163,8 @@ function Calculator() {
           hint="Contador, certificado digital, sistemas. No Simples eles não reduzem o imposto."
         />
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Comparação"

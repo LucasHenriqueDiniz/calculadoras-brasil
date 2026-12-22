@@ -63,7 +63,7 @@ src/
     edge-cache.ts       Cloudflare Cache API, keyed on the validated lookup
     normalization.ts  responses.ts  validation.ts  states.ts
   components/
-    calculator/         8 shared calculator components
+    calculator/         9 shared calculator components
     ui/                 6 shadcn primitives, the ones a page uses
     layout/  content/  public-data/
   routeTree.gen.ts      GENERATED. Never edited by hand

@@ -11,7 +11,10 @@
  * the ceiling: docs/research/2026-12-13-december-rates-check/.
  */
 
-/** Base year of the table below. Shown alongside the estimates. */
+/**
+ * Base year of the table below. Shown alongside the estimates, and the year after which the pages
+ * that use the table say it is out of date (`ReferenceYearNotice`).
+ */
 export const INSS_REFERENCE_YEAR = 2026;
 
 /** National minimum wage for the reference year (floor of the contribution salary). */

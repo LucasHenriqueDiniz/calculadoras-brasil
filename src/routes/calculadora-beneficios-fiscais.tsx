@@ -4,6 +4,7 @@ import { CalculatorLayout, FormSection } from "@/components/calculator/Calculato
 import { CurrencyInput } from "@/components/calculator/fields";
 import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
 import { FAQSection } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
@@ -123,6 +124,8 @@ function Calculator() {
           hint="O total das passagens do mês, antes do vale-transporte"
         />
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Quanto os benefícios valem em salário"

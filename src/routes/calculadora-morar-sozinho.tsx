@@ -10,6 +10,7 @@ import {
   WarningList,
 } from "@/components/calculator/results";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
@@ -381,6 +382,7 @@ function CapitalCostSection() {
         lei define para um adulto por mês. Condomínio, contas e transporte ficam de fora, por isso é
         um piso, não o custo total.
       </p>
+      <ReferenceYearNotice scope="minimumWageColumn" />
       <ScrollRegion
         labelledBy="morar-sozinho-table-caption"
         className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"

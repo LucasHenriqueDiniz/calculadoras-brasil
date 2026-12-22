@@ -10,3 +10,9 @@ const brasiliaYear = new Intl.DateTimeFormat("en-US", {
 export function yearInBrasilia(date: Date): number {
   return Number(brasiliaYear.format(date));
 }
+
+/** The year `today` falls in when it is later than `referenceYear`, and null while it is not. */
+export function yearAfterReference(referenceYear: number, today: Date): number | null {
+  const currentYear = yearInBrasilia(today);
+  return currentYear > referenceYear ? currentYear : null;
+}
