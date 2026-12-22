@@ -133,12 +133,18 @@ function yearSentence(f: DistributorFacts): string {
   return `Em 12 meses subiu ${abs(f.changePct)}, menos que a mediana das distribuidoras, de ${pct(median)}.`;
 }
 
-/** The ranking five years ago has only today's distributors: the snapshot drops the ones that ended. */
+/**
+ * Compares the distributor's place five years ago with its place now among the same distributors:
+ * the ones in force today that already had a tariff then.
+ */
 function fiveYearSentence(f: DistributorFacts): string {
   const before = RANKED_FIVE_YEARS_BEFORE.find((row) => row.agent === f.agent);
   if (!before) return "";
   const group = `entre as ${RANKED_FIVE_YEARS_BEFORE.length} desta lista que já tinham tarifa`;
-  const climbed = before.rank - f.rank;
+  const already = new Set(RANKED_FIVE_YEARS_BEFORE.map((row) => row.agent));
+  const rankNow =
+    RANKED.filter((row) => already.has(row.agent)).findIndex((row) => row.agent === f.agent) + 1;
+  const climbed = before.rank - rankNow;
   const places = Math.abs(climbed);
   if (places <= STEADY_PLACES) {
     return `Há cinco anos era a ${before.rank}ª mais cara ${group}: quase não mudou de lugar.`;
@@ -149,7 +155,7 @@ function fiveYearSentence(f: DistributorFacts): string {
 }
 
 function monthSentence(periods: readonly TariffPeriod[]): string {
-  const usual = usualMonth(periods);
+  const usual = usualMonth(periods.filter((period) => period.start <= DATE));
   if (!usual) return "";
   const when = `O reajuste costuma entrar em vigor em ${formatMonth(usual.month)}`;
   return usual.times === usual.of

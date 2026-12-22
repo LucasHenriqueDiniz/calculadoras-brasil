@@ -136,7 +136,8 @@ jobs:
           fi
           echo "$url"
 
-          # An older refresh still open is out of date by now.
+          # An older refresh still open is out of date by now, unless this one lacks a source it has.
+          if [ "$ANP" != success ] || [ "$ANEEL" != success ]; then exit 0; fi
           gh pr list --state open --json number,headRefName \
             --jq ".[] | select(.headRefName | startswith(\"chore/public-data-\")) | select(.headRefName != \"$branch\") | .number" |
             while read -r older; do

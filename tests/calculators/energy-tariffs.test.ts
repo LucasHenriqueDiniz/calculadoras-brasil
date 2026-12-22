@@ -159,12 +159,21 @@ describe("trimOverlaps", () => {
     expect(trimOverlaps([second, first])).toEqual([second]);
   });
 
-  it("does not cut a period that goes on after the one inside it", () => {
-    const values = { tusdMwh: 1, teMwh: 1, resolution: "1/2020" };
-    const year = { ...values, start: "2020-01-01", end: "2020-12-31" };
-    const inside = { ...values, start: "2020-05-01", end: "2020-05-31", resolution: "2/2020" };
+  it("resumes a tariff after a shorter one that ran inside it", () => {
+    const year = { tusdMwh: 1, teMwh: 1, resolution: "1/2020" };
+    const may = {
+      start: "2020-05-01",
+      end: "2020-05-31",
+      tusdMwh: 2,
+      teMwh: 1,
+      resolution: "2/2020",
+    };
 
-    expect(trimOverlaps([year, inside])).toEqual([year, inside]);
+    expect(trimOverlaps([{ start: "2020-01-01", end: "2020-12-31", ...year }, may])).toEqual([
+      { start: "2020-01-01", end: "2020-04-30", ...year },
+      may,
+      { start: "2020-06-01", end: "2020-12-31", ...year },
+    ]);
   });
 });
 

@@ -54,6 +54,14 @@ async function refresh() {
   const { ANP_WEEKLY_SNAPSHOT: previous } = await server.ssrLoadModule(
     "/src/data/anp-weekly-snapshot.ts",
   );
+  // The adapter skips a workbook whose name it does not recognise and takes the newest it does, so
+  // an old week here means the ANP renamed its files (it has used three patterns) or stopped.
+  if (results[0].isStale || periodEnd < previous.periodEnd) {
+    throw new Error(
+      `The latest survey found ended on ${periodEnd}, and the snapshot has ${previous.periodEnd}. ` +
+        "Check the file names on the ANP's page against src/server/adapters/anp.ts.",
+    );
+  }
   if (previous.periodEnd === periodEnd && isDeepStrictEqual(previous.states, states)) {
     console.log(`The latest week is still ${periodStart} to ${periodEnd}. Nothing written.`);
     return;

@@ -58,7 +58,7 @@ async function aneelRows() {
     url.searchParams.set("filters", JSON.stringify(FILTERS));
     url.searchParams.set(
       "fields",
-      "SigAgente,NumCNPJDistribuidora,DatInicioVigencia,DatFimVigencia,VlrTUSD,VlrTE",
+      "SigAgente,NumCNPJDistribuidora,DatInicioVigencia,DatFimVigencia,VlrTUSD,VlrTE,DscREH",
     );
     const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
     const { result } = await response.json();
@@ -75,7 +75,37 @@ if (!date) {
 }
 const yearBefore = `${Number(date.slice(0, 4)) - 1}${date.slice(4)}`.replace(/-02-29$/, "-02-28");
 
-const rows = await aneelRows();
+const nextDay = (day) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const previousDay = (day) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const resolutionOrder = (row) => {
+  const [, number = "0", year = "0"] = row.DscREH?.match(/N[º°O]\s*([\d.]+).*?(\d{4})\s*$/i) ?? [];
+  return Number(year) * 1_000_000 + Number(number.replaceAll(".", ""));
+};
+
+// ANEEL's rows for one distributor can cover the same day twice, and the later one holds. The days
+// are cut wherever a row starts or ends, and each stretch takes the last row that covers it.
+function oneRowPerDay(all) {
+  const byDistributor = Map.groupBy(all, (row) => `${row.SigAgente}|${row.NumCNPJDistribuidora}`);
+  return [...byDistributor.values()].flatMap((own) => {
+    const latestFirst = [...own].sort(
+      (a, b) =>
+        b.DatInicioVigencia.localeCompare(a.DatInicioVigencia) ||
+        resolutionOrder(b) - resolutionOrder(a),
+    );
+    const cuts = [
+      ...new Set(own.flatMap((row) => [row.DatInicioVigencia, nextDay(row.DatFimVigencia)])),
+    ].sort();
+    return cuts.slice(0, -1).flatMap((start, i) => {
+      const end = previousDay(cuts[i + 1]);
+      const row = latestFirst.find((r) => r.DatInicioVigencia <= start && r.DatFimVigencia >= end);
+      return row ? [{ ...row, DatInicioVigencia: start, DatFimVigencia: end }] : [];
+    });
+  });
+}
+
+const rows = oneRowPerDay(await aneelRows());
 const covering = (agent, cnpj, day) =>
   rows.find(
     (row) =>
@@ -142,8 +172,6 @@ if (distributor === undefined) {
   const own = rows
     .filter((row) => row.SigAgente === agent && String(row.NumCNPJDistribuidora) === cnpj)
     .sort((a, b) => a.DatInicioVigencia.localeCompare(b.DatInicioVigencia));
-  const nextDay = (day) =>
-    new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
   // A page period must be exactly a run of ANEEL rows with its value, end to end, and every ANEEL
   // row must sit inside one page period: that checks the merge without re-implementing it.

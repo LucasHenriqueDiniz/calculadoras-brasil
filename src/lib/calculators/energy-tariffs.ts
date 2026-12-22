@@ -95,12 +95,20 @@ function resolutionOrder(resolution: string | null): number {
   return (year || 0) * 1_000_000 + (number || 0);
 }
 
+/** What is left of `period` once `later` holds on its own days: nothing, one piece or two. */
+function outside(period: TariffPeriod, later: TariffPeriod): TariffPeriod[] {
+  if (later.start > period.end || later.end < period.start) return [period];
+  return [
+    { ...period, end: previousDay(later.start) },
+    { ...period, start: nextDay(later.end) },
+  ].filter((piece) => piece.start <= piece.end);
+}
+
 /**
  * Leaves one tariff on each day. ANEEL's rows overlap in two ways: a tariff that ends on the day
  * its successor starts (EAC and ERO on 2026-12-12), and two resolutions for the same dates (CEA,
- * 2021-11-30 to 2021-12-16). The later one holds, as in the live lookup of the server's adapter.
- *
- * A period inside a longer one is left as it is: cutting the longer one would lose the days after.
+ * 2021-11-30 to 2021-12-16). The later one holds, as in the live lookup of the server's adapter,
+ * and a longer tariff resumes after a shorter one that ran inside it.
  */
 export function trimOverlaps(periods: readonly TariffPeriod[]): TariffPeriod[] {
   const sorted = [...periods].sort(
@@ -109,12 +117,15 @@ export function trimOverlaps(periods: readonly TariffPeriod[]): TariffPeriod[] {
       resolutionOrder(a.resolution) - resolutionOrder(b.resolution),
   );
   return sorted
-    .map((period, i) => {
-      const next = sorted[i + 1];
-      const overlaps = next && next.start <= period.end && next.end >= period.end;
-      return overlaps ? { ...period, end: previousDay(next.start) } : period;
-    })
-    .filter((period) => period.start <= period.end);
+    .flatMap((period, i) =>
+      sorted
+        .slice(i + 1)
+        .reduce(
+          (pieces, later) => pieces.flatMap((piece) => outside(piece, later)),
+          [{ ...period }],
+        ),
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
 }
 
 /**
