@@ -114,7 +114,7 @@ function Calculator() {
           label="Renda bruta anual tributável"
           value={input.grossAnnualIncome}
           onChange={(v) => setInput({ ...input, grossAnnualIncome: v })}
-          hint="Define o limite de 12% e quanto imposto a dedução economiza"
+          hint="Define o limite de 12% e quanto imposto a dedução economiza. Deixe de fora o 13º e a PLR, tributados à parte."
         />
       </FormSection>
 

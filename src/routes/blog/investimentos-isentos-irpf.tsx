@@ -87,8 +87,8 @@ function BlogPost() {
             limite legal.
           </p>
           <p>
-            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e pagos
-            até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
+            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e
+            comprados até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
           </p>
 
           <h2>LCA — Letra de Crédito do Agronegócio</h2>
@@ -99,8 +99,8 @@ function BlogPost() {
             <strong>Risco:</strong> baixo, lastreado em recebíveis do agronegócio.
           </p>
           <p>
-            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e pagos
-            até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
+            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e
+            comprados até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
           </p>
 
           <h2>Debêntures incentivadas</h2>
@@ -138,9 +138,10 @@ function BlogPost() {
             <li>LIG, a Letra Imobiliária Garantida.</li>
           </ul>
           <p className="mt-4">
-            <strong>Quem já tem o título não perde a isenção.</strong> Os emitidos e pagos até 31 de
-            dezembro de 2026 continuam isentos, mesmo se forem vendidos depois (art. 38). As duas
-            datas contam: um título emitido em dezembro e pago só em janeiro já entra na regra nova.
+            <strong>Quem já tem o título não perde a isenção.</strong> Os títulos emitidos e
+            integralizados, ou seja, já pagos pelo investidor, até 31 de dezembro de 2026 continuam
+            isentos, mesmo se forem vendidos depois (art. 38). As duas datas contam: um título
+            emitido em dezembro e pago pelo investidor só em janeiro já entra na regra nova.
           </p>
           <p>
             A poupança e as debêntures incentivadas não estão na lista. Os 5% ainda são menos que o

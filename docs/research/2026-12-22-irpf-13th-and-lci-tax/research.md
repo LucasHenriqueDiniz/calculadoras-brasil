@@ -17,10 +17,14 @@ Issues #64 and #65.
 | question | rule | source |
 |---|---|---|
 | Is the 13th added to the annual income? | No. It is taxed only at source and separately from the other income | Lei 8.134/1990, art. 16, III; Receita Q&A 332 |
+| Is profit sharing (PLR)? | No. It is taxed only at source, on its own annual table, and is not part of the annual return's base | Lei 10.101/2000, art. 3º, § 5º |
 | Is holiday pay, with its extra third? | Yes. It is taxed apart in the month it is paid, and together with the other income in the annual return | Receita Q&A 178 |
 | Which securities pay the 5%? | LCI, CRI, LCA, CRA and LIG, on what an individual earns, withheld at source | Lei 15.588/2026, art. 36 |
 | From when? | 2027-01-01 | Lei 15.588/2026, art. 40, IV |
 | Which stay exempt? | Those **issued and paid in** by 2026-12-31, also when resold later. Both conditions apply | Lei 15.588/2026, art. 38 |
+
+Holiday pay replaces the month's salary, so an employee adds twelve salaries and the extra third, not
+twelve salaries and the holiday pay.
 
 The arithmetic of `irpf.ts` was right. Only the instruction beside the field was wrong, so no formula
 changed.
@@ -39,4 +43,5 @@ supersedes that part of it.
 
 - `fetches/planalto-lei-15588-2026.md`: primary.
 - `fetches/planalto-lei-8134-1990-art-16.md`: primary.
+- `fetches/planalto-lei-10101-2000-art-3.md`: primary.
 - `fetches/receita-perguntas-respostas-irpf-2026-178-332.md`: primary.

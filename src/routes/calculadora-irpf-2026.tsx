@@ -61,9 +61,9 @@ const FAQ: FAQItem[] = [
       "Na tabela anual de 2026: até R$ 29.145,60 é isento; de R$ 29.145,61 a R$ 33.919,80 são 7,5%; até R$ 45.012,60 são 15%; até R$ 55.976,16 são 22,5%; acima disso, 27,5%. Sobre o resultado ainda incide a redução da Lei 15.270/2025, então a alíquota da faixa não é o que você paga de fato.",
   },
   {
-    question: "O 13º salário entra na conta?",
+    question: "O 13º salário e a PLR entram na conta?",
     answer:
-      "Não. O imposto do 13º é calculado separado dos outros rendimentos e descontado só na fonte (Lei 8.134/1990, art. 16, III), então ele não soma na renda da declaração. Já as férias e o terço entram. Exemplo: quem ganha R$ 6.000 por mês informa R$ 74.000, que são 12 salários mais R$ 2.000 do terço de férias, e deixa de fora os R$ 6.000 do 13º.",
+      "Não. O imposto dos dois é calculado separado dos outros rendimentos e descontado só na fonte, então eles não somam na renda da declaração (Lei 8.134/1990, art. 16, III, para o 13º; Lei 10.101/2000, art. 3º, § 5º, para a PLR). Já o terço de férias entra. Exemplo: quem ganha R$ 6.000 por mês informa R$ 74.000, que são 12 salários mais R$ 2.000 do terço de férias, e deixa de fora os R$ 6.000 do 13º.",
   },
   {
     question: "Dependentes reduzem meu IRPF?",
@@ -188,10 +188,10 @@ function IrpfCalculator() {
       >
         <CurrencyInput
           label="Renda bruta anual"
-          placeholder="Salários, férias e bônus, sem o 13º"
+          placeholder="12 salários, terço de férias e bônus"
           value={input.grossAnnualIncome}
           onChange={(value) => setInput({ ...input, grossAnnualIncome: value })}
-          hint="Some salários, férias e bônus do ano, antes de descontos. Deixe o 13º de fora: ele é tributado à parte, na fonte."
+          hint="Some os salários de janeiro a dezembro, o terço de férias, bônus e outros rendimentos tributáveis, como aluguel, antes de descontos. Deixe de fora o 13º e a PLR: os dois são tributados à parte, na fonte."
         />
         <NumberInput
           label="Número de dependentes"
