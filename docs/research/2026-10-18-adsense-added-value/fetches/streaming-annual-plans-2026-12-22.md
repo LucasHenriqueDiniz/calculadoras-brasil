@@ -8,7 +8,7 @@ kind: primary
 # Monthly and annual prices of three streaming services, read again — their own pages
 
 > Fetched 2026-12-22 in a browser: help.hbomax.com (above), hbomax.com/br/pt, amazon.com.br/prime and
-> disneyplus.com/pt-br. Replaces `streaming-annual-plans-2026-10-18.md` for the assinaturas table.
+> disneyplus.com/pt-br, with help.netflix.com/pt/node/123277. Replaces `streaming-annual-plans-2026-10-18.md` for the assinaturas table.
 
 ## What it says
 
@@ -20,6 +20,8 @@ kind: primary
 - **Amazon Prime**, unchanged: "R$ 19,90/mês ou até 12x de R$ 13,90 (R$ 166,80/ano)".
 - **Disney+**, unchanged: Premium "R$ 69,90 / mês" and "R$ 48,99 / mês durante 12 meses"; Padrão
   "R$ 49,90 / mês" and "R$ 33,99/mês durante 12 meses". Still "Pagamento antecipado obrigatório".
+- **Netflix**, unchanged: "Não é possível compartilhar sua conta Netflix fora da residência", and people
+  outside it "precisam criar a própria conta ou podem ser adicionadas como assinantes extras".
 
 ## What it does not say
 

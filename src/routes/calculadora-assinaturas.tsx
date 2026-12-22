@@ -403,7 +403,9 @@ function AnnualPlanSection() {
       </ScrollRegion>
       <p>
         No Disney+, o plano anual é cobrado em 12 parcelas e a página avisa: "pagamento antecipado
-        obrigatório". Os preços mudam; confira a página de cada serviço:{" "}
+        obrigatório". No HBO Max, os preços são os de novas assinaturas; quem já assina passa a
+        pagá-los na primeira cobrança a partir de 14 de janeiro de 2027. Os preços mudam; confira a
+        página de cada serviço:{" "}
         {[...new Map(PLAN_TABLE.map((row) => [row.service, row.sourceUrl])).entries()].map(
           ([service, url], index, all) => (
             <span key={service}>

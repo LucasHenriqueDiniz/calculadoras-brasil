@@ -6,8 +6,9 @@
  * prices change, so a refresh means reading the three pages again and moving
  * the page's lastmod.
  *
- * HBO Max's prices are those of a new subscription. Its home page shows only the
- * annual plan until the "Mensal" tab is opened; its help centre prints both.
+ * HBO Max's prices are those of a new subscription; the page says when current
+ * subscribers reach them. The link goes to its help centre, which prints both prices,
+ * where the home page hides the monthly one behind a tab.
  *
  * `plan` is empty for a service with a single plan. `annual` is the year's total: Disney+ shows 12 × R$ 48,99 and 12 × R$ 33,99,
  * with "pagamento antecipado obrigatório"; Amazon and HBO Max print the total.
@@ -41,21 +42,21 @@ export const STREAMING_ANNUAL_PLANS = {
       plan: "Básico com anúncios",
       monthly: 36.9,
       annual: 334.8,
-      sourceUrl: "https://www.hbomax.com/br/pt",
+      sourceUrl: "https://help.hbomax.com/br/Answer/Detail/000002547",
     },
     {
       service: "HBO Max",
       plan: "Standard",
       monthly: 51.9,
       annual: 466.8,
-      sourceUrl: "https://www.hbomax.com/br/pt",
+      sourceUrl: "https://help.hbomax.com/br/Answer/Detail/000002547",
     },
     {
       service: "HBO Max",
       plan: "Platinum",
       monthly: 66.9,
       annual: 598.8,
-      sourceUrl: "https://www.hbomax.com/br/pt",
+      sourceUrl: "https://help.hbomax.com/br/Answer/Detail/000002547",
     },
   ],
 } as const;
