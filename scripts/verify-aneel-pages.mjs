@@ -163,10 +163,19 @@ if (distributor === undefined) {
 } else {
   // One distributor: its history, its gaps, its bill table and its rank.
   const agent = decode(distributor);
-  const current = inForce.find((row) => row.SigAgente === agent);
+  const [last] = rows
+    .filter((row) => row.SigAgente === agent && row.DatInicioVigencia <= date)
+    .sort((a, b) => b.DatFimVigencia.localeCompare(a.DatFimVigencia));
+  const current = inForce.find((row) => row.SigAgente === agent) ?? last;
   if (!current) {
-    console.error(`${agent} has no tariff in force at ANEEL on ${date}.`);
+    console.error(`${agent} has no tariff at ANEEL up to ${date}.`);
     process.exit(1);
+  }
+  // Between two tariffs the page must say when the last one ended, and leave the ranking out.
+  const endedWanted = current.DatFimVigencia < date ? current.DatFimVigencia : "none";
+  const endedShown = html.match(/data-ended-on="([^"]+)"/)?.[1] ?? "none";
+  if (endedShown !== endedWanted) {
+    problems.push(`tariff ended on: page ${endedShown}, ANEEL ${endedWanted}`);
   }
   const cnpj = String(current.NumCNPJDistribuidora);
   const own = rows
@@ -241,7 +250,7 @@ if (distributor === undefined) {
     (a, b) => kwh(b) - kwh(a) || a.SigAgente.localeCompare(b.SigAgente, "pt-BR"),
   );
   const rankWanted = ranking.findIndex((row) => row.SigAgente === agent) + 1;
-  const rankShown = Number(html.match(/data-rank="(\d+)"/)?.[1]);
+  const rankShown = Number(html.match(/data-rank="(\d+)"/)?.[1] ?? 0);
   if (rankShown !== rankWanted) problems.push(`rank: page ${rankShown}, ANEEL ${rankWanted}`);
 
   report.push(

@@ -154,7 +154,11 @@ export function mergeRepeatedPeriods(periods: readonly TariffPeriod[]): TariffPe
 }
 
 /**
- * The distributors with a period in force on `referenceDate`, each with its own history.
+ * The distributors with a period in force on `referenceDate`, each with its own history, plus the
+ * agents in `keepLapsed` whose last tariff ended before ANEEL published the next.
+ *
+ * An agent in `keepLapsed` is still left out when its CNPJ has a tariff in force under another
+ * name: ANEEL renamed it, and its old name would show an ended tariff for good.
  *
  * A history is keyed by CNPJ **and** agent name (case aside), because mergers reused both: the
  * "CPFL Santa Cruz" in force today carries CPFL Jaguari's former CNPJ, and an older "CPFL SANTA
@@ -163,6 +167,7 @@ export function mergeRepeatedPeriods(periods: readonly TariffPeriod[]): TariffPe
 export function groupByDistributor(
   rows: readonly RawTariffRow[],
   referenceDate: string,
+  keepLapsed: readonly string[] = [],
 ): Omit<DistributorTariffs, "uf" | "stateSource" | "city">[] {
   const keyOf = (row: RawTariffRow) => `${row.cnpj}|${row.agent.toUpperCase()}`;
   const byKey = new Map<string, RawTariffRow[]>();
@@ -173,24 +178,34 @@ export function groupByDistributor(
     byKey.set(keyOf(row), list);
   }
 
-  const distributors: Omit<DistributorTariffs, "uf" | "stateSource" | "city">[] = [];
-  for (const list of byKey.values()) {
-    const current = list.find((row) => row.start <= referenceDate && row.end >= referenceDate);
-    if (!current) continue;
-    const periods = mergeRepeatedPeriods(
-      trimOverlaps(
-        list.map(({ start, end, tusdMwh, teMwh, resolution }) => ({
-          start,
-          end,
-          tusdMwh,
-          teMwh,
-          resolution,
-        })),
+  const inForce = [...byKey.values()].flatMap(
+    (list) => list.find((row) => row.start <= referenceDate && row.end >= referenceDate) ?? [],
+  );
+  const lapsed = keepLapsed.flatMap((agent) => {
+    const [last] = rows
+      .filter((row) => row.agent === agent && row.end < referenceDate)
+      .sort((a, b) => b.end.localeCompare(a.end));
+    const replaced = inForce.some((row) => row.agent === agent || row.cnpj === last?.cnpj);
+    return last && !replaced ? [last] : [];
+  });
+
+  return [...inForce, ...lapsed]
+    .map((latest) => ({
+      agent: latest.agent,
+      cnpj: latest.cnpj,
+      periods: mergeRepeatedPeriods(
+        trimOverlaps(
+          (byKey.get(keyOf(latest)) ?? []).map(({ start, end, tusdMwh, teMwh, resolution }) => ({
+            start,
+            end,
+            tusdMwh,
+            teMwh,
+            resolution,
+          })),
+        ),
       ),
-    );
-    distributors.push({ agent: current.agent, cnpj: current.cnpj, periods });
-  }
-  return distributors.sort((a, b) => a.agent.localeCompare(b.agent, "pt-BR"));
+    }))
+    .sort((a, b) => a.agent.localeCompare(b.agent, "pt-BR"));
 }
 
 export function periodOn(periods: readonly TariffPeriod[], date: string): TariffPeriod | null {
@@ -413,10 +428,16 @@ function daysBetween(start: string, end: string): number {
 export interface DistributorFacts {
   agent: string;
   uf: string | null;
+  /**
+   * null while a tariff is in force. Otherwise the last day of the one that ended, and every other
+   * fact is as of that day.
+   */
+  endedOn: string | null;
   rank: number;
   count: number;
   nationalMedianKwh: number;
   nationalMedianChangePct: number;
+  /** The tariff in force, or the last one when `endedOn` is set. */
   current: Extract<HistoryEntry, { kind: "period" }>;
   first: Extract<HistoryEntry, { kind: "period" }>;
   changePct: number | null;
@@ -434,18 +455,30 @@ export interface DistributorFacts {
   stateCount: number;
 }
 
+/** `date` when a tariff covers it, otherwise the last day before it that one did. */
+function lastDayWithTariff(periods: readonly TariffPeriod[], date: string): string | null {
+  if (periodOn(periods, date)) return date;
+  return periods.reduce<string | null>(
+    (last, { end }) => (end < date && (last === null || end > last) ? end : last),
+    null,
+  );
+}
+
 /**
- * Everything the distributor's page says in words, read off its own history and the national
- * ranking. The page's sentences branch on these facts, so two distributors only read alike when
- * their numbers tell the same story.
+ * Everything the distributor's page says in words, read off its own history and its place among
+ * `distributors`. The page's sentences branch on these facts, so two distributors only read alike
+ * when their numbers tell the same story.
  */
 export function distributorFacts(
   distributor: DistributorTariffs,
-  ranked: readonly RankedDistributor[],
-  date: string,
+  distributors: readonly DistributorTariffs[],
+  referenceDate: string,
 ): DistributorFacts {
+  const date = lastDayWithTariff(distributor.periods, referenceDate);
+  if (date === null) throw new Error(`${distributor.agent} has no tariff up to ${referenceDate}.`);
+  const ranked = rankByTariff(distributors, date);
   const position = ranked.findIndex((row) => row.agent === distributor.agent);
-  if (position === -1) throw new Error(`${distributor.agent} has no tariff in force on ${date}.`);
+  if (position === -1) throw new Error(`${distributor.agent} is not among the distributors.`);
   const own = ranked[position];
   const periods = historyWithGaps(distributor.periods).filter(
     (entry): entry is Extract<HistoryEntry, { kind: "period" }> => entry.kind === "period",
@@ -460,6 +493,7 @@ export function distributorFacts(
   return {
     agent: distributor.agent,
     uf: distributor.uf,
+    endedOn: date === referenceDate ? null : date,
     rank: own.rank,
     count: ranked.length,
     nationalMedianKwh: round5(median(ranked.map((row) => row.kwh))),
@@ -530,6 +564,8 @@ export function distributionSharePct(period: Pick<TariffPeriod, "tusdMwh" | "teM
 export interface DistributorHeadSummary {
   agent: string;
   uf: string | null;
+  /** As in `DistributorFacts`. */
+  endedOn: string | null;
   kwh: number;
   rank: number;
   count: number;
@@ -544,6 +580,7 @@ export function headSummary(facts: DistributorFacts): DistributorHeadSummary {
   return {
     agent: facts.agent,
     uf: facts.uf,
+    endedOn: facts.endedOn,
     kwh: facts.current.kwh,
     rank: facts.rank,
     count: facts.count,

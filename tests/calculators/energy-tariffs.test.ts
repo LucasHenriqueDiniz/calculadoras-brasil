@@ -71,6 +71,30 @@ describe("groupByDistributor", () => {
     });
   });
 
+  it("keeps a lapsed distributor only when asked to, with its whole history", () => {
+    // COPEL-DIS's tariff ends on 2027-06-23, before the other four have a new one either.
+    const agents = (keep?: string[]) =>
+      groupByDistributor(rows, "2027-06-24", keep).map((d) => d.agent);
+    expect(agents()).not.toContain("COPEL-DIS");
+    expect(agents(["COPEL-DIS"])).toEqual([...agents(), "COPEL-DIS"].sort());
+    expect(
+      groupByDistributor(rows, "2027-06-24", ["COPEL-DIS"]).find((d) => d.agent === "COPEL-DIS"),
+    ).toEqual(grouped.find((d) => d.agent === "COPEL-DIS"));
+  });
+
+  it("does not repeat a distributor in force it was asked to keep", () => {
+    expect(groupByDistributor(rows, TODAY, ["COPEL-DIS", "RGE"])).toEqual(grouped);
+  });
+
+  it("does not keep the old name of a distributor ANEEL renamed", () => {
+    const renamed = rows.map((row) =>
+      row.agent === "COPEL-DIS" && row.end >= TODAY ? { ...row, agent: "Copel Nova" } : row,
+    );
+    const agents = groupByDistributor(renamed, TODAY, ["COPEL-DIS"]).map((d) => d.agent);
+    expect(agents).toContain("Copel Nova");
+    expect(agents).not.toContain("COPEL-DIS");
+  });
+
   it("keeps COPEL-DIS's series from 2010 to the period in force", () => {
     const { periods } = withState("COPEL-DIS");
     expect(periods[0]).toMatchObject({ start: "2010-06-24", tusdMwh: 188.98, teMwh: 111.02 });
@@ -254,11 +278,11 @@ describe("billTable", () => {
 
 describe("distributorFacts", () => {
   const distributors = ["CEMIG-D", "COPEL-DIS", "ELETROPAULO"].map(withState);
-  const ranked = rankByTariff(distributors, TODAY);
-  const copel = distributorFacts(distributors[1], ranked, TODAY);
+  const copel = distributorFacts(distributors[1], distributors, TODAY);
 
   it("reads COPEL-DIS's story off its own rows", () => {
     expect(copel).toMatchObject({
+      endedOn: null,
       rank: 3,
       count: 3,
       changePct: 19.6,
@@ -271,6 +295,22 @@ describe("distributorFacts", () => {
     expect(copel.biggestDrop).toMatchObject({ start: "2020-06-24", changePct: -0.9 });
     expect(copel.above?.agent).toBe("ELETROPAULO");
     expect(copel.below).toBeNull();
+  });
+
+  it("tells a distributor between two tariffs as of the last day it had one", () => {
+    // COPEL-DIS's tariff of 2026-06-24 ends on 2027-06-23.
+    expect(distributorFacts(distributors[1], distributors, "2027-06-23").endedOn).toBeNull();
+    expect(distributorFacts(distributors[1], distributors, "2027-07-10")).toMatchObject({
+      endedOn: "2027-06-23",
+      current: { kwh: copel.current.kwh, start: "2026-06-24", end: "2027-06-23" },
+      sinceFirstPct: 156,
+    });
+  });
+
+  it("has nothing to tell before the first tariff", () => {
+    expect(() => distributorFacts(distributors[1], distributors, "2009-01-01")).toThrow(
+      "COPEL-DIS has no tariff up to 2009-01-01.",
+    );
   });
 });
 

@@ -11,6 +11,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   cemig: {
     agent: "CEMIG-D",
     uf: "MG",
+    endedOn: null,
     kwh: 0.90329,
     rank: 27,
     count: 99,
@@ -23,6 +24,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "enel-sao-paulo": {
     agent: "ELETROPAULO",
     uf: "SP",
+    endedOn: null,
     kwh: 0.78938,
     rank: 55,
     count: 99,
@@ -35,6 +37,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "neoenergia-coelba": {
     agent: "COELBA",
     uf: "BA",
+    endedOn: null,
     kwh: 0.87773,
     rank: 36,
     count: 99,
@@ -47,6 +50,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "cpfl-paulista": {
     agent: "CPFL-PAULISTA",
     uf: "SP",
+    endedOn: null,
     kwh: 0.73945,
     rank: 76,
     count: 99,
@@ -59,6 +63,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   copel: {
     agent: "COPEL-DIS",
     uf: "PR",
+    endedOn: null,
     kwh: 0.76802,
     rank: 62,
     count: 99,
@@ -71,6 +76,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "neoenergia-pernambuco": {
     agent: "Neoenergia PE",
     uf: "PE",
+    endedOn: null,
     kwh: 0.79886,
     rank: 51,
     count: 99,
@@ -83,6 +89,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   light: {
     agent: "LIGHT SESA",
     uf: "RJ",
+    endedOn: null,
     kwh: 0.88056,
     rank: 35,
     count: 99,
@@ -95,6 +102,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "enel-ceara": {
     agent: "ENEL CE",
     uf: "CE",
+    endedOn: null,
     kwh: 0.70175,
     rank: 89,
     count: 99,
@@ -107,6 +115,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   "equatorial-goias": {
     agent: "EQUATORIAL GO",
     uf: "GO",
+    endedOn: null,
     kwh: 0.95439,
     rank: 20,
     count: 99,
@@ -119,6 +128,7 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   celesc: {
     agent: "CELESC",
     uf: "SC",
+    endedOn: null,
     kwh: 0.75975,
     rank: 66,
     count: 99,

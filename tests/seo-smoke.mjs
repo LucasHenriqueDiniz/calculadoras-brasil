@@ -532,7 +532,10 @@ try {
     !tariffRows.includes("Não Informado"),
     "/tarifa-de-energia must not list ANEEL's placeholder agent",
   );
-  const copelRow = tariffHtml.match(/<tr\b[^>]*data-agent="COPEL-DIS"[\s\S]*?<\/tr>/)?.[0] ?? "";
+  // Between two tariffs COPEL-DIS is out of the ranking, and its page still shows the last one.
+  const copelRow =
+    tariffHtml.match(/<tr\b[^>]*data-agent="COPEL-DIS"[\s\S]*?<\/tr>/)?.[0] ??
+    (await (await fetch(`${BASE_URL}/tarifa-de-energia/copel`)).text());
   assert.ok(
     textContent(copelRow).includes("R$ 0,76802"),
     "/tarifa-de-energia must show COPEL-DIS at the tariff ANEEL set",
@@ -556,6 +559,12 @@ try {
     const narrative = html.match(/<div\b[^>]*data-narrative[^>]*>([\s\S]*?)<\/div>/)?.[1];
     assert.ok(narrative, `${path} must carry its narrative`);
     narratives.set(path, textContent(narrative));
+    // Out of the ranking means between two tariffs, and then the page must say the last one ended.
+    assert.equal(
+      /<article\b[^>]*data-ended-on="/.test(html),
+      !tariffRows.map(decodeHtml).includes(agent),
+      `${path} must say its last tariff ended exactly when the ranking leaves it out`,
+    );
     const periods = (html.match(/<tr\b[^>]*data-period-start=/g) ?? []).length;
     const bills = (html.match(/<tr\b[^>]*data-kwh-level=/g) ?? []).length;
     assert.ok(periods >= 8, `${path} must show the history, got ${periods} periods`);
