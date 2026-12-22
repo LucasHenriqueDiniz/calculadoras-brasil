@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { linkGraph } from "../scripts/link-graph.mjs";
@@ -283,6 +283,22 @@ try {
     orphans,
     [],
     `every public route must be reachable by an internal link: ${orphans.join(", ")}`,
+  );
+
+  // The footer's year is fixed at build time. If the browser's bundle carried another one, or the
+  // expression that computes it, React would fail hydration on every page once the year turned.
+  const copyright = textContent(await (await fetch(BASE_URL)).text()).match(
+    /© \d{4} Calcule Brasil\. Todos os direitos reservados\./,
+  )?.[0];
+  assert.ok(copyright, "the footer must show the year of the build");
+  const assetsDirectory = new URL("../dist/client/assets/", import.meta.url);
+  const scripts = (await readdir(assetsDirectory)).filter((name) => name.endsWith(".js"));
+  const sources = await Promise.all(
+    scripts.map((name) => readFile(new URL(name, assetsDirectory), "utf8")),
+  );
+  assert.ok(
+    sources.some((source) => source.includes(copyright)),
+    `the browser bundle must carry the footer the HTML has: ${copyright}`,
   );
 
   // The salary table is content Google reads, so it must be in the prerendered
