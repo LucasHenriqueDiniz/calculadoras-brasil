@@ -13,3 +13,18 @@ export const DISTRIBUTOR_NAMES: Readonly<Record<string, string>> = Object.fromEn
 export function distributorName(agent: string): string {
   return DISTRIBUTOR_NAMES[agent] ?? agent;
 }
+
+/**
+ * How the distributor field lists one: under its name, with ANEEL's acronym beside it when the two
+ * differ. The field searches both, and the name without its accents, since "ceara" is how it gets
+ * typed. The acronym stays the value, because it is what ANEEL is asked for and what is saved.
+ */
+export function distributorOption({ distributor, uf }: { distributor: string; uf: string }) {
+  const label = distributorName(distributor);
+  return {
+    value: distributor,
+    label,
+    description: label === distributor ? uf : distributor,
+    keywords: [label.normalize("NFD").replace(/\p{Diacritic}/gu, "")],
+  };
+}
