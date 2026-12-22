@@ -17,11 +17,14 @@ interface SearchableSelectFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: { value: string; label: string; description?: string }[];
+  /** The search matches the label, the description and the keywords; the keywords are not shown. */
+  options: { value: string; label: string; description?: string; keywords?: string[] }[];
   placeholder?: string;
   searchPlaceholder?: string;
   emptyText?: string;
   hint?: string;
+  /** Why there is nothing to choose from. Shown under the field and in place of `emptyText`. */
+  error?: string | null;
   disabled?: boolean;
 }
 
@@ -34,6 +37,7 @@ export function SearchableSelectField({
   searchPlaceholder = "Buscar...",
   emptyText = "Nenhum item encontrado.",
   hint,
+  error,
   disabled,
 }: SearchableSelectFieldProps) {
   const id = useId();
@@ -65,16 +69,19 @@ export function SearchableSelectField({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
-              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandEmpty className="px-3 py-6 text-center text-sm">
+                {error ?? emptyText}
+              </CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (
                   <CommandItem
                     key={option.value}
                     value={`${option.label} ${option.description ?? ""}`}
+                    keywords={option.keywords}
                     onSelect={() => {
                       onChange(option.value);
                       setOpen(false);
@@ -99,6 +106,11 @@ export function SearchableSelectField({
           </Command>
         </PopoverContent>
       </Popover>
+      {error ? (
+        <p className="text-xs leading-relaxed text-destructive" role="status">
+          {error}
+        </p>
+      ) : null}
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
     </div>
   );

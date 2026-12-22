@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
+import { distributorOption } from "@/data/distributor-names";
 import { distributorPageByAgent } from "@/data/distributor-pages";
 import { formatBRL, formatNumber } from "@/lib/format";
 import {
@@ -98,11 +99,15 @@ interface PublicFieldState {
 
 const MANUAL_TARIFF: PublicFieldState = { isLoading: false, isManual: true, isStale: false };
 
+const DISTRIBUTORS_ERROR =
+  "Não foi possível carregar a lista da ANEEL. Digite a tarifa da sua fatura.";
+
 interface TariffSectionProps {
   uf: string;
   distributor: string;
   distributors: EnergyDistributorOption[];
   isLoadingDistributors: boolean;
+  distributorsError: string | null;
   tariff: number;
   tariffState: PublicFieldState;
   onUfChange: (value: string) => void;
@@ -116,6 +121,7 @@ function TariffSection({
   distributor,
   distributors,
   isLoadingDistributors,
+  distributorsError,
   tariff,
   tariffState,
   onUfChange,
@@ -138,14 +144,11 @@ function TariffSection({
         label="Distribuidora"
         value={distributor}
         onChange={onDistributorChange}
-        options={distributors.map((item) => ({
-          value: item.distributor,
-          label: item.distributor,
-          description: item.uf,
-        }))}
+        options={distributors.map(distributorOption)}
         placeholder={isLoadingDistributors ? "Carregando distribuidoras..." : "Selecionar"}
         searchPlaceholder="Buscar distribuidora..."
         emptyText="Nenhuma distribuidora encontrada."
+        error={distributorsError}
         disabled={isLoadingDistributors}
         hint="A lista vem da API pública da ANEEL. A UF selecionada é usada na consulta da tarifa."
       />
@@ -531,6 +534,7 @@ function ElectricityPage() {
   );
   const [distributors, setDistributors] = useState<EnergyDistributorOption[]>([]);
   const [isLoadingDistributors, setIsLoadingDistributors] = useState(false);
+  const [distributorsError, setDistributorsError] = useState<string | null>(null);
   const [tariffState, setTariffState] = useState<PublicFieldState>(MANUAL_TARIFF);
   const [tariffLookup] = useState(createLatestLookup);
 
@@ -642,12 +646,16 @@ function ElectricityPage() {
     if (!isRestored) return;
     const controller = new AbortController();
     setIsLoadingDistributors(true);
+    setDistributorsError(null);
     getEnergyDistributors(uf, controller.signal)
       .then((data) => {
         setDistributors(data.available ? data.distributors : []);
+        if (!data.available) setDistributorsError(DISTRIBUTORS_ERROR);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDistributors([]);
+        if (controller.signal.aborted) return;
+        setDistributors([]);
+        setDistributorsError(DISTRIBUTORS_ERROR);
       })
       .finally(() => {
         if (!controller.signal.aborted) setIsLoadingDistributors(false);
@@ -682,6 +690,7 @@ function ElectricityPage() {
         distributor={distributor}
         distributors={distributors}
         isLoadingDistributors={isLoadingDistributors}
+        distributorsError={distributorsError}
         tariff={tariff}
         tariffState={tariffState}
         onUfChange={updateUf}

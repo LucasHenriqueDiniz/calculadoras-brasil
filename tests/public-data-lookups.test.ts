@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { defaultFilter } from "cmdk";
+import { distributorOption } from "../src/data/distributor-names";
 import { createLatestLookup } from "../src/lib/public-data/latest-lookup";
 import { isTypedValue } from "../src/lib/public-data/value-origin";
 
 /**
  * The rules between a price the visitor typed and one a public source answers with, on
- * /calculadora-conta-de-luz and /calculadora-custo-carro (issues #67 and #68).
+ * /calculadora-conta-de-luz and /calculadora-custo-carro (issues #67, #68 and #70).
  */
 
 /** A lookup whose answer the test decides when to deliver. */
@@ -105,6 +107,42 @@ describe("createLatestLookup: an answer that arrives late changes nothing", () =
       status: "answered",
       data: 7.37,
     });
+  });
+});
+
+describe("distributorOption: the field finds a distributor by either name", () => {
+  /** What SearchableSelectField hands to cmdk, scored by the filter cmdk uses. */
+  function finds(agent: string, uf: string, search: string): boolean {
+    const { label, description, keywords } = distributorOption({ distributor: agent, uf });
+    return defaultFilter(`${label} ${description}`, search, keywords) > 0;
+  }
+
+  it("shows the name on the bill and keeps ANEEL's acronym as the value", () => {
+    expect(distributorOption({ distributor: "ELETROPAULO", uf: "SP" })).toMatchObject({
+      value: "ELETROPAULO",
+      label: "Enel São Paulo",
+      description: "ELETROPAULO",
+    });
+  });
+
+  it("shows the acronym alone where the site has no other name for it", () => {
+    expect(distributorOption({ distributor: "CEEE-D", uf: "RS" })).toMatchObject({
+      value: "CEEE-D",
+      label: "CEEE-D",
+      description: "RS",
+    });
+  });
+
+  it.each(["Enel", "enel são paulo", "enel sao paulo", "ELETROPAULO"])(
+    "finds Enel São Paulo by %s",
+    (search) => {
+      expect(finds("ELETROPAULO", "SP", search)).toBe(true);
+    },
+  );
+
+  it("finds Enel Ceará typed without the accent, and not under a name it does not have", () => {
+    expect(finds("ENEL CE", "CE", "enel ceara")).toBe(true);
+    expect(finds("ENEL CE", "CE", "cemig")).toBe(false);
   });
 });
 
