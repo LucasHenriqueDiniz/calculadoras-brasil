@@ -65,6 +65,7 @@ describe("calculateSupplementaryPension — the compounding base case", () => {
 
     expect(result.balanceAtHorizon).toBeCloseTo(monthByMonth(500, 8, 30), 6);
     expect(result.balanceAtHorizon).toBeGreaterThan(15_000);
+    expect(result.horizonMonths).toBe(30);
   });
 
   it("returns exactly the contributions when nothing is earned on them", () => {

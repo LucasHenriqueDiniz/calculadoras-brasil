@@ -31,8 +31,14 @@ const SAVING_ROWS = buildPgblSavingTable([
   60_000, 72_000, 90_000, 120_000, 180_000, 240_000, 400_000,
 ]);
 
-function years(count: number): string {
-  return `${count.toLocaleString("pt-BR")} ${count < 2 ? "ano" : "anos"}`;
+/** 30 as "2 anos e 6 meses". */
+function duration(totalMonths: number): string {
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  const parts = [];
+  if (years > 0 || months === 0) parts.push(`${years} ${years === 1 ? "ano" : "anos"}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? "mês" : "meses"}`);
+  return parts.join(" e ");
 }
 
 const DESCRIPTION =
@@ -143,7 +149,7 @@ function Calculator() {
       <ResultSummaryCard
         title="Saldo Projetado"
         mainValue={formatBRL(result.balanceAtHorizon)}
-        mainLabel={`em ${years(input.yearsToRetirement)}`}
+        mainLabel={`em ${duration(result.horizonMonths)}`}
         secondaryValue={formatBRL(result.annualIrpfSaving)}
         secondaryLabel="Imposto a menos no ano com o PGBL"
         resultColor="positive"

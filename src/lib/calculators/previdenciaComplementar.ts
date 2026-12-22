@@ -13,6 +13,8 @@ export interface SupplementaryPensionInput {
 }
 
 export interface SupplementaryPensionResult {
+  /** The horizon in whole months, which is what the balance below is for. */
+  horizonMonths: number;
   monthlyPgblContribution: number;
   annualPgblContribution: number;
   /** The part of the contribution the complete return can deduct: at most 12% of income. */
@@ -70,6 +72,7 @@ export function calculateSupplementaryPension(
   const totalEarnings = balanceAtHorizon - input.monthlyPgblContribution * horizonMonths;
 
   return {
+    horizonMonths,
     monthlyPgblContribution: input.monthlyPgblContribution,
     annualPgblContribution: annualContribution,
     deductibleAnnualContribution: saving.deductibleAnnualContribution,

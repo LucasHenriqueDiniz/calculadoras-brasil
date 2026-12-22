@@ -67,6 +67,10 @@ export interface NetSalaryResult {
   dependantAllowance: number;
   /** Art. 4º, V. Taken off the base, and off the net: the money is in the plan. */
   privatePensionDeduction: number;
+  /** What the private pension takes off this month's withholding: zero where nothing was due. */
+  privatePensionTaxSaving: number;
+  /** The contribution is more than the salary has left, so the net stops at zero. */
+  privatePensionExceedsSalary: boolean;
   /** INSS, dependants and private pension: every art. 4º deduction this page asks about. */
   legalDeductions: number;
   /** Art. 4º, § 2º: the flat alternative to all of the above, capped at the gross. */
@@ -128,13 +132,14 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
     input.monthlyTransportCost,
   );
 
-  // 5. net salary. The private pension lowers the tax and also leaves the salary.
-  const monthlyNetSalary =
-    monthlyGrossSalary -
-    inssWithheld -
-    estimatedIrpfWithheld -
-    transportAllowanceDeduction -
-    privatePensionDeduction;
+  // 5. net salary. The private pension may lower the tax, and always leaves the salary.
+  const netBeforePension =
+    monthlyGrossSalary - inssWithheld - estimatedIrpfWithheld - transportAllowanceDeduction;
+  const monthlyNetSalary = Math.max(netBeforePension - privatePensionDeduction, 0);
+  const privatePensionTaxSaving = roundToCentavos(
+    monthlyIncomeTax(monthlyGrossSalary, inssWithheld + dependantAllowance).withheld -
+      estimatedIrpfWithheld,
+  );
 
   // 6. non-taxable benefits: the meal allowance the worker says they receive
   const nonTaxableBenefits = Math.max(input.monthlyMealAllowance, 0);
@@ -148,6 +153,8 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
     inssWithheld,
     dependantAllowance,
     privatePensionDeduction,
+    privatePensionTaxSaving,
+    privatePensionExceedsSalary: privatePensionDeduction > netBeforePension,
     legalDeductions,
     simplifiedDeduction,
     deductionApplied,

@@ -512,6 +512,29 @@ describe("calculateNetSalary — dependants and private pension", () => {
 
     expect(none.monthlyNetSalary).toBeCloseTo(6040.64, 2);
     expect(withPension.monthlyNetSalary).toBeCloseTo(5678.14, 2);
+    expect(withPension.privatePensionTaxSaving).toBeCloseTo(137.5, 2);
+  });
+
+  it("says the private pension saves nothing where no tax was due", () => {
+    const none = netSalary({ monthlyGrossSalary: 4000 });
+    const withPension = netSalary({ monthlyGrossSalary: 4000, monthlyPrivatePension: 300 });
+
+    expect(withPension.privatePensionTaxSaving).toBe(0);
+    expect(withPension.monthlyNetSalary).toBeCloseTo(none.monthlyNetSalary - 300, 6);
+  });
+
+  it.each([
+    [3000, 5000],
+    [0, 500],
+  ])("stops the net at zero and flags it: %d gross, %d of pension", (gross, pension) => {
+    const result = netSalary({ monthlyGrossSalary: gross, monthlyPrivatePension: pension });
+
+    expect(result.monthlyNetSalary).toBe(0);
+    expect(result.privatePensionExceedsSalary).toBe(true);
+  });
+
+  it("does not flag an empty form", () => {
+    expect(netSalary({ monthlyGrossSalary: 0 }).privatePensionExceedsSalary).toBe(false);
   });
 
   /**

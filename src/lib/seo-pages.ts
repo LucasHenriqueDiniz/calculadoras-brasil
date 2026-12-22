@@ -26,24 +26,24 @@ export const SEO_PAGES = [
   },
   {
     path: "/calculadora-morar-sozinho",
-    lastmod: "2026-10-18",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.9,
   },
   {
     path: "/calculadora-conta-de-luz",
-    lastmod: "2026-10-18",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.9,
   },
   { path: "/calculadora-assinaturas", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-custo-mudanca",
-    lastmod: "2026-10-18",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.9,
   },
-  { path: "/calculadora-custo-pet", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
+  { path: "/calculadora-custo-pet", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
   { path: "/calculadora-irpf-2026", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.95 },
   {
     path: "/calculadora-salario-liquido",

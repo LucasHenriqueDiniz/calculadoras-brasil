@@ -2,7 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
-import { DisclaimerBox, ResultSummaryCard, BreakdownTable } from "@/components/calculator/results";
+import {
+  BreakdownTable,
+  DisclaimerBox,
+  ResultSummaryCard,
+  WarningList,
+} from "@/components/calculator/results";
 import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
@@ -67,7 +72,7 @@ const FAQ: FAQItem[] = [
   {
     question: "Como reduzir meu desconto de IRPF?",
     answer:
-      "Na folha, só reduzem a retenção os dependentes, a contribuição a previdência complementar do tipo PGBL e a pensão alimentícia judicial. A contribuição ao PGBL também sai do salário: o imposto cai, mas o líquido do mês diminui. Gastos com saúde e educação não entram no desconto mensal: eles reduzem o imposto no ajuste anual da declaração.",
+      "Na folha, só reduzem a retenção os dependentes, a contribuição a previdência complementar do tipo PGBL e a pensão alimentícia judicial. A contribuição ao PGBL também sai do salário: o imposto pode cair, mas o líquido do mês diminui. Gastos com saúde e educação não entram no desconto mensal: eles reduzem o imposto no ajuste anual da declaração.",
   },
   {
     question: "Posso negociar um salário bruto maior?",
@@ -329,7 +334,7 @@ function SalarioLiquidoCalculator() {
           placeholder="0"
           value={input.monthlyPrivatePension}
           onChange={(value) => setInput({ ...input, monthlyPrivatePension: value })}
-          hint="Reduz o imposto e sai do líquido, porque o dinheiro vai para o plano. VGBL não reduz o imposto."
+          hint="Sai do líquido e vai para o plano. Pode reduzir o imposto do mês; o VGBL não reduz."
         />
         <p className="text-sm text-muted-foreground">
           Gastos com saúde e educação não entram no desconto mensal da folha: eles reduzem o imposto
@@ -370,6 +375,14 @@ function SalarioLiquidoCalculator() {
 
       <ReferenceYearNotice />
 
+      {result.privatePensionExceedsSalary && (
+        <WarningList
+          items={[
+            "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
+          ]}
+        />
+      )}
+
       <ResultSummaryCard
         title="Seu Salário Líquido"
         mainValue={formatBRL(result.monthlyNetSalary)}
@@ -409,7 +422,7 @@ function SalarioLiquidoCalculator() {
             subtext:
               result.deductionApplied === "simplified"
                 ? `Desconto simplificado, mais vantajoso que as deduções legais (${formatBRL(result.legalDeductions)}). Reduz só a base do imposto, não sai do salário.`
-                : `Deduções legais (INSS, dependentes e previdência), mais vantajosas que o desconto simplificado (${formatBRL(result.simplifiedDeduction)}). Reduzem só a base do imposto.`,
+                : `Deduções legais (INSS, dependentes e previdência), mais vantajosas que o desconto simplificado (${formatBRL(result.simplifiedDeduction)}). Esta linha mostra só o que sai da base do imposto.`,
           },
           {
             label: "Desconto IRPF (retenção)",
@@ -428,7 +441,10 @@ function SalarioLiquidoCalculator() {
                 {
                   label: "Previdência complementar (PGBL)",
                   value: `- ${formatBRL(result.privatePensionDeduction)}`,
-                  subtext: "Vai para o seu plano. O que ela reduz é o imposto.",
+                  subtext:
+                    result.privatePensionTaxSaving > 0
+                      ? `Vai para o seu plano e reduz o imposto do mês em ${formatBRL(result.privatePensionTaxSaving)}.`
+                      : "Vai para o seu plano. Neste salário, não reduz o imposto do mês.",
                 },
               ]
             : []),
