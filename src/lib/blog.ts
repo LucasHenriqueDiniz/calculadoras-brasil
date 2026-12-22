@@ -213,9 +213,9 @@ export const blogPosts: Record<string, BlogPost> = {
 
   "investimentos-isentos-irpf": {
     slug: "investimentos-isentos-irpf",
-    title: "Investimentos Isentos de IRPF em 2026: Guia Completo",
+    title: "Investimentos Isentos de IRPF em 2026 e 2027: Guia Completo",
     description:
-      "Conheça investimentos que não pagam imposto de renda no Brasil: poupança, LCI, LCA e debêntures incentivadas, além de como o Tesouro Direto é tributado.",
+      "Quais investimentos não pagam imposto de renda: poupança, debêntures incentivadas e as LCI e LCA emitidas e compradas até 31/12/2026. Veja o imposto de 5% que vale a partir de 2027.",
     category: "guia",
     calculator: "irpf-2026",
     imageUrl: "/blog/investimentos-isentos-irpf.jpg",
@@ -233,7 +233,12 @@ export const blogPosts: Record<string, BlogPost> = {
       {
         question: "Quais investimentos são totalmente isentos de IRPF?",
         answer:
-          "Poupança, LCI (Letra de Crédito Imobiliário), LCA (Letra de Crédito do Agronegócio) e debêntures incentivadas são isentas de imposto de renda para pessoa física. Para LCI e LCA emitidas a partir de 2027, o Congresso aprovou um imposto de 5% que, em 12 de dezembro de 2026, aguardava sanção.",
+          "A poupança e as debêntures incentivadas, para pessoa física. Os títulos LCI, LCA, CRI, CRA e LIG também são isentos quando foram emitidos e pagos pelo investidor até 31 de dezembro de 2026. Os demais pagam 5% de imposto na fonte sobre o rendimento, a partir de 1º de janeiro de 2027 (Lei 15.588/2026, arts. 36 a 38).",
+      },
+      {
+        question: "Comprei LCI ou LCA em 2026. Vou pagar os 5%?",
+        answer:
+          "Não, se o título foi emitido e você pagou por ele até 31 de dezembro de 2026: ele continua isento, mesmo que seja vendido depois (Lei 15.588/2026, art. 38). Se a emissão ou o pagamento ficar para 2027, o rendimento paga os 5%.",
       },
       {
         question: "LCI e LCA rendem mais que a poupança?",
