@@ -106,6 +106,16 @@ async function refresh() {
     referenceDate,
     DISTRIBUTOR_PAGES.map((page) => page.agent),
   );
+  const lost = DISTRIBUTOR_PAGES.filter((page) => !grouped.some((d) => d.agent === page.agent)).map(
+    ({ agent }) => {
+      const cnpjs = new Set(rows.filter((row) => row.agent === agent).map((row) => row.cnpj));
+      const renamed = grouped.find((d) => cnpjs.has(d.cnpj));
+      return renamed ? `${agent} (now ${renamed.agent})` : agent;
+    },
+  );
+  if (lost.length > 0) {
+    throw new Error(`Update distributor-pages.ts, ANEEL no longer lists: ${lost.join(", ")}`);
+  }
 
   const aneelStates = await adapter.fetchAneelDistributorStates();
   const carried = await previousCnpjStates(server);
@@ -213,9 +223,7 @@ export const ANEEL_TARIFF_SUMMARY: TariffSummary = ${JSON.stringify(summary, nul
   const pageSummaries = Object.fromEntries(
     DISTRIBUTOR_PAGES.map((page) => {
       const distributor = distributors.find((d) => d.agent === page.agent);
-      if (!distributor) throw new Error(`${page.agent} has a page but ANEEL no longer lists it.`);
       const facts = domain.distributorFacts(distributor, distributors, referenceDate);
-      if (facts.endedOn) console.warn(`${page.agent}: no tariff in force since ${facts.endedOn}.`);
       return [page.slug, domain.headSummary(facts)];
     }),
   );
@@ -246,7 +254,11 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
     `Wrote ${distributors.length} distributors, ${ranked.length} in force on ${referenceDate} ` +
       `(dataset ${datasetDate}), ${distributors.reduce((n, d) => n + d.periods.length, 0)} periods. ` +
       `States: ${bySource("aneel")} from ANEEL, ${bySource("cnpj")} from the CNPJ register ` +
-      `(${looked} looked up now).`,
+      `(${looked} looked up now).` +
+      Object.values(pageSummaries)
+        .filter((page) => page.endedOn)
+        .map((page) => ` ${page.agent}: last tariff ended on ${page.endedOn}, its page says so.`)
+        .join(""),
   );
 }
 

@@ -109,6 +109,23 @@ describe("a distributor with a page between two tariffs", () => {
     expect(html).not.toContain("data-ended-on");
   });
 
+  it("leaves the lapsed distributor out of the ranking the other pages look back on", async () => {
+    const { DistributorTariffPage } =
+      await import("../src/components/content/DistributorTariffPage");
+    const copel = DISTRIBUTOR_PAGES.find((page) => page.slug === "copel")!;
+    const html = renderToStaticMarkup(
+      createElement(DistributorTariffPage, { page: copel, faq: [] }),
+    );
+    const before = rankByTariff(
+      snapshot.distributors.filter((d) => d.agent !== cemig.agent),
+      "2021-12-22",
+    );
+    const rank = before.find((row) => row.agent === copel.agent)?.rank;
+    expect(text(html)).toContain(
+      `Há cinco anos era a ${rank}ª mais cara entre as ${before.length} desta lista`,
+    );
+  });
+
   it("does not present the ended tariff as current in the head", async () => {
     const { Route } = await import("../src/routes/tarifa-de-energia_.$slug");
     const head = JSON.stringify(

@@ -35,8 +35,8 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
  * national ranking and the bill for common consumptions. The only importer of the snapshot on these
  * pages, so the history loads with them and not with the rest of the site.
  *
- * When the last tariff ended and ANEEL has not published the next (`facts.endedOn`), the page is
- * about that last one: it says so first, and leaves out the ranking the distributor is not in.
+ * When the last tariff ended and no other is in force yet (`facts.endedOn`), the page is about that
+ * last one: it says so first, and leaves out the ranking the distributor is not in.
  *
  * `data-*` attributes are read by scripts/verify-aneel-pages.mjs (against ANEEL's live data) and
  * `data-narrative` by tests/seo-smoke.mjs (which fails if two pages read alike once names and numbers
@@ -45,7 +45,7 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
 const DATE = ANEEL_TARIFF_SNAPSHOT.referenceDate;
 const RANKED = rankByTariff(ANEEL_TARIFF_SNAPSHOT.distributors, DATE);
 const RANKED_FIVE_YEARS_BEFORE = rankByTariff(
-  ANEEL_TARIFF_SNAPSHOT.distributors,
+  ANEEL_TARIFF_SNAPSHOT.distributors.filter(({ periods }) => periodOn(periods, DATE)),
   yearsBefore(DATE, 5),
 );
 const MEDIAN_DISTRIBUTION_PCT = median(
@@ -318,7 +318,7 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
           <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
             <WarningList
               items={[
-                `A última tarifa da ${page.name} valeu até ${formatShortDate(endedOn)}, e a ANEEL ainda não tinha outra em vigor em ${formatShortDate(DATE)}. Os valores desta página são os dessa última tarifa e podem mudar quando sair a próxima.`,
+                `A última tarifa da ${page.name} valeu até ${formatShortDate(endedOn)}, e a ANEEL ainda não tinha outra em vigor em ${formatShortDate(DATE)}. Os valores desta página são os dessa última tarifa e podem mudar quando a próxima entrar em vigor.`,
               ]}
             />
           </div>
@@ -435,7 +435,7 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
             <p>
               Sem tarifa em vigor, a {page.name} fica fora do{" "}
               <Link to="/tarifa-de-energia">ranking das {RANKED.length} distribuidoras</Link> até a
-              ANEEL publicar a próxima.
+              próxima entrar em vigor.
             </p>
           ) : (
             <p>
