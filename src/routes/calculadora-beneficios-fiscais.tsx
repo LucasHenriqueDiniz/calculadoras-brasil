@@ -4,6 +4,7 @@ import { CalculatorLayout, FormSection } from "@/components/calculator/Calculato
 import { CurrencyInput } from "@/components/calculator/fields";
 import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
 import { FAQSection } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
@@ -13,6 +14,7 @@ import {
   calculateTaxFreeBenefits,
   type TaxFreeBenefitsInput,
 } from "@/lib/calculators/beneficiosFiscais";
+import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import { Prose } from "@/components/layout/PageShell";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
@@ -28,7 +30,7 @@ const DEFAULTS: TaxFreeBenefitsInput = {
 /** The page's table: R$ 800 of meal benefit, at each salary. */
 const TABLE_BENEFIT = 800;
 const EQUIVALENCE_ROWS = buildBenefitEquivalenceTable(
-  [1621, 3000, 5000, 6500, 8000, 12_000, 20_000],
+  [MINIMUM_WAGE, 3000, 5000, 6500, 8000, 12_000, 20_000],
   TABLE_BENEFIT,
 );
 
@@ -122,6 +124,8 @@ function Calculator() {
           hint="O total das passagens do mês, antes do vale-transporte"
         />
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Quanto os benefícios valem em salário"
@@ -239,7 +243,7 @@ function EquivalenceSection() {
         A diferença depende da faixa. Até cerca de R$ 5.000, a redução de 2026 isenta o salário do
         imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga INSS e
         imposto de renda e ainda encolhe a redução de 2026, que vai sumindo até R$ 7.350. Por isso,
-        para quem ganha {formatBRL(AT_5000?.monthlyGrossSalary ?? 5000)}, {formatBRL(TABLE_BENEFIT)}
+        para quem ganha {formatBRL(AT_5000?.monthlyGrossSalary ?? 5000)}, {formatBRL(TABLE_BENEFIT)}{" "}
         de vale-refeição valem {formatBRL(AT_5000?.equivalentGrossRaise ?? 0)} de aumento. Acima do
         teto do INSS, só o imposto de renda incide. Em contrapartida, salário maior aumenta também o
         FGTS, o 13º e as férias, o que o benefício não faz.

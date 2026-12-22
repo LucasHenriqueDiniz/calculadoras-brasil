@@ -19,7 +19,6 @@ const legal = [
 ] as const;
 
 export function Footer() {
-  const year = new Date().getFullYear();
   return (
     <footer className="mt-20 border-t border-border bg-surface">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-12">
@@ -103,7 +102,7 @@ export function Footer() {
 
       <div className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p>© {year} Calcule Brasil. Todos os direitos reservados.</p>
+          <p>{`© ${__BUILD_YEAR__} Calcule Brasil. Todos os direitos reservados.`}</p>
           <p>
             Conteúdo informativo. Não constitui aconselhamento financeiro, jurídico ou veterinário.
           </p>

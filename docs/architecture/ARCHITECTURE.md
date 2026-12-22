@@ -46,7 +46,7 @@ src/
     seo-pages.ts        37 paths + per-page lastmod. Drives BOTH the sitemap and the prerender
     structured-data.ts  JSON-LD builders (WebApplication, BreadcrumbList, FAQPage)
     useDecimalField.ts  usePersistedState.ts
-    site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts
+    site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts  reference-year.ts
   data/
     calculators.ts      metadata for the 12 calculators, keyed by slug
     aneel-*.ts  anp-*.ts  GENERATED snapshots of the public data (scripts/refresh-*.mjs)
@@ -63,11 +63,12 @@ src/
     edge-cache.ts       Cloudflare Cache API, keyed on the validated lookup
     normalization.ts  responses.ts  validation.ts  states.ts
   components/
-    calculator/         8 shared calculator components
+    calculator/         9 shared calculator components
     ui/                 6 shadcn primitives, the ones a page uses
     layout/  content/  public-data/
   routeTree.gen.ts      GENERATED. Never edited by hand
   router.tsx  styles.css
+  build-constants.d.ts  __BUILD_YEAR__, the one build-time constant (vite.config.ts)
 ```
 
 ### The domain is pure, and that is measured

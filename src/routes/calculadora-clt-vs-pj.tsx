@@ -4,12 +4,14 @@ import { CalculatorLayout, FormSection } from "@/components/calculator/Calculato
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
 import { FAQSection } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { Prose } from "@/components/layout/PageShell";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL } from "@/lib/format";
 import {
+  MAX_PARTNER_INSS,
   buildBreakEvenTable,
   calculateCltVsPj,
   type CltVsPjInput,
@@ -82,8 +84,7 @@ const FAQ = [
   },
   {
     question: "Quais custos o PJ tem que a calculadora considera?",
-    answer:
-      "O DAS do Simples Nacional, calculado pela alíquota efetiva do Anexo III ou V; o INSS de 11% sobre o pró-labore, limitado a R$ 932,31 por mês; o imposto de renda retido sobre o pró-labore, com as mesmas regras de um salário; os custos mensais que você informar, como contador e certificado digital; e, quando a distribuição de lucros passa de R$ 50 mil no mês, a retenção de 10% criada pela Lei 15.270/2025.",
+    answer: `O DAS do Simples Nacional, calculado pela alíquota efetiva do Anexo III ou V; o INSS de 11% sobre o pró-labore, limitado a ${formatBRL(MAX_PARTNER_INSS)} por mês; o imposto de renda retido sobre o pró-labore, com as mesmas regras de um salário; os custos mensais que você informar, como contador e certificado digital; e, quando a distribuição de lucros passa de R$ 50 mil no mês, a retenção de 10% criada pela Lei 15.270/2025.`,
   },
   {
     question: "O que é o Fator R e por que ele importa?",
@@ -162,6 +163,8 @@ function Calculator() {
           hint="Contador, certificado digital, sistemas. No Simples eles não reduzem o imposto."
         />
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Comparação"
@@ -340,9 +343,9 @@ function BreakEvenSection() {
         </li>
         <li>
           <strong>Pró-labore:</strong> {formatBRL(atBreakEven.proLabore)}, a retirada mensal do
-          sócio. Sobre ele saem {formatBRL(atBreakEven.inssWithheld)} de INSS (11%, com teto de R$
-          932,31) e {formatBRL(atBreakEven.irpfWithheld)} de imposto de renda, pelas mesmas regras
-          de um salário.
+          sócio. Sobre ele saem {formatBRL(atBreakEven.inssWithheld)} de INSS (11%, com teto de{" "}
+          {formatBRL(MAX_PARTNER_INSS)}) e {formatBRL(atBreakEven.irpfWithheld)} de imposto de
+          renda, pelas mesmas regras de um salário.
         </li>
         <li>
           <strong>Custos:</strong> {formatBRL(atBreakEven.costs)} da empresa. No Simples eles não

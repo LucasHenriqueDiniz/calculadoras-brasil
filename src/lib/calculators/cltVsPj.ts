@@ -134,6 +134,9 @@ const CLT_BENEFITS_RATE = 1 / 12 + 0.15;
  */
 const PARTNER_INSS_RATE = 0.11;
 
+/** The most the partner pays in a month, however large the pró-labore: the rate on the RGPS ceiling. */
+export const MAX_PARTNER_INSS = roundToCentavos(PARTNER_INSS_RATE * INSS_CEILING);
+
 /** Lei 9.250, art. 6º-A: monthly distribution above which the whole of it is taxed. */
 const DIVIDEND_WITHHOLDING_THRESHOLD = 50_000;
 const DIVIDEND_WITHHOLDING_RATE = 0.1;

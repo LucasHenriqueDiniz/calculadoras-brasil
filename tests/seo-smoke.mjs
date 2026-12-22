@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { linkGraph } from "../scripts/link-graph.mjs";
@@ -285,6 +285,22 @@ try {
     `every public route must be reachable by an internal link: ${orphans.join(", ")}`,
   );
 
+  // The footer's year is fixed at build time. If the browser's bundle carried another one, or the
+  // expression that computes it, React would fail hydration on every page once the year turned.
+  const copyright = textContent(await (await fetch(BASE_URL)).text()).match(
+    /© \d{4} Calcule Brasil\. Todos os direitos reservados\./,
+  )?.[0];
+  assert.ok(copyright, "the footer must show the year of the build");
+  const assetsDirectory = new URL("../dist/client/assets/", import.meta.url);
+  const scripts = (await readdir(assetsDirectory)).filter((name) => name.endsWith(".js"));
+  const sources = await Promise.all(
+    scripts.map((name) => readFile(new URL(name, assetsDirectory), "utf8")),
+  );
+  assert.ok(
+    sources.some((source) => source.includes(copyright)),
+    `the browser bundle must carry the footer the HTML has: ${copyright}`,
+  );
+
   // The salary table is content Google reads, so it must be in the prerendered
   // HTML rather than appear after hydration. Two figures computed by hand in
   // tests/calculators/salario-liquido.test.ts: the R$ 5.000 net and the R$ 6.000
@@ -293,7 +309,7 @@ try {
     await (await fetch(`${BASE_URL}/calculadora-salario-liquido`)).text(),
   ).replaceAll("\u00a0", " ");
   assert.ok(
-    salaryPage.includes("Quanto sobra do salário em 2026, faixa a faixa"),
+    /Quanto sobra do salário em \d{4}, faixa a faixa/.test(salaryPage),
     "the salary table must be prerendered",
   );
   assert.ok(salaryPage.includes("R$ 4.498,49"), "the R$ 5.000 row must show its net salary");

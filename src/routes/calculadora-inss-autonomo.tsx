@@ -9,6 +9,7 @@ import {
   WarningList,
 } from "@/components/calculator/results";
 import { FAQSection } from "@/components/calculator/FAQSection";
+import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
@@ -175,6 +176,8 @@ function Calculator() {
           hint="A data em que a reforma da previdência entrou em vigor"
         />
       </FormSection>
+
+      <ReferenceYearNotice />
 
       <ResultSummaryCard
         title="Plano normal (20%)"

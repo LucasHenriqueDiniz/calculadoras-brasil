@@ -3,10 +3,16 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+import { yearInBrasilia } from "./src/lib/reference-year";
 import { SEO_PAGES } from "./src/lib/seo-pages";
 import { SITE_URL } from "./src/lib/site";
 
 export default defineConfig({
+  // At the top level, so that the `ssr` environment that prerenders and the client one get the same
+  // literal. Declared in src/build-constants.d.ts.
+  define: {
+    __BUILD_YEAR__: yearInBrasilia(new Date()),
+  },
   plugins: [
     tailwindcss(),
     cloudflare({ viteEnvironment: { name: "ssr" } }),
