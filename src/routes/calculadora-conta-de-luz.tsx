@@ -34,8 +34,10 @@ import {
   type ElectricityResult,
 } from "@/lib/calculators/electricityBill";
 import { getEnergyDistributors, getEnergyTariff } from "@/lib/public-data/client";
+import { createLatestLookup } from "@/lib/public-data/latest-lookup";
 import type { EnergyDistributorOption } from "@/lib/public-data/types";
 import { BRAZILIAN_STATES } from "@/lib/public-data/states";
+import { isTypedValue, type ValueOrigin } from "@/lib/public-data/value-origin";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
@@ -93,6 +95,8 @@ interface PublicFieldState {
   sourceUrl?: string;
   error?: string | null;
 }
+
+const MANUAL_TARIFF: PublicFieldState = { isLoading: false, isManual: true, isStale: false };
 
 interface TariffSectionProps {
   uf: string;
@@ -509,23 +513,26 @@ function ElectricityPage() {
     "calculadoras-brasil:conta-luz:tariff:v1",
     EXAMPLE_TARIFF,
   );
+  // Null for a tariff saved before 2026-12-22, and for the example.
+  const [tariffOrigin, setTariffOrigin] = usePersistedState<ValueOrigin | null>(
+    "calculadoras-brasil:conta-luz:tariff-origin:v1",
+    null,
+  );
   const [appliances, setAppliances] = usePersistedState<ApplianceInput[]>(
     "calculadoras-brasil:conta-luz:appliances:v2",
     DEFAULT_APPLIANCES,
   );
   const [presetValue, setPresetValue] = useState<string>("");
-  const [uf, setUf, isUfRestored] = usePersistedState("calculadoras-brasil:conta-luz:uf:v1", "SP");
+  // Every persisted value restores in the same layout pass, so this flag covers them all.
+  const [uf, setUf, isRestored] = usePersistedState("calculadoras-brasil:conta-luz:uf:v1", "SP");
   const [distributor, setDistributor] = usePersistedState(
     "calculadoras-brasil:conta-luz:distributor:v1",
     "",
   );
   const [distributors, setDistributors] = useState<EnergyDistributorOption[]>([]);
   const [isLoadingDistributors, setIsLoadingDistributors] = useState(false);
-  const [tariffState, setTariffState] = useState<PublicFieldState>({
-    isLoading: false,
-    isManual: true,
-    isStale: false,
-  });
+  const [tariffState, setTariffState] = useState<PublicFieldState>(MANUAL_TARIFF);
+  const [tariffLookup] = useState(createLatestLookup);
 
   const result = useMemo(
     () => calculateElectricityBill({ tariff, appliances }),
@@ -551,68 +558,88 @@ function ElectricityPage() {
     setPresetValue("");
   }
   function reset() {
+    tariffLookup.cancel();
     setTariff(EXAMPLE_TARIFF);
+    setTariffOrigin(null);
     setAppliances(DEFAULT_APPLIANCES.map((a) => ({ ...a, id: nextId() })));
     setUf("SP");
     setDistributor("");
-    setTariffState({ isLoading: false, isManual: true, isStale: false });
+    setTariffState(MANUAL_TARIFF);
   }
 
   function updateUf(value: string) {
+    tariffLookup.cancel();
     setUf(value);
     setDistributor("");
-    setTariffState({ isLoading: false, isManual: true, isStale: false });
+    setTariffState(MANUAL_TARIFF);
+  }
+
+  function updateDistributor(value: string) {
+    setDistributor(value);
+    void loadEnergyTariff(value);
   }
 
   function updateTariffManually(value: number) {
+    tariffLookup.cancel();
     setTariff(value);
+    setTariffOrigin("manual");
     setTariffState((prev) => ({ ...prev, isLoading: false, isManual: true, error: null }));
   }
 
-  async function loadEnergyTariff() {
-    if (!distributor.trim()) return;
+  async function loadEnergyTariff(agent: string, isOpening = false) {
     setTariffState((prev) => ({ ...prev, isLoading: true, error: null }));
 
-    try {
-      const data = await getEnergyTariff(uf, distributor.trim() || undefined);
-      if (!data.available) {
-        setTariffState({
-          isLoading: false,
-          isManual: true,
-          sourceName: data.source,
-          sourceLastUpdated: data.lastUpdated,
-          sourceUrl:
-            "sourceUrl" in data && typeof data.sourceUrl === "string" ? data.sourceUrl : undefined,
-          isStale: data.isStale ?? false,
-          error: data.notes ?? data.error ?? "Tarifa pública indisponível.",
-        });
-        return;
-      }
-
-      setTariff(data.tariffKwh);
-      setDistributor(data.distributor);
-      setTariffState({
-        isLoading: false,
-        isManual: false,
-        sourceName: data.source,
-        sourceLastUpdated: data.lastUpdated,
-        sourceUrl: data.sourceUrl,
-        isStale: data.isStale,
-        error: null,
-      });
-    } catch {
+    const outcome = await tariffLookup.run((signal) => getEnergyTariff(uf, agent, signal));
+    if (outcome.status === "cancelled") return;
+    if (outcome.status === "failed") {
       setTariffState((prev) => ({
         ...prev,
         isLoading: false,
         isManual: true,
         error: "Não foi possível consultar a ANEEL agora.",
       }));
+      return;
     }
+
+    const { data } = outcome;
+    if (!data.available) {
+      setTariffState({
+        isLoading: false,
+        isManual: true,
+        sourceName: data.source,
+        sourceLastUpdated: data.lastUpdated,
+        sourceUrl:
+          "sourceUrl" in data && typeof data.sourceUrl === "string" ? data.sourceUrl : undefined,
+        isStale: data.isStale ?? false,
+        error: data.notes ?? data.error ?? "Tarifa pública indisponível.",
+      });
+      return;
+    }
+
+    // A tariff saved without its origin can only be told from ANEEL's own once ANEEL answers.
+    if (isOpening && isTypedValue(tariffOrigin, tariff, [EXAMPLE_TARIFF, data.tariffKwh])) {
+      setTariffOrigin("manual");
+      setTariffState(MANUAL_TARIFF);
+      return;
+    }
+
+    setTariff(data.tariffKwh);
+    setTariffOrigin("public");
+    setDistributor(data.distributor);
+    setTariffState({
+      isLoading: false,
+      isManual: false,
+      sourceName: data.source,
+      sourceLastUpdated: data.lastUpdated,
+      sourceUrl: data.sourceUrl,
+      isStale: data.isStale,
+      error: null,
+    });
   }
 
   useEffect(() => {
     // Before the restore, uf is the default and the list would be for a state the visitor never chose.
-    if (!isUfRestored) return;
+    if (!isRestored) return;
     const controller = new AbortController();
     setIsLoadingDistributors(true);
     getEnergyDistributors(uf, controller.signal)
@@ -627,13 +654,15 @@ function ElectricityPage() {
       });
 
     return () => controller.abort();
-  }, [uf, isUfRestored]);
+  }, [uf, isRestored]);
 
   useEffect(() => {
-    if (!distributor.trim()) return;
-    void loadEnergyTariff();
+    // Only the opening of the page: a choice made on it looks up its own tariff.
+    if (!isRestored) return;
+    if (distributor.trim() && tariffOrigin !== "manual") void loadEnergyTariff(distributor, true);
+    return () => tariffLookup.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [distributor]);
+  }, [isRestored]);
 
   const chartRows: BreakdownRow[] = result.appliances.map((a) => ({
     key: a.id,
@@ -656,8 +685,8 @@ function ElectricityPage() {
         tariff={tariff}
         tariffState={tariffState}
         onUfChange={updateUf}
-        onDistributorChange={setDistributor}
-        onRefresh={loadEnergyTariff}
+        onDistributorChange={updateDistributor}
+        onRefresh={() => loadEnergyTariff(distributor)}
         onTariffChange={updateTariffManually}
       />
 

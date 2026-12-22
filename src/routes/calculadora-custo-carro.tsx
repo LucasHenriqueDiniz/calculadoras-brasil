@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
 import {
@@ -34,8 +34,10 @@ import {
   type FuelType,
 } from "@/lib/calculators/carCost";
 import { getFuelPrice } from "@/lib/public-data/client";
+import { createLatestLookup } from "@/lib/public-data/latest-lookup";
 import type { FuelPriceData, PublicDataUnavailable } from "@/lib/public-data/types";
 import { BRAZILIAN_STATES } from "@/lib/public-data/states";
+import { isTypedValue, type ValueOrigin } from "@/lib/public-data/value-origin";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
@@ -158,14 +160,18 @@ function fuelRequestsFor(type: FuelType): FuelRequest[] {
   return FUEL_REQUESTS.filter(({ key }) => key === "gasolinePrice");
 }
 
-function readFuelCache(uf: string, fuel: string): CachedFuelPrice | null {
+function readFuelCache(
+  uf: string,
+  fuel: string,
+  maxAgeMs = FUEL_CACHE_TTL_MS,
+): CachedFuelPrice | null {
   if (typeof window === "undefined") return null;
 
   try {
     const raw = window.localStorage.getItem(`calculadoras-brasil:anp:${uf}:${fuel}`);
     if (!raw) return null;
     const cached = JSON.parse(raw) as CachedFuelPrice;
-    if (Date.now() - cached.cachedAt > FUEL_CACHE_TTL_MS) return null;
+    if (Date.now() - cached.cachedAt > maxAgeMs) return null;
     return cached;
   } catch {
     return null;
@@ -180,6 +186,13 @@ function writeFuelCache(uf: string, fuel: string, value: CachedFuelPrice) {
   }
 }
 
+/** Every average an earlier visit left in the cache for a fuel, in any state and however old. */
+function cachedAverages(fuel: string): number[] {
+  return BRAZILIAN_STATES.flatMap(
+    ({ value }) => readFuelCache(value, fuel, Infinity)?.averagePrice ?? [],
+  );
+}
+
 type FuelFields = Record<FuelPriceKey, PublicFieldState>;
 
 function emptyFuelFields(): FuelFields {
@@ -187,6 +200,14 @@ function emptyFuelFields(): FuelFields {
     gasolinePrice: { ...EMPTY_PUBLIC_FIELD },
     ethanolPrice: { ...EMPTY_PUBLIC_FIELD },
     dieselPrice: { ...EMPTY_PUBLIC_FIELD },
+  };
+}
+
+function createFuelLookups() {
+  return {
+    gasolinePrice: createLatestLookup(),
+    ethanolPrice: createLatestLookup(),
+    dieselPrice: createLatestLookup(),
   };
 }
 
@@ -230,56 +251,91 @@ function fieldFromNetworkError(previous: PublicFieldState): PublicFieldState {
 
 /**
  * Owns the ANP fuel-price lookup for the page: the per-fuel field states, the
- * 24h localStorage cache in front of the adapter, and the reload triggered when
- * the state or the fuel type changes. The UF and the fuel type are arguments
- * because they live in the page's persisted form state, and nothing loads until
- * `isRestored` says that state is the visitor's rather than the defaults; the
- * loaded price is handed back through `onPriceLoaded` rather than written here.
+ * 24h localStorage cache in front of the adapter, where each price came from, and
+ * the reload triggered when the state or the fuel type changes. The UF and the
+ * form are arguments because they live in the page's persisted state, and nothing
+ * loads until `isRestored` says that state is the visitor's rather than the
+ * defaults; the loaded price is handed back through `onPriceLoaded` rather than
+ * written here.
+ *
+ * A price the visitor typed is replaced when they choose another state or ask for
+ * the update, not when the page opens or the fuel type changes.
  */
 function useFuelPrices(
   uf: string,
-  fuelType: FuelType,
+  input: Pick<CarCostInput, "fuelType" | FuelPriceKey>,
   isRestored: boolean,
   onPriceLoaded: (key: FuelPriceKey, price: number) => void,
 ) {
+  const { fuelType } = input;
   const [fuelFields, setFuelFields] = useState<FuelFields>(emptyFuelFields);
+  // A price saved before 2026-12-22 has no origin here, and neither does an example.
+  const [origins, setOrigins] = usePersistedState<Partial<Record<FuelPriceKey, ValueOrigin>>>(
+    "calculadoras-brasil:custo-carro:price-origins:v1",
+    {},
+  );
+  const [lookups] = useState(createFuelLookups);
+  const lookedUpUf = useRef<string | null>(null);
   const activeFuelRequests = useMemo(() => fuelRequestsFor(fuelType), [fuelType]);
 
   function patchField(key: FuelPriceKey, next: (previous: PublicFieldState) => PublicFieldState) {
     setFuelFields((prev) => ({ ...prev, [key]: next(prev[key]) }));
   }
 
+  function setOrigin(requests: Pick<FuelRequest, "key">[], origin: ValueOrigin) {
+    setOrigins((prev) => ({
+      ...prev,
+      ...Object.fromEntries(requests.map(({ key }) => [key, origin])),
+    }));
+  }
+
+  function cancelLookups() {
+    for (const { key } of FUEL_REQUESTS) {
+      lookups[key].cancel();
+      patchField(key, (previous) => ({ ...previous, isLoading: false }));
+    }
+  }
+
+  function showPublicPrice(
+    request: FuelRequest,
+    price: number,
+    field: Omit<PublicFieldState, "isLoading">,
+  ) {
+    onPriceLoaded(request.key, price);
+    setOrigin([request], "public");
+    patchField(request.key, () => ({ ...field, isLoading: false }));
+  }
+
   /** Serves whatever the cache already holds and returns the requests still needing the network. */
   function serveFromCache(requests: FuelRequest[]): FuelRequest[] {
-    return requests.filter(({ key, apiFuel }) => {
-      const cached = readFuelCache(uf, apiFuel);
+    return requests.filter((request) => {
+      const cached = readFuelCache(uf, request.apiFuel);
       if (!cached) return true;
 
-      onPriceLoaded(key, cached.averagePrice);
-      patchField(key, () => ({ ...cached.field, isLoading: false }));
+      showPublicPrice(request, cached.averagePrice, cached.field);
       return false;
     });
   }
 
-  async function fetchPrice({ key, apiFuel }: FuelRequest) {
-    try {
-      const data = await getFuelPrice(uf, apiFuel);
-      if (!data.available) {
-        patchField(key, (previous) => fieldFromUnavailable(previous, data));
-        return;
-      }
-
-      onPriceLoaded(key, data.averagePrice);
-      const field = fieldFromPrice(data);
-      writeFuelCache(uf, apiFuel, {
-        averagePrice: data.averagePrice,
-        field,
-        cachedAt: Date.now(),
-      });
-      patchField(key, () => ({ ...field, isLoading: false }));
-    } catch {
+  async function fetchPrice(request: FuelRequest) {
+    const { key, apiFuel } = request;
+    const outcome = await lookups[key].run((signal) => getFuelPrice(uf, apiFuel, signal));
+    if (outcome.status === "cancelled") return;
+    if (outcome.status === "failed") {
       patchField(key, fieldFromNetworkError);
+      return;
     }
+
+    const { data } = outcome;
+    if (!data.available) {
+      patchField(key, (previous) => fieldFromUnavailable(previous, data));
+      return;
+    }
+
+    const { averagePrice } = data;
+    const field = fieldFromPrice(data);
+    writeFuelCache(uf, apiFuel, { averagePrice, field, cachedAt: Date.now() });
+    showPublicPrice(request, averagePrice, field);
   }
 
   async function loadFuelPrices(requests = activeFuelRequests) {
@@ -297,13 +353,37 @@ function useFuelPrices(
   }
 
   useEffect(() => {
-    // A lookup for the default UF would not be cancelled, and could land after the visitor's.
+    // Before the restore, uf is the default and the lookup would be for a state nobody chose.
     if (!isRestored) return;
-    void loadFuelPrices(activeFuelRequests);
+    const isNewState = lookedUpUf.current !== null && lookedUpUf.current !== uf;
+    lookedUpUf.current = uf;
+
+    if (isNewState) {
+      cancelLookups();
+      // A price typed for a fuel that is not on screen belonged to the last state too.
+      setOrigin(
+        FUEL_REQUESTS.filter((request) => !activeFuelRequests.includes(request)),
+        "public",
+      );
+      void loadFuelPrices();
+      return;
+    }
+
+    const typed = activeFuelRequests.filter(({ key, apiFuel }) =>
+      isTypedValue(origins[key], input[key], [DEFAULTS[key], ...cachedAverages(apiFuel)]),
+    );
+    setOrigin(typed, "manual");
+    void loadFuelPrices(
+      activeFuelRequests.filter(
+        (request) => !typed.includes(request) && !fuelFields[request.key].isLoading,
+      ),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uf, fuelType, isRestored]);
 
   function markFuelManual(key: FuelPriceKey) {
+    lookups[key].cancel();
+    setOrigin([{ key }], "manual");
     patchField(key, (previous) => ({
       ...previous,
       isLoading: false,
@@ -313,6 +393,8 @@ function useFuelPrices(
   }
 
   function resetFuelFields() {
+    cancelLookups();
+    setOrigins({});
     setFuelFields(emptyFuelFields());
   }
 
@@ -410,9 +492,7 @@ function CarCostPage() {
     setInput((prev) => ({ ...prev, [key]: value }));
   }
 
-  const fuelPrices = useFuelPrices(uf, input.fuelType, isRestored, (key, price) =>
-    update(key, price),
-  );
+  const fuelPrices = useFuelPrices(uf, input, isRestored, (key, price) => update(key, price));
   const result = useMemo(() => calculateCarCost(input), [input]);
 
   function updateFuelManually(key: FuelPriceKey, value: number) {

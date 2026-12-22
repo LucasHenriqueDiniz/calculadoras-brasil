@@ -129,6 +129,18 @@ Four properties AGENTS.md requires, and where each one lives:
 state for this site, not a failure of this site: the calculator still works, the visitor just fills
 one field by hand. A 5xx here would make a working page look broken to a browser and to a crawler.
 
+Two rules decide which number stays in the field, and both live in `src/lib/public-data/`:
+
+- **A typed value outlives a reload.** Each page saves the origin of its price beside it
+  (`conta-luz:tariff-origin:v1`, `custo-carro:price-origins:v1`), and opening the page looks up only
+  what the visitor did not type. Another state, another distributor or the "Atualizar" button brings
+  the public price back. The origin changes when a value lands, so a lookup that fails keeps the
+  typed one. A value saved before the origin existed is judged by `isTypedValue`
+  (`value-origin.ts`): it counts as typed unless it is the page's example or a price the source gave.
+- **Only the latest lookup counts.** `latest-lookup.ts` cancels a lookup when another starts for the
+  same field, when the state changes and when the visitor types. Without it the previous state's
+  answer, which can take ten seconds, landed on the new one.
+
 ## Ports
 
 There is one driven boundary in this codebase, and it is **not** modelled as a port. Stated plainly
