@@ -23,13 +23,14 @@ export const INSS_CEILING = 8475.55;
 /**
  * Progressive contribution brackets for an employed insured worker.
  * `upTo` is the upper bound of the bracket; the rate applies only to the slice of
- * the salary that falls inside the bracket (marginal, not cumulative).
+ * the salary that falls inside the bracket (marginal, not cumulative). The first
+ * bracket ends at the minimum wage.
  *
  * Cross-check: applied to the ceiling, these brackets yield a maximum
  * contribution of R$ 988,09, which is the maximum deduction published for 2026.
  */
 export const INSS_EMPLOYEE_BRACKETS = [
-  { upTo: 1621.0, rate: 0.075 },
+  { upTo: MINIMUM_WAGE, rate: 0.075 },
   { upTo: 2902.84, rate: 0.09 },
   { upTo: 4354.27, rate: 0.12 },
   { upTo: INSS_CEILING, rate: 0.14 },

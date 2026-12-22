@@ -9,8 +9,8 @@ import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
 import { Prose } from "@/components/layout/PageShell";
-import { formatBRL } from "@/lib/format";
-import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import { formatBRL, formatNumber } from "@/lib/format";
+import { INSS_REFERENCE_YEAR, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import {
   buildNetSalaryTable,
   calculateNetSalary,
@@ -22,7 +22,7 @@ import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
-const PAGE_TITLE = "Calculadora de Salário Líquido 2026";
+const PAGE_TITLE = `Calculadora de Salário Líquido ${INSS_REFERENCE_YEAR}`;
 const PAGE_DESCRIPTION =
   "Descubra quanto você realmente recebe. Calcule seu salário líquido descontando IRPF, INSS, sindicato e outros descontos automáticos.";
 
@@ -34,6 +34,8 @@ const DEFAULTS: NetSalaryInput = {
   monthlyTransportCost: 0,
   hasUnionDue: false,
 };
+
+const SIMPLIFIED_CEILING = simplifiedRouteCeiling(0);
 
 const FAQ: FAQItem[] = [
   {
@@ -73,8 +75,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "O que é o desconto simplificado mensal?",
-    answer:
-      "É um desconto fixo de R$ 607,20 que a fonte pagadora pode usar no lugar das deduções legais (INSS, dependentes, previdência) quando ele for mais vantajoso para você, como prevê o art. 4º, § 2º, da Lei 9.250/1995. Em 2026 isso acontece, sem dependentes, para salários até cerca de R$ 5.755: abaixo disso o INSS é menor que R$ 607,20. A calculadora aplica sozinha o que for mais vantajoso.",
+    answer: `É um desconto fixo de R$ 607,20 que a fonte pagadora pode usar no lugar das deduções legais (INSS, dependentes, previdência) quando ele for mais vantajoso para você, como prevê o art. 4º, § 2º, da Lei 9.250/1995. Em ${INSS_REFERENCE_YEAR} isso acontece, sem dependentes, para salários até cerca de R$ ${formatNumber(SIMPLIFIED_CEILING, 0)}: abaixo disso o INSS é menor que R$ 607,20. A calculadora aplica sozinha o que for mais vantajoso.`,
   },
   {
     question: "O resultado da calculadora é garantido?",
@@ -83,7 +84,7 @@ const FAQ: FAQItem[] = [
   },
 ];
 
-/** Gross salaries shown in the reference table, from the 2026 minimum wage up. */
+/** Gross salaries shown in the reference table, from the minimum wage up. */
 const TABLE_GROSS_SALARIES = [
   MINIMUM_WAGE,
   2000,
@@ -113,7 +114,6 @@ const EXAMPLE = calculateNetSalary({
   hasUnionDue: false,
 });
 const AT_EXEMPTION_LIMIT = TABLE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
-const SIMPLIFIED_CEILING = simplifiedRouteCeiling(0);
 
 function formatPercent(share: number): string {
   return `${(share * 100).toFixed(1).replace(".", ",")}%`;
@@ -123,7 +123,7 @@ function SalaryTableSection() {
   return (
     <section aria-labelledby="tabela-salario-liquido" className="space-y-5">
       <h2 id="tabela-salario-liquido" className="font-display text-2xl text-foreground">
-        Quanto sobra do salário em 2026, faixa a faixa
+        {`Quanto sobra do salário em ${INSS_REFERENCE_YEAR}, faixa a faixa`}
       </h2>
       <p className="leading-relaxed text-foreground/85">
         A tabela abaixo foi calculada pela própria calculadora desta página, para quem não tem
@@ -137,7 +137,7 @@ function SalaryTableSection() {
       >
         <table className="w-full min-w-[720px] text-sm">
           <caption id="salario-liquido-table-caption" className="sr-only">
-            Salário líquido mensal em 2026 por salário bruto, sem dependentes
+            Salário líquido mensal em {INSS_REFERENCE_YEAR} por salário bruto, sem dependentes
           </caption>
           <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
@@ -455,8 +455,8 @@ function SalarioLiquidoCalculator() {
       <DisclaimerBox>
         <Prose>
           <p>
-            Esta calculadora estima seu salário líquido baseado nas tabelas de 2026. Seu valor real
-            pode variar conforme:
+            Esta calculadora estima seu salário líquido baseado nas tabelas de {INSS_REFERENCE_YEAR}
+            . Seu valor real pode variar conforme:
           </p>
           <ul>
             <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
@@ -478,7 +478,7 @@ function SalarioLiquidoCalculator() {
       <div className="flex flex-wrap gap-2">
         <CopyResultButton value={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`} />
         <ShareResultButton
-          title="Meu salário líquido 2026"
+          title={`Meu salário líquido ${INSS_REFERENCE_YEAR}`}
           text={`Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossSalary)})`}
         />
         <ResetButton onClick={handleReset} />

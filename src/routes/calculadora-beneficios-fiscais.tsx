@@ -13,6 +13,7 @@ import {
   calculateTaxFreeBenefits,
   type TaxFreeBenefitsInput,
 } from "@/lib/calculators/beneficiosFiscais";
+import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import { Prose } from "@/components/layout/PageShell";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
@@ -28,7 +29,7 @@ const DEFAULTS: TaxFreeBenefitsInput = {
 /** The page's table: R$ 800 of meal benefit, at each salary. */
 const TABLE_BENEFIT = 800;
 const EQUIVALENCE_ROWS = buildBenefitEquivalenceTable(
-  [1621, 3000, 5000, 6500, 8000, 12_000, 20_000],
+  [MINIMUM_WAGE, 3000, 5000, 6500, 8000, 12_000, 20_000],
   TABLE_BENEFIT,
 );
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  MAX_PARTNER_INSS,
   buildBreakEvenTable,
   calculateCltVsPj,
   type CltVsPjInput,
@@ -423,6 +424,13 @@ describe("calculateCltVsPj — the PJ side, a Simples Nacional company (D6)", ()
     expect(pjDetail.irpfWithheld).toBe(0);
     expect(pjDetail.distribution).toBe(6600);
     expect(pjNet).toBe(9092);
+  });
+
+  /** The figure the page quotes: 11% of the 2026 ceiling, 0,11 × 8.475,55 = 932,3105. */
+  it("caps the partner's INSS at R$ 932,31 a month", () => {
+    expect(MAX_PARTNER_INSS).toBe(932.31);
+    expect(compare({ monthlyPjOffer: 40_000 }).pjDetail.proLabore).toBeGreaterThan(INSS_CEILING);
+    expect(compare({ monthlyPjOffer: 40_000 }).pjDetail.inssWithheld).toBe(MAX_PARTNER_INSS);
   });
 
   /**
