@@ -197,9 +197,9 @@ describe("calculateNetSalary — the ordinary case", () => {
   });
 
   it("arrives at the net salary and the effective rate", () => {
-    // 6.000,00 gross, less 641,5144 of INSS and 277,97 of IRPF.
-    expect(result.monthlyNetSalary).toBeCloseTo(5080.5156, 4);
-    expect(result.annualNetSalary).toBeCloseTo(5080.5156 * 12, 4);
+    // 6.000,00 gross, less 641,5144 of INSS, 277,97 of IRPF and the 200,00 of PGBL.
+    expect(result.monthlyNetSalary).toBeCloseTo(4880.5156, 4);
+    expect(result.annualNetSalary).toBeCloseTo(4880.5156 * 12, 4);
     expect(result.effectiveIrpfRate).toBeCloseTo(4.6328, 4);
   });
 });
@@ -503,6 +503,38 @@ describe("calculateNetSalary — dependants and private pension", () => {
 
     expect(withPension.privatePensionDeduction).toBe(500);
     expect(none.monthlyAssessableBase - withPension.monthlyAssessableBase).toBeCloseTo(500, 6);
+  });
+
+  /** R$ 500 into the plan saves R$ 137,50 of tax, so R$ 362,50 less reaches the account. */
+  it("takes the private pension contribution out of the net", () => {
+    const none = netSalary({ monthlyGrossSalary: 8000 });
+    const withPension = netSalary({ monthlyGrossSalary: 8000, monthlyPrivatePension: 500 });
+
+    expect(none.monthlyNetSalary).toBeCloseTo(6040.64, 2);
+    expect(withPension.monthlyNetSalary).toBeCloseTo(5678.14, 2);
+    expect(withPension.privatePensionTaxSaving).toBeCloseTo(137.5, 2);
+  });
+
+  it("says the private pension saves nothing where no tax was due", () => {
+    const none = netSalary({ monthlyGrossSalary: 4000 });
+    const withPension = netSalary({ monthlyGrossSalary: 4000, monthlyPrivatePension: 300 });
+
+    expect(withPension.privatePensionTaxSaving).toBe(0);
+    expect(withPension.monthlyNetSalary).toBeCloseTo(none.monthlyNetSalary - 300, 6);
+  });
+
+  it.each([
+    [3000, 5000],
+    [0, 500],
+  ])("stops the net at zero and flags it: %d gross, %d of pension", (gross, pension) => {
+    const result = netSalary({ monthlyGrossSalary: gross, monthlyPrivatePension: pension });
+
+    expect(result.monthlyNetSalary).toBe(0);
+    expect(result.privatePensionExceedsSalary).toBe(true);
+  });
+
+  it("does not flag an empty form", () => {
+    expect(netSalary({ monthlyGrossSalary: 0 }).privatePensionExceedsSalary).toBe(false);
   });
 
   /**

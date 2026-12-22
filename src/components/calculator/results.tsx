@@ -2,7 +2,7 @@ import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
 import { useId, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, PieChart } from "lucide-react";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatPercent } from "@/lib/format";
 
 interface ResultSummaryCardProps {
   title: string;
@@ -172,7 +172,7 @@ export function BreakdownTable({
                         />
                       </span>
                       <span className="w-12 text-right tabular-nums text-muted-foreground">
-                        {pct.toFixed(1)}%
+                        {formatPercent(pct)}
                       </span>
                     </span>
                   </td>
@@ -220,7 +220,7 @@ function Donut({
   const active = segments.find((s) => s.key === activeKey) ?? null;
   const centerLabel = active ? active.label : "Total/mês";
   const centerValue = active ? formatBRL(active.value) : formatBRL(total);
-  const centerPct = active && total > 0 ? `${((active.value / total) * 100).toFixed(1)}%` : null;
+  const centerPct = active && total > 0 ? formatPercent((active.value / total) * 100) : null;
 
   return (
     <svg
@@ -368,7 +368,7 @@ export function SimpleBarChart({ rows, title }: { rows: BreakdownRow[]; title: s
                         {formatBRL(item.value)}
                       </span>
                       <span className="block text-[11px] tabular-nums text-muted-foreground">
-                        {share.toFixed(1)}%
+                        {formatPercent(share)}
                       </span>
                     </span>
                   </button>

@@ -18,6 +18,11 @@ export function formatNumber(value: number, digits = 2): string {
   });
 }
 
+/** 55.19 as "55,2%": the value is already in percent. */
+export function formatPercent(percent: number, digits = 1): string {
+  return `${formatNumber(percent, digits)}%`;
+}
+
 const longDateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "numeric",
   month: "long",

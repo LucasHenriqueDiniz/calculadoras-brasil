@@ -262,10 +262,10 @@ function MetodologiaPage() {
                 Lei 15.270/2025, integral até R$ 5.000 de salário e decrescente até R$ 7.350.
               </p>
               <p>
-                O vale-transporte desconta até 6% do salário, sem passar do custo do transporte (Lei
-                7.418/1985). A contribuição sindical, quando autorizada, é um dia de salário
-                descontado só em março (CLT, art. 582). O vale-refeição não sai do salário nem é
-                tributado.
+                A contribuição a PGBL reduz essa base e também sai do líquido. O vale-transporte
+                desconta até 6% do salário, sem passar do custo do transporte (Lei 7.418/1985). A
+                contribuição sindical, quando autorizada, é um dia de salário descontado só em março
+                (CLT, art. 582). O vale-refeição não sai do salário nem é tributado.
               </p>
             </SectionCard>
 
@@ -328,10 +328,11 @@ function MetodologiaPage() {
 
             <SectionCard section={section("previdencia")}>
               <p>
-                Projeta o saldo de aportes mensais a uma taxa anual informada por você. O benefício
-                fiscal do PGBL é a diferença entre o imposto do ano sem e com o aporte, cada um na
-                declaração mais vantajosa, pela mesma conta da calculadora de IRPF. A dedução é
-                limitada a 12% da renda tributável e só existe na declaração completa.
+                Projeta o saldo de aportes mensais, feitos no fim de cada mês, a uma taxa anual
+                informada por você e convertida na taxa mensal equivalente. O benefício fiscal do
+                PGBL é a diferença entre o imposto do ano sem e com o aporte, cada um na declaração
+                mais vantajosa, pela mesma conta da calculadora de IRPF. A dedução é limitada a 12%
+                da renda tributável e só existe na declaração completa.
               </p>
             </SectionCard>
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatLongDate, formatMonth, formatShortDate, parseBRNumber } from "../src/lib/format";
+import {
+  formatLongDate,
+  formatMonth,
+  formatPercent,
+  formatShortDate,
+  parseBRNumber,
+} from "../src/lib/format";
 
 describe("formatLongDate", () => {
   it("writes the date out the way a visitor reads it", () => {
@@ -17,6 +23,14 @@ describe("formatShortDate", () => {
   // The ANP week ending 10/10/2026 showed as "09/10/2026" in Brasília.
   it("keeps a source's calendar day in any time zone", () => {
     expect(formatShortDate("2026-10-10")).toBe("10/10/2026");
+  });
+});
+
+describe("formatPercent", () => {
+  it("writes the decimal comma, with one decimal unless told otherwise", () => {
+    expect(formatPercent(55.19)).toBe("55,2%");
+    expect(formatPercent(7.3, 2)).toBe("7,30%");
+    expect(formatPercent(33.7, 0)).toBe("34%");
   });
 });
 

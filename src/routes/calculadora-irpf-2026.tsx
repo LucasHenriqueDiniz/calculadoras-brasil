@@ -14,7 +14,7 @@ import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
 import { Prose } from "@/components/layout/PageShell";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatPercent } from "@/lib/format";
 import {
   buildRegimeThresholdTable,
   compareIrpfRegimes,
@@ -237,13 +237,8 @@ function IrpfCalculator() {
         mainLabel={result.calculatedTax > 0 ? "Você deve pagar" : "Nada a pagar"}
         secondaryValue={
           comparison.saving > 0
-            ? `${formatBRL(comparison.saving)} a menos`
-            : `Alíquota efetiva: ${result.effectiveRate.toFixed(2).replace(".", ",")}%`
-        }
-        secondaryLabel={
-          comparison.saving > 0
-            ? `que na declaração ${isSimplified ? "completa" : "simplificada"}`
-            : "Os dois regimes dão o mesmo resultado"
+            ? `${formatBRL(comparison.saving)} a menos que na declaração ${isSimplified ? "completa" : "simplificada"}`
+            : `Os dois regimes dão o mesmo resultado. Alíquota efetiva: ${formatPercent(result.effectiveRate, 2)}`
         }
         resultColor={result.calculatedTax > 0 ? "negative" : "positive"}
       />
@@ -275,7 +270,7 @@ function IrpfCalculator() {
       <WarningList
         items={[
           `Alíquota marginal: ${result.marginalRate}`,
-          `Alíquota efetiva: ${result.effectiveRate.toFixed(2).replace(".", ",")}%`,
+          `Alíquota efetiva: ${formatPercent(result.effectiveRate, 2)}`,
           `Desconto INSS (aprox.): ${formatBRL(result.inssWithheld)}`,
         ]}
       />
@@ -387,7 +382,7 @@ function IrpfCalculator() {
           title="Meu IRPF 2026"
           text={`Calculei meu IRPF 2026 em ${formatBRL(
             result.calculatedTax,
-          )} na declaração ${isSimplified ? "simplificada" : "completa"} (alíquota efetiva: ${result.effectiveRate.toFixed(2).replace(".", ",")}%)`}
+          )} na declaração ${isSimplified ? "simplificada" : "completa"} (alíquota efetiva: ${formatPercent(result.effectiveRate, 2)})`}
         />
         <ResetButton onClick={handleReset} />
       </div>
