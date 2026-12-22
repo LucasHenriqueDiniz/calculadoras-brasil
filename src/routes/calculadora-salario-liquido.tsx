@@ -10,7 +10,7 @@ import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
 import { Prose } from "@/components/layout/PageShell";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
 import { INSS_REFERENCE_YEAR, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import {
   buildNetSalaryTable,
@@ -67,7 +67,7 @@ const FAQ: FAQItem[] = [
   {
     question: "Como reduzir meu desconto de IRPF?",
     answer:
-      "Na folha, só reduzem a retenção os dependentes, a contribuição a previdência complementar do tipo PGBL e a pensão alimentícia judicial. Gastos com saúde e educação não entram no desconto mensal: eles reduzem o imposto no ajuste anual da declaração.",
+      "Na folha, só reduzem a retenção os dependentes, a contribuição a previdência complementar do tipo PGBL e a pensão alimentícia judicial. A contribuição ao PGBL também sai do salário: o imposto cai, mas o líquido do mês diminui. Gastos com saúde e educação não entram no desconto mensal: eles reduzem o imposto no ajuste anual da declaração.",
   },
   {
     question: "Posso negociar um salário bruto maior?",
@@ -115,10 +115,6 @@ const EXAMPLE = calculateNetSalary({
   hasUnionDue: false,
 });
 const AT_EXEMPTION_LIMIT = TABLE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
-
-function formatPercent(share: number): string {
-  return `${(share * 100).toFixed(1).replace(".", ",")}%`;
-}
 
 function SalaryTableSection() {
   return (
@@ -194,7 +190,7 @@ function SalaryTableSection() {
                 <td className="px-3 py-2 text-right font-semibold text-foreground">
                   {formatBRL(row.monthlyNetSalary)}
                 </td>
-                <td className="px-3 py-2 text-right">{formatPercent(row.netShare)}</td>
+                <td className="px-3 py-2 text-right">{formatPercent(row.netShare * 100)}</td>
               </tr>
             ))}
           </tbody>
@@ -261,7 +257,7 @@ function SalaryTableSection() {
           <li>
             Imposto retido: {formatBRL(EXAMPLE.estimatedIrpfWithheld)}. Salário líquido:{" "}
             {formatBRL(EXAMPLE.monthlyNetSalary)}, ou{" "}
-            {formatPercent(EXAMPLE.monthlyNetSalary / 6000)} do bruto.
+            {formatPercent((EXAMPLE.monthlyNetSalary / 6000) * 100)} do bruto.
           </li>
         </ol>
       </Prose>
@@ -333,7 +329,7 @@ function SalarioLiquidoCalculator() {
           placeholder="0"
           value={input.monthlyPrivatePension}
           onChange={(value) => setInput({ ...input, monthlyPrivatePension: value })}
-          hint="Contribuição mensal a PGBL. VGBL não reduz o imposto."
+          hint="Reduz o imposto e sai do líquido, porque o dinheiro vai para o plano. VGBL não reduz o imposto."
         />
         <p className="text-sm text-muted-foreground">
           Gastos com saúde e educação não entram no desconto mensal da folha: eles reduzem o imposto
@@ -381,7 +377,7 @@ function SalarioLiquidoCalculator() {
         secondaryValue={
           result.nonTaxableBenefits > 0
             ? formatBRL(result.totalMonthlyIncome)
-            : `${result.effectiveIrpfRate.toFixed(2).replace(".", ",")}%`
+            : formatPercent(result.effectiveIrpfRate, 2)
         }
         secondaryLabel={
           result.nonTaxableBenefits > 0
@@ -418,7 +414,7 @@ function SalarioLiquidoCalculator() {
           {
             label: "Desconto IRPF (retenção)",
             value: `- ${formatBRL(result.estimatedIrpfWithheld)}`,
-            subtext: `Alíquota efetiva: ${result.effectiveIrpfRate.toFixed(1).replace(".", ",")}%`,
+            subtext: `Alíquota efetiva: ${formatPercent(result.effectiveIrpfRate)}`,
           },
           {
             label: "Desconto vale transporte",
@@ -427,6 +423,15 @@ function SalarioLiquidoCalculator() {
                 ? `- ${formatBRL(result.transportAllowanceDeduction)}`
                 : "R$ 0",
           },
+          ...(result.privatePensionDeduction > 0
+            ? [
+                {
+                  label: "Previdência complementar (PGBL)",
+                  value: `- ${formatBRL(result.privatePensionDeduction)}`,
+                  subtext: "Vai para o seu plano. O que ela reduz é o imposto.",
+                },
+              ]
+            : []),
           {
             label: "Salário líquido",
             value: formatBRL(result.monthlyNetSalary),

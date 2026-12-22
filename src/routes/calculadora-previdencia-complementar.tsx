@@ -8,7 +8,7 @@ import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatPercent } from "@/lib/format";
 import {
   buildPgblSavingTable,
   calculateSupplementaryPension,
@@ -31,8 +31,8 @@ const SAVING_ROWS = buildPgblSavingTable([
   60_000, 72_000, 90_000, 120_000, 180_000, 240_000, 400_000,
 ]);
 
-function percent(share: number): string {
-  return `${(share * 100).toFixed(1).replace(".", ",")}%`;
+function years(count: number): string {
+  return `${count.toLocaleString("pt-BR")} ${count < 2 ? "ano" : "anos"}`;
 }
 
 const DESCRIPTION =
@@ -143,7 +143,7 @@ function Calculator() {
       <ResultSummaryCard
         title="Saldo Projetado"
         mainValue={formatBRL(result.balanceAtHorizon)}
-        mainLabel={`em ${input.yearsToRetirement} anos`}
+        mainLabel={`em ${years(input.yearsToRetirement)}`}
         secondaryValue={formatBRL(result.annualIrpfSaving)}
         secondaryLabel="Imposto a menos no ano com o PGBL"
         resultColor="positive"
@@ -198,11 +198,12 @@ function Calculator() {
 
       <DisclaimerBox>
         <p>
-          <strong>Como ler a projeção.</strong> Os saldos futuros assumem uma taxa de retorno
-          constante e aportes ininterruptos, o que não acontece na prática: rentabilidade varia ano
-          a ano e resultado passado não garante resultado futuro. A projeção também não desconta a
-          taxa de administração do plano, o imposto devido no resgate nem o efeito da inflação sobre
-          o poder de compra do montante final.
+          <strong>Como ler a projeção.</strong> Cada contribuição entra no fim do mês e rende a taxa
+          mensal que equivale à anual que você informou. Os saldos futuros assumem uma taxa de
+          retorno constante e aportes ininterruptos, o que não acontece na prática: rentabilidade
+          varia ano a ano e resultado passado não garante resultado futuro. A projeção também não
+          desconta a taxa de administração do plano, o imposto devido no resgate nem o efeito da
+          inflação sobre o poder de compra do montante final.
         </p>
         <p className="mt-3">
           A dedução do PGBL é um <strong>diferimento</strong> de imposto, não um desconto
@@ -274,7 +275,7 @@ function PgblSavingSection() {
                 <td className="px-3 py-2 text-right font-semibold text-foreground">
                   {formatBRL(row.saving)}
                 </td>
-                <td className="px-3 py-2 text-right">{percent(row.savingShare)}</td>
+                <td className="px-3 py-2 text-right">{formatPercent(row.savingShare * 100)}</td>
               </tr>
             ))}
           </tbody>

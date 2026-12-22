@@ -197,9 +197,9 @@ describe("calculateNetSalary — the ordinary case", () => {
   });
 
   it("arrives at the net salary and the effective rate", () => {
-    // 6.000,00 gross, less 641,5144 of INSS and 277,97 of IRPF.
-    expect(result.monthlyNetSalary).toBeCloseTo(5080.5156, 4);
-    expect(result.annualNetSalary).toBeCloseTo(5080.5156 * 12, 4);
+    // 6.000,00 gross, less 641,5144 of INSS, 277,97 of IRPF and the 200,00 of PGBL.
+    expect(result.monthlyNetSalary).toBeCloseTo(4880.5156, 4);
+    expect(result.annualNetSalary).toBeCloseTo(4880.5156 * 12, 4);
     expect(result.effectiveIrpfRate).toBeCloseTo(4.6328, 4);
   });
 });
@@ -503,6 +503,15 @@ describe("calculateNetSalary — dependants and private pension", () => {
 
     expect(withPension.privatePensionDeduction).toBe(500);
     expect(none.monthlyAssessableBase - withPension.monthlyAssessableBase).toBeCloseTo(500, 6);
+  });
+
+  /** R$ 500 into the plan saves R$ 137,50 of tax, so R$ 362,50 less reaches the account. */
+  it("takes the private pension contribution out of the net", () => {
+    const none = netSalary({ monthlyGrossSalary: 8000 });
+    const withPension = netSalary({ monthlyGrossSalary: 8000, monthlyPrivatePension: 500 });
+
+    expect(none.monthlyNetSalary).toBeCloseTo(6040.64, 2);
+    expect(withPension.monthlyNetSalary).toBeCloseTo(5678.14, 2);
   });
 
   /**

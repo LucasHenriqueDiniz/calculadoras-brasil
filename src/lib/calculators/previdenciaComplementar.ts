@@ -12,12 +12,6 @@ export interface SupplementaryPensionInput {
   grossAnnualIncome: number;
 }
 
-export interface SupplementaryPensionYear {
-  year: number;
-  balance: number;
-  earnings: number;
-}
-
 export interface SupplementaryPensionResult {
   monthlyPgblContribution: number;
   annualPgblContribution: number;
@@ -40,38 +34,17 @@ export interface SupplementaryPensionResult {
   balanceAt20Years: number;
   balanceAt30Years: number;
   totalEarnings: number;
-  projection: SupplementaryPensionYear[];
-}
-
-/** Years the projection samples, out of every year it walks. */
-function isSampledYear(year: number): boolean {
-  return year === 1 || year === 5 || year % 10 === 0;
 }
 
 /**
- * Walks the balance year by year. One deposit of `annualContribution` at the
- * END of each year, so the first year earns nothing: this is the convention the
- * whole module is written in, and it matches the ordinary-annuity closed form
- * `C · ((1 + r)^n − 1) / r`.
+ * The balance after `months` deposits, one at the end of each month, at the monthly rate that
+ * compounds to `annualRate` over a year: `C · ((1 + i)^n − 1) / i`, with `i = (1 + r)^(1/12) − 1`.
  */
-function projectYearByYear(
-  annualContribution: number,
-  annualRate: number,
-  years: number,
-): SupplementaryPensionYear[] {
-  const series: SupplementaryPensionYear[] = [];
-  let balance = 0;
-
-  for (let year = 1; year <= years; year++) {
-    const earnings = balance * annualRate;
-    balance = balance + earnings + annualContribution;
-    series.push({ year, balance, earnings });
-  }
-
-  return series;
+function balanceAfter(months: number, monthlyContribution: number, annualRate: number): number {
+  const monthlyRate = (1 + annualRate) ** (1 / 12) - 1;
+  if (monthlyRate === 0) return monthlyContribution * months;
+  return (monthlyContribution * ((1 + monthlyRate) ** months - 1)) / monthlyRate;
 }
-
-const FIXED_MARKS = 30;
 
 export function calculateSupplementaryPension(
   input: SupplementaryPensionInput,
@@ -88,14 +61,13 @@ export function calculateSupplementaryPension(
   const annualIrpfSaving = saving.annualSaving;
   const monthlyIrpfSaving = annualIrpfSaving / 12;
 
-  // the visitor's own horizon
-  const horizon = projectYearByYear(annualContribution, annualRate, input.yearsToRetirement);
-  const balanceAtHorizon = horizon.at(-1)?.balance ?? 0;
-  const totalEarnings = balanceAtHorizon - annualContribution * input.yearsToRetirement;
+  const balanceAtMonth = (months: number) =>
+    balanceAfter(months, input.monthlyPgblContribution, annualRate);
 
-  // fixed comparison marks, always the same years whatever the horizon is
-  const marks = projectYearByYear(annualContribution, annualRate, FIXED_MARKS);
-  const balanceAtYear = (year: number) => marks[year - 1]?.balance ?? 0;
+  // the visitor's own horizon, in whole months: "2,5 anos" is 30 deposits
+  const horizonMonths = Math.max(Math.round(input.yearsToRetirement * 12), 0);
+  const balanceAtHorizon = balanceAtMonth(horizonMonths);
+  const totalEarnings = balanceAtHorizon - input.monthlyPgblContribution * horizonMonths;
 
   return {
     monthlyPgblContribution: input.monthlyPgblContribution,
@@ -107,11 +79,11 @@ export function calculateSupplementaryPension(
     monthlyIrpfSaving,
     annualIrpfSaving,
     balanceAtHorizon,
-    balanceAt10Years: balanceAtYear(10),
-    balanceAt20Years: balanceAtYear(20),
-    balanceAt30Years: balanceAtYear(30),
+    // fixed comparison marks, always the same years whatever the horizon is
+    balanceAt10Years: balanceAtMonth(10 * 12),
+    balanceAt20Years: balanceAtMonth(20 * 12),
+    balanceAt30Years: balanceAtMonth(30 * 12),
     totalEarnings,
-    projection: horizon.filter((point) => isSampledYear(point.year)),
   };
 }
 

@@ -474,8 +474,8 @@ The violations that exist right now.
       contradicts its own label in one line: "Gastos mensais… (limite: R$ 3.561,50/**ano**)".
       Pre-existing, and entangled with the open question of whether those deductions belong in a
       monthly withholding at all (in law they belong to the annual adjustment).
-- [ ] **Result fields nothing renders.** `projection` and `totalEarnings` in
-      `previdenciaComplementar`, once `projecao` and `rendimentoTotal`. Narrowed 2026-10-18: the CLT
+- [ ] **Result fields nothing renders.** `totalEarnings` in `previdenciaComplementar`, once
+      `rendimentoTotal`; `projection` left on 2026-12-22. Narrowed 2026-10-18: the CLT
       vs PJ details, the dependants input and the salary breakdown are now rendered, and
       `regimeSimplificado` is gone, because the law picks the route and the module now does too.
 - [x] **`previdenciaComplementar` headlines a saving from a rate the visitor cannot set.** ✅ Resolved

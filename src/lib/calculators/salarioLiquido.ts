@@ -65,7 +65,7 @@ export interface NetSalaryResult {
   inssWithheld: number;
   /** Art. 4º, III: R$ 189,59 per dependant. */
   dependantAllowance: number;
-  /** Art. 4º, V. */
+  /** Art. 4º, V. Taken off the base, and off the net: the money is in the plan. */
   privatePensionDeduction: number;
   /** INSS, dependants and private pension: every art. 4º deduction this page asks about. */
   legalDeductions: number;
@@ -128,9 +128,13 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
     input.monthlyTransportCost,
   );
 
-  // 5. net salary
+  // 5. net salary. The private pension lowers the tax and also leaves the salary.
   const monthlyNetSalary =
-    monthlyGrossSalary - inssWithheld - estimatedIrpfWithheld - transportAllowanceDeduction;
+    monthlyGrossSalary -
+    inssWithheld -
+    estimatedIrpfWithheld -
+    transportAllowanceDeduction -
+    privatePensionDeduction;
 
   // 6. non-taxable benefits: the meal allowance the worker says they receive
   const nonTaxableBenefits = Math.max(input.monthlyMealAllowance, 0);

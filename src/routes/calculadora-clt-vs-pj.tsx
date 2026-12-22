@@ -9,12 +9,13 @@ import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { Prose } from "@/components/layout/PageShell";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { relatedPostsFor } from "@/data/calculators";
-import { formatBRL } from "@/lib/format";
+import { formatBRL, formatPercent } from "@/lib/format";
 import {
   MAX_PARTNER_INSS,
   buildBreakEvenTable,
   calculateCltVsPj,
   type CltVsPjInput,
+  type CltVsPjResult,
   type ProLaboreStrategy,
 } from "@/lib/calculators/cltVsPj";
 import { SIMPLES_ANNEX_III, SIMPLES_ANNEX_V } from "@/lib/calculators/simples-nacional";
@@ -55,7 +56,17 @@ const EXAMPLE_AT_BREAK_EVEN = calculateCltVsPj({
 });
 
 function percent(share: number, digits = 0): string {
-  return `${(share * 100).toFixed(digits).replace(".", ",")}%`;
+  return formatPercent(share * 100, digits);
+}
+
+/** Completes the card's amount: who is ahead, and by how much of the CLT package. */
+function verdictLabel({ analysis, differencePercent }: CltVsPjResult): string {
+  if (analysis.isTie) return "CLT e PJ rendem o mesmo por mês";
+  const gap = formatPercent(Math.abs(differencePercent));
+  if (analysis.cltIsBetter) return `a mais por mês na CLT. O PJ fica ${gap} abaixo`;
+  return analysis.hasBaseForPercentage
+    ? `a mais por mês como PJ. Fica ${gap} acima da CLT`
+    : "a mais por mês como PJ";
 }
 
 const STRATEGY_LABEL: Record<ProLaboreStrategy, string> = {
@@ -168,20 +179,9 @@ function Calculator() {
 
       <ResultSummaryCard
         title="Comparação"
-        mainValue={formatBRL(result.cltWithBenefits)}
-        mainLabel={
-          result.analysis.isTie
-            ? "Empate técnico"
-            : result.analysis.cltIsBetter
-              ? "CLT é melhor"
-              : "PJ é melhor"
-        }
-        secondaryValue={formatBRL(Math.abs(result.difference))}
-        secondaryLabel={
-          result.analysis.hasBaseForPercentage
-            ? `Diferença: ${Math.abs(result.differencePercent)}%`
-            : "Diferença"
-        }
+        mainValue={result.analysis.isTie ? "Empate" : formatBRL(result.analysis.monthlyDifference)}
+        mainLabel={verdictLabel(result)}
+        secondaryValue={`CLT: ${formatBRL(result.cltWithBenefits)}, com 13º, férias e FGTS. PJ: ${formatBRL(result.pjNet)}, já sem impostos e custos.`}
         resultColor={
           result.analysis.isTie ? "neutral" : result.analysis.cltIsBetter ? "positive" : "warning"
         }
@@ -225,7 +225,7 @@ function Calculator() {
             value: formatBRL(result.breakEvenPjOffer),
             subtext:
               input.cltGrossSalary > 0
-                ? `${((result.breakEvenPjOffer / input.cltGrossSalary - 1) * 100).toFixed(0)}% acima do salário CLT`
+                ? `${formatPercent((result.breakEvenPjOffer / input.cltGrossSalary - 1) * 100, 0)} acima do salário CLT`
                 : "Informe o salário CLT para comparar",
           },
         ]}
