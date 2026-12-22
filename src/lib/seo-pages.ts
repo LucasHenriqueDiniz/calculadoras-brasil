@@ -36,7 +36,7 @@ export const SEO_PAGES = [
     changefreq: "monthly",
     priority: 0.9,
   },
-  { path: "/calculadora-assinaturas", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
+  { path: "/calculadora-assinaturas", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-custo-mudanca",
     lastmod: "2026-10-18",
