@@ -61,6 +61,11 @@ const FAQ: FAQItem[] = [
       "Na tabela anual de 2026: até R$ 29.145,60 é isento; de R$ 29.145,61 a R$ 33.919,80 são 7,5%; até R$ 45.012,60 são 15%; até R$ 55.976,16 são 22,5%; acima disso, 27,5%. Sobre o resultado ainda incide a redução da Lei 15.270/2025, então a alíquota da faixa não é o que você paga de fato.",
   },
   {
+    question: "O 13º salário entra na conta?",
+    answer:
+      "Não. O imposto do 13º é calculado separado dos outros rendimentos e descontado só na fonte (Lei 8.134/1990, art. 16, III), então ele não soma na renda da declaração. Já as férias e o terço entram. Exemplo: quem ganha R$ 6.000 por mês informa R$ 74.000, que são 12 salários mais R$ 2.000 do terço de férias, e deixa de fora os R$ 6.000 do 13º.",
+  },
+  {
     question: "Dependentes reduzem meu IRPF?",
     answer:
       "Sim, cada dependente reduz R$ 2.275,08 da base imponível em 2026. Cônjuge, filhos até 21 anos (ou 24 se estudante), pais, irmãos menores contam. A redução é significativa se tiver vários dependentes.",
@@ -183,10 +188,10 @@ function IrpfCalculator() {
       >
         <CurrencyInput
           label="Renda bruta anual"
-          placeholder="Salário + 13º + bônus + rendimentos"
+          placeholder="Salários, férias e bônus, sem o 13º"
           value={input.grossAnnualIncome}
           onChange={(value) => setInput({ ...input, grossAnnualIncome: value })}
-          hint="Valor total que você recebe por ano (antes de descontos)"
+          hint="Some salários, férias e bônus do ano, antes de descontos. Deixe o 13º de fora: ele é tributado à parte, na fonte."
         />
         <NumberInput
           label="Número de dependentes"

@@ -37,6 +37,8 @@ now come from the calculator.
   the income of new ones at 5%, and leaves alone those issued and paid in by 2026-12-31. Congress
   finished voting on 2026-12-10 and the president has until 2027-01-04 to sign or veto. **The article
   says it awaits signature, so it needs an edit after that date.**
+  ✅ Signed on 2026-12-15 as Lei 15.588/2026; the article was edited on 2026-12-22:
+  `docs/research/2026-12-22-irpf-13th-and-lci-tax/`.
 - **MEI revenue ceiling.** R$ 81 mil in 2026, R$ 110 mil in 2027, R$ 140 mil in 2028 (LC 238/2026).
 
 ## What this does not establish

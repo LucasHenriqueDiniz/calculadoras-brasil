@@ -260,7 +260,7 @@ export const calculators: CalculatorMeta[] = [
       "Mostra alíquota marginal e efetiva do seu imposto.",
     ],
     inputs: [
-      "Renda bruta anual (salário, bônus, 13º)",
+      "Renda bruta anual (salários, férias e bônus, sem o 13º)",
       "Número de dependentes",
       "Gastos anuais com educação e saúde",
       "Contribuição com previdência complementar",
