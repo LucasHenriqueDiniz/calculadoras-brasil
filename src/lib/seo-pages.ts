@@ -36,7 +36,7 @@ export const SEO_PAGES = [
     changefreq: "monthly",
     priority: 0.9,
   },
-  { path: "/calculadora-assinaturas", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
+  { path: "/calculadora-assinaturas", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-custo-mudanca",
     lastmod: "2026-10-18",
@@ -44,7 +44,7 @@ export const SEO_PAGES = [
     priority: 0.9,
   },
   { path: "/calculadora-custo-pet", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
-  { path: "/calculadora-irpf-2026", lastmod: "2026-12-13", changefreq: "monthly", priority: 0.95 },
+  { path: "/calculadora-irpf-2026", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.95 },
   {
     path: "/calculadora-salario-liquido",
     lastmod: "2026-10-19",
@@ -60,7 +60,7 @@ export const SEO_PAGES = [
   { path: "/calculadora-clt-vs-pj", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-previdencia-complementar",
-    lastmod: "2026-12-13",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.85,
   },
@@ -70,7 +70,7 @@ export const SEO_PAGES = [
     changefreq: "monthly",
     priority: 0.8,
   },
-  { path: "/blog", lastmod: "2026-12-12", changefreq: "weekly", priority: 0.85 },
+  { path: "/blog", lastmod: "2026-12-22", changefreq: "weekly", priority: 0.85 },
   {
     path: "/blog/como-economizar-conta-de-luz",
     lastmod: "2026-12-12",
@@ -86,7 +86,7 @@ export const SEO_PAGES = [
   },
   {
     path: "/blog/investimentos-isentos-irpf",
-    lastmod: "2026-12-12",
+    lastmod: "2026-12-22",
     changefreq: "monthly",
     priority: 0.75,
   },

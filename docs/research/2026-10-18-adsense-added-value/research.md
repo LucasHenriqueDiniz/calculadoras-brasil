@@ -439,6 +439,9 @@ Núcleo Jornalismo's Calculadora de Streaming (`fetches/nucleo-calculadora-de-st
 - **Every FAQ figure from the calculator or a dated official page.** The sharing answer now
   comes from Netflix's own terms.
 
+  Prices read again on 2026-12-22, after HBO Max's increase: break-even now runs from 8,2 months for
+  Disney+ Padrão to 9,1 for HBO Max Básico, and HBO Max Platinum saves R$ 204,00 a year.
+
 - **Verified:**
   - hand case: Prime, 12 × 19,90 − 166,80 = R$ 72,00, or 8,38 monthly payments;
   - 1 mutant killed (the break-even taken on the monthly equivalent, 3 red);
@@ -565,7 +568,7 @@ say how that was measured.
 - [Lei 8.245/1991](https://www.planalto.gov.br/ccivil_03/leis/l8245.htm) — `fetches/planalto-lei-8245-1991.md` — who pays what in a lease
 - [Google Brasil SERP](https://www.google.com.br/search?q=calculadora+de+assinaturas&hl=pt-BR&gl=br&num=10) — `fetches/serp-calculadora-de-assinaturas.md` — the 9 organic results
 - [Núcleo, Calculadora de Streaming](https://nucleo.jor.br/calculadora-de-streaming/) — `fetches/nucleo-calculadora-de-streaming.md` — the leading tool
-- [Amazon Prime](https://www.amazon.com.br/prime), [Disney+](https://www.disneyplus.com/pt-br), [HBO Max](https://www.hbomax.com/br/pt), [Netflix, compartilhamento](https://help.netflix.com/pt/node/123277) — `fetches/streaming-annual-plans-2026-10-18.md` — monthly and annual prices; Netflix's household rule
+- [Amazon Prime](https://www.amazon.com.br/prime), [Disney+](https://www.disneyplus.com/pt-br), [HBO Max](https://www.hbomax.com/br/pt), [Netflix, compartilhamento](https://help.netflix.com/pt/node/123277) — `fetches/streaming-annual-plans-2026-10-18.md`, read again in `fetches/streaming-annual-plans-2026-12-22.md` — monthly and annual prices; Netflix's household rule
 - [Google Brasil SERP](https://www.google.com.br/search?q=calculadora+custo+de+mudan%C3%A7a&hl=pt-BR&gl=br&num=10) — `fetches/serp-calculadora-custo-de-mudanca.md` — the 9 organic results
 - [Translider, simulador de frete](https://translidermudancas.com.br) — `fetches/translider-simulador-frete.md` — position 1
 - [Portaria SUROC 22/2026](https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&num_ato=00000022&sgl_tipo=POR&sgl_orgao=SUROC/ANTT/MT&vlr_ano=2026&seq_ato=000&cod_modulo=623&cod_menu=9230), [Resolução ANTT 5.867/2020](https://anttlegis.antt.gov.br/action/UrlPublicasAction.php?acao=abrirAtoPublico&sgl_tipo=RES&num_ato=00005867&seq_ato=000&vlr_ano=2020&sgl_orgao=DG/ANTT/MI&cod_modulo=161&cod_menu=5408), [Lei 13.703/2018](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13703.htm) — `fetches/antt-piso-minimo-frete-2026-09.md` — the freight floor and its coefficients
