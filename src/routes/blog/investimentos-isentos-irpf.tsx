@@ -87,7 +87,8 @@ function BlogPost() {
             limite legal.
           </p>
           <p>
-            <strong>Isenção de IRPF:</strong> total para pessoa física.
+            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e pagos
+            até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
           </p>
 
           <h2>LCA — Letra de Crédito do Agronegócio</h2>
@@ -98,7 +99,8 @@ function BlogPost() {
             <strong>Risco:</strong> baixo, lastreado em recebíveis do agronegócio.
           </p>
           <p>
-            <strong>Isenção de IRPF:</strong> total para pessoa física.
+            <strong>Isenção de IRPF:</strong> total para pessoa física nos títulos emitidos e pagos
+            até 31 de dezembro de 2026. Os demais pagam 5% sobre o rendimento.
           </p>
 
           <h2>Debêntures incentivadas</h2>
@@ -114,19 +116,35 @@ function BlogPost() {
             <strong>Risco:</strong> médio, pois depende da saúde financeira da empresa emissora.
           </p>
 
-          <h2>O que deve mudar para LCI e LCA emitidas a partir de 2027</h2>
+          <h2>O que muda em 2027: 5% de imposto em LCI, LCA, CRI, CRA e LIG</h2>
           <p>
-            O Congresso aprovou em dezembro de 2026 o{" "}
+            A{" "}
             <a
-              href="https://www25.senado.leg.br/web/atividade/materias/-/materia/176914"
+              href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/lei/L15588.htm"
               target="_blank"
               rel="noopener noreferrer"
             >
-              PL 6.155/2026
+              Lei 15.588/2026
             </a>
-            , que cobra 5% de imposto na fonte sobre o rendimento de novas LCI e LCA. Os títulos
-            emitidos e pagos até 31 de dezembro de 2026 continuam isentos. Em 12 de dezembro de
-            2026, o texto aguardava a sanção do presidente.
+            , sancionada em 15 de dezembro de 2026, cobra 5% de imposto na fonte a partir de 1º de
+            janeiro de 2027. O imposto incide sobre o rendimento que a pessoa física recebe destes
+            cinco títulos (art. 36):
+          </p>
+          <ul>
+            <li>LCI, a Letra de Crédito Imobiliário;</li>
+            <li>LCA, a Letra de Crédito do Agronegócio;</li>
+            <li>CRI, o Certificado de Recebíveis Imobiliários;</li>
+            <li>CRA, o Certificado de Recebíveis do Agronegócio;</li>
+            <li>LIG, a Letra Imobiliária Garantida.</li>
+          </ul>
+          <p className="mt-4">
+            <strong>Quem já tem o título não perde a isenção.</strong> Os emitidos e pagos até 31 de
+            dezembro de 2026 continuam isentos, mesmo se forem vendidos depois (art. 38). As duas
+            datas contam: um título emitido em dezembro e pago só em janeiro já entra na regra nova.
+          </p>
+          <p>
+            A poupança e as debêntures incentivadas não estão na lista. Os 5% ainda são menos que o
+            imposto do Tesouro Direto, que vai de 15% a 22,5%.
           </p>
 
           <h2>Tesouro Direto: não isento, mas otimizável</h2>
