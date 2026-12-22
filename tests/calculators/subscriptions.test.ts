@@ -8,7 +8,7 @@ import {
 
 describe("compareAnnualPlan", () => {
   /**
-   * Amazon Prime, 18/10/2026: R$ 19,90 a month or R$ 166,80 a year. By hand,
+   * Amazon Prime, 22/12/2026: R$ 19,90 a month or R$ 166,80 a year. By hand,
    * twelve months cost R$ 238,80, the year saves R$ 72,00 (30,15%), and the
    * annual price is 166,80 / 19,90 = 8,38 monthly payments.
    */
@@ -22,14 +22,14 @@ describe("compareAnnualPlan", () => {
   });
 
   it("makes the annual plan the cheaper one exactly from the break-even month on", () => {
-    // HBO Max Platinum: R$ 55,90 or R$ 538,80. 538,80 / 55,90 = 9,64, so nine
-    // monthly payments (R$ 503,10) cost less than the year, and ten (R$ 559,00) more.
-    const platinum = compareAnnualPlan(55.9, 538.8);
+    // HBO Max Platinum: R$ 66,90 or R$ 598,80. 598,80 / 66,90 = 8,95, so eight
+    // monthly payments (R$ 535,20) cost less than the year, and nine (R$ 602,10) more.
+    const platinum = compareAnnualPlan(66.9, 598.8);
 
-    expect(platinum.breakEvenMonths).toBeGreaterThan(9);
-    expect(platinum.breakEvenMonths).toBeLessThan(10);
-    expect(9 * 55.9).toBeLessThan(platinum.annual);
-    expect(10 * 55.9).toBeGreaterThan(platinum.annual);
+    expect(platinum.breakEvenMonths).toBeGreaterThan(8);
+    expect(platinum.breakEvenMonths).toBeLessThan(9);
+    expect(8 * 66.9).toBeLessThan(platinum.annual);
+    expect(9 * 66.9).toBeGreaterThan(platinum.annual);
   });
 
   it("uses the calculator's own annual cycle for the monthly equivalent", () => {
@@ -54,10 +54,11 @@ describe("buildAnnualPlanTable", () => {
   });
 
   it("runs from the earliest break-even to the latest", () => {
-    // By hand: Disney+ Padrão 407,88 / 49,90 = 8,17 first; HBO Max Platinum 9,64 last.
+    // By hand: Disney+ Padrão 407,88 / 49,90 = 8,17 first; HBO Max Básico
+    // 334,80 / 36,90 = 9,07 last.
     expect(TABLE[0]).toMatchObject({ service: "Disney+", plan: "Padrão" });
     expect(TABLE[0].breakEvenMonths).toBeCloseTo(8.1739, 4);
-    expect(TABLE.at(-1)).toMatchObject({ service: "HBO Max", plan: "Platinum" });
+    expect(TABLE.at(-1)).toMatchObject({ service: "HBO Max", plan: "Básico com anúncios" });
     for (let i = 1; i < TABLE.length; i += 1) {
       expect(TABLE[i].breakEvenMonths).toBeGreaterThanOrEqual(TABLE[i - 1].breakEvenMonths);
     }
