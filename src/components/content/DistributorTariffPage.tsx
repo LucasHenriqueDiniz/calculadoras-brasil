@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
+import { WarningList } from "@/components/calculator/results";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { PageHeader, PageShell, Prose } from "@/components/layout/PageShell";
 import { ANEEL_TARIFF_SNAPSHOT } from "@/data/aneel-tariff-snapshot";
@@ -33,6 +34,9 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
  * One distributor's tariff: today, every period since ANEEL's series starts, its place in the
  * national ranking and the bill for common consumptions. The only importer of the snapshot on these
  * pages, so the history loads with them and not with the rest of the site.
+ *
+ * When the last tariff ended and ANEEL has not published the next (`facts.endedOn`), the page is
+ * about that last one: it says so first, and leaves out the ranking the distributor is not in.
  *
  * `data-*` attributes are read by scripts/verify-aneel-pages.mjs (against ANEEL's live data) and
  * `data-narrative` by tests/seo-smoke.mjs (which fails if two pages read alike once names and numbers
@@ -121,16 +125,17 @@ function stateSentence(f: DistributorFacts, name: string): string {
 
 function yearSentence(f: DistributorFacts): string {
   if (f.changePct === null) {
-    return "A ANEEL não publicou tarifa para a mesma data do ano passado, então não há variação de 12 meses.";
+    return "A ANEEL não publicou tarifa para a mesma data do ano anterior, então não há variação de 12 meses.";
   }
+  const span = f.endedOn ? `Nos 12 meses até ${formatShortDate(f.endedOn)}` : "Em 12 meses";
   const median = f.nationalMedianChangePct;
   if (f.changePct < 0) {
-    return `Em 12 meses a tarifa caiu ${abs(f.changePct)}, enquanto a mediana das distribuidoras variou ${pct(median)}.`;
+    return `${span} a tarifa caiu ${abs(f.changePct)}, enquanto a mediana das distribuidoras variou ${pct(median)}.`;
   }
   if (f.changePct > median) {
-    return `Em 12 meses subiu ${abs(f.changePct)}, mais que a mediana das distribuidoras, de ${pct(median)}.`;
+    return `${span} subiu ${abs(f.changePct)}, mais que a mediana das distribuidoras, de ${pct(median)}.`;
   }
-  return `Em 12 meses subiu ${abs(f.changePct)}, menos que a mediana das distribuidoras, de ${pct(median)}.`;
+  return `${span} subiu ${abs(f.changePct)}, menos que a mediana das distribuidoras, de ${pct(median)}.`;
 }
 
 /**
@@ -163,8 +168,8 @@ function monthSentence(periods: readonly TariffPeriod[]): string {
     : `${when}, como em ${usual.times} das ${usual.of} últimas mudanças.`;
 }
 
-function shareSentence(periods: readonly TariffPeriod[]): string {
-  const current = periodOn(periods, DATE);
+function shareSentence(periods: readonly TariffPeriod[], date: string): string {
+  const current = periodOn(periods, date);
   if (!current) return "";
   const share = distributionSharePct(current);
   const difference = share - MEDIAN_DISTRIBUTION_PCT;
@@ -284,7 +289,8 @@ function HistoryChart({ entries, name }: { entries: HistoryEntry[]; name: string
 export function DistributorTariffPage({ page, faq }: { page: DistributorPage; faq: Faq[] }) {
   const distributor = ANEEL_TARIFF_SNAPSHOT.distributors.find((d) => d.agent === page.agent);
   if (!distributor) throw new Error(`${page.agent} is not in the tariff snapshot.`);
-  const facts = distributorFacts(distributor, RANKED, DATE);
+  const facts = distributorFacts(distributor, ANEEL_TARIFF_SNAPSHOT.distributors, DATE);
+  const { endedOn } = facts;
   const history = historyWithGaps(distributor.periods);
   const bills = billTable(facts.current.kwh);
   const path = `/tarifa-de-energia/${page.slug}`;
@@ -292,7 +298,11 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
 
   return (
     <PageShell>
-      <article data-distributor={page.agent} data-rank={facts.rank}>
+      <article
+        data-distributor={page.agent}
+        data-rank={endedOn ? undefined : facts.rank}
+        data-ended-on={endedOn ?? undefined}
+      >
         <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
           <Breadcrumbs
             items={[{ label: "Tarifa de energia", to: "/tarifa-de-energia" }, { label: page.name }]}
@@ -301,23 +311,34 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
         <PageHeader
           eyebrow={`Dados abertos da ANEEL · ${facts.uf ?? ""}`}
           title={`Tarifa de energia da ${page.name}`}
-          description={`${kwh(facts.current.kwh)} por kWh antes de impostos, cada reajuste desde ${facts.first.start.slice(0, 4)} e quanto custa a conta de 50 a 500 kWh.`}
+          description={`${kwh(facts.current.kwh)} por kWh antes de impostos${endedOn ? ` na última tarifa, que valeu até ${formatShortDate(endedOn)}` : ""}, cada reajuste desde ${facts.first.start.slice(0, 4)} e quanto custa a conta de 50 a 500 kWh.`}
         />
+
+        {endedOn ? (
+          <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
+            <WarningList
+              items={[
+                `A última tarifa da ${page.name} valeu até ${formatShortDate(endedOn)}, e a ANEEL ainda não tinha outra em vigor em ${formatShortDate(DATE)}. Os valores desta página são os dessa última tarifa e podem mudar quando sair a próxima.`,
+              ]}
+            />
+          </div>
+        ) : null}
 
         <Prose>
           <div data-narrative>
             <p>
-              Em <time dateTime={lastmodFor(path)}>{formatLongDate(DATE)}</time>, a tarifa
-              residencial convencional da {page.name} era de {kwh(facts.current.kwh)} por kWh antes
-              de impostos, em vigor de {formatShortDate(facts.current.start)} a{" "}
-              {formatShortDate(facts.current.end)}
-              {reh(facts.current.resolution)}. {rankSentence(facts)}{" "}
-              {stateSentence(facts, page.name)}
+              Em <time dateTime={lastmodFor(path)}>{formatLongDate(DATE)}</time>, a{" "}
+              {endedOn ? "última tarifa" : "tarifa"} residencial convencional da {page.name} era de{" "}
+              {kwh(facts.current.kwh)} por kWh antes de impostos, em vigor de{" "}
+              {formatShortDate(facts.current.start)} a {formatShortDate(facts.current.end)}
+              {reh(facts.current.resolution)}.{" "}
+              {endedOn ? null : `${rankSentence(facts)} ${stateSentence(facts, page.name)}`}
             </p>
             <p>
-              {yearSentence(facts)} {monthSentence(distributor.periods)} {fiveYearSentence(facts)}
+              {yearSentence(facts)} {monthSentence(distributor.periods)}{" "}
+              {endedOn ? null : fiveYearSentence(facts)}
             </p>
-            <p>{shareSentence(distributor.periods)}</p>
+            <p>{shareSentence(distributor.periods, endedOn ?? DATE)}</p>
             <p>{historySentences(facts).join(" ")}</p>
             <p>
               {`A ${page.name} atende cerca de ${consumers} milhões de unidades consumidoras residenciais, segundo o SAMP da ANEEL de ${SAMP_MONTH.slice(5)}/${SAMP_MONTH.slice(0, 4)}.`}
@@ -410,12 +431,20 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
 
         <Prose>
           <h2>Na tabela nacional</h2>
-          <p>
-            Logo acima, mais cara: {facts.above ? neighbourLink(facts.above) : "nenhuma"}. Logo
-            abaixo, mais barata: {facts.below ? neighbourLink(facts.below) : "nenhuma"}. A tabela
-            completa está no{" "}
-            <Link to="/tarifa-de-energia">ranking das {facts.count} distribuidoras</Link>.
-          </p>
+          {endedOn ? (
+            <p>
+              Sem tarifa em vigor, a {page.name} fica fora do{" "}
+              <Link to="/tarifa-de-energia">ranking das {RANKED.length} distribuidoras</Link> até a
+              ANEEL publicar a próxima.
+            </p>
+          ) : (
+            <p>
+              Logo acima, mais cara: {facts.above ? neighbourLink(facts.above) : "nenhuma"}. Logo
+              abaixo, mais barata: {facts.below ? neighbourLink(facts.below) : "nenhuma"}. A tabela
+              completa está no{" "}
+              <Link to="/tarifa-de-energia">ranking das {facts.count} distribuidoras</Link>.
+            </p>
+          )}
 
           <h2>Outras distribuidoras</h2>
           <p>
@@ -432,9 +461,9 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
 
           <h2>Quanto custa a conta, pela tarifa</h2>
           <p>
-            O valor de cada consumo mensal na tarifa da {page.name}, antes de impostos e bandeira.
-            Para outro consumo, ou para somar aparelho por aparelho, use a{" "}
-            <Link to="/calculadora-conta-de-luz">calculadora de conta de luz</Link>.
+            O valor de cada consumo mensal na {endedOn ? "última tarifa" : "tarifa"} da {page.name},
+            antes de impostos e bandeira. Para outro consumo, ou para somar aparelho por aparelho,
+            use a <Link to="/calculadora-conta-de-luz">calculadora de conta de luz</Link>.
           </p>
         </Prose>
 

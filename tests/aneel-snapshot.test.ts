@@ -28,9 +28,10 @@ describe("ANEEL_TARIFF_SNAPSHOT", () => {
     expect(misplaced).toEqual([]);
   });
 
-  it("gives every distributor a tariff in force on the reference date", () => {
+  it("gives every distributor without a page a tariff in force on the reference date", () => {
+    const pages = new Set(DISTRIBUTOR_PAGES.map((page) => page.agent));
     const without = distributors
-      .filter((d) => periodOn(d.periods, referenceDate) === null)
+      .filter((d) => !pages.has(d.agent) && periodOn(d.periods, referenceDate) === null)
       .map((d) => d.agent);
     expect(without).toEqual([]);
   });
@@ -53,12 +54,11 @@ describe("ANEEL_TARIFF_SNAPSHOT", () => {
   });
 
   it("carries each distributor page's head summary, equal to its facts", () => {
-    const ranked = rankByTariff(distributors, referenceDate);
     const computed = Object.fromEntries(
       DISTRIBUTOR_PAGES.map((page) => {
         const distributor = distributors.find((d) => d.agent === page.agent);
         if (!distributor) throw new Error(`${page.agent} is not in the snapshot`);
-        return [page.slug, headSummary(distributorFacts(distributor, ranked, referenceDate))];
+        return [page.slug, headSummary(distributorFacts(distributor, distributors, referenceDate))];
       }),
     );
     expect(ANEEL_DISTRIBUTOR_SUMMARIES).toEqual(computed);

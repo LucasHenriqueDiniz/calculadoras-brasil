@@ -556,6 +556,12 @@ try {
     const narrative = html.match(/<div\b[^>]*data-narrative[^>]*>([\s\S]*?)<\/div>/)?.[1];
     assert.ok(narrative, `${path} must carry its narrative`);
     narratives.set(path, textContent(narrative));
+    // Out of the ranking means between two tariffs, and then the page must say the last one ended.
+    assert.equal(
+      /<article\b[^>]*data-ended-on="/.test(html),
+      !tariffRows.map(decodeHtml).includes(agent),
+      `${path} must say its last tariff ended exactly when the ranking leaves it out`,
+    );
     const periods = (html.match(/<tr\b[^>]*data-period-start=/g) ?? []).length;
     const bills = (html.match(/<tr\b[^>]*data-kwh-level=/g) ?? []).length;
     assert.ok(periods >= 8, `${path} must show the history, got ${periods} periods`);
