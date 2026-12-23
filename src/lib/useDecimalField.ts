@@ -1,10 +1,16 @@
 import { useState, type ChangeEvent } from "react";
 import { parseBRNumber } from "./format";
+import { groupThousands } from "./keypad";
 
 /** The text a visitor typed, and the value the form was given for it. */
 export interface TypedNumber {
   readonly text: string;
   readonly value: number;
+}
+
+/** A form's number as the field writes it: "1500,75". */
+export function printDecimal(value: number): string {
+  return (Number.isFinite(value) ? value : 0).toString().replace(".", ",");
 }
 
 /**
@@ -22,36 +28,51 @@ export function textInProgress(typed: TypedNumber | null, value: number): string
 
 const withoutLeadingZeros = (text: string) => text.replace(/^0+(?=\d)/, "");
 
-/** Reads a text field that takes a Brazilian decimal: "1.500,75", "0,85" or "0.85". */
-export function readDecimal(raw: string, min = 0): TypedNumber {
+/**
+ * Reads a field that takes a Brazilian decimal: "1.500,75", "0,85" or "0.85".
+ *
+ * An emptied field stays empty while it is being typed in: printing the minimum there turned "25"
+ * into "125". A number past a limit becomes the limit at once.
+ */
+export function readDecimal(raw: string, min = 0, max = Infinity): TypedNumber {
   const text = withoutLeadingZeros(raw.replace(/[^\d.,]/g, ""));
-  return { text, value: Math.max(min, parseBRNumber(text)) };
+  const typed = parseBRNumber(text);
+  const value = Math.min(max, Math.max(min, typed));
+  return { text: text === "" || value === typed ? text : printDecimal(value), value };
 }
 
 /**
- * Reads an `<input type="number">`, whose value is "9.5" whatever separator the visitor typed, and
- * "" when the field is empty. An emptied field stays empty while it is being typed in: printing the
- * minimum there turned "25" into "125". A number past a limit becomes the limit at once.
+ * What a numeric field shows, and what its input and the page's keypad call. The thousands are
+ * grouped ("5.000") except while the cursor is in the field, where a dot that appears on its own
+ * would move it.
  */
-export function readNumber(raw: string, min: number, max = Infinity): TypedNumber {
-  const typed = Number(raw);
-  const value = Math.min(max, Math.max(min, Number.isFinite(typed) ? typed : 0));
-  const text = raw === "" || value === typed ? withoutLeadingZeros(raw) : String(value);
-  return { text, value };
-}
-
-/** The `value`, `onChange` and `onBlur` of a text input that holds a Brazilian decimal. */
-export function useDecimalField(value: number, onChange: (n: number) => void, min = 0) {
+export function useDecimalField(
+  value: number,
+  onChange: (n: number) => void,
+  { min = 0, max = Infinity }: { min?: number; max?: number } = {},
+) {
   const [typed, setTyped] = useState<TypedNumber | null>(null);
-  const printed = (Number.isFinite(value) ? value : 0).toString().replace(".", ",");
+  const [isFocused, setIsFocused] = useState(false);
+  const text = textInProgress(typed, value) ?? printDecimal(value);
+
+  function enter(raw: string) {
+    const next = readDecimal(raw, min, max);
+    setTyped(next);
+    onChange(next.value);
+  }
 
   return {
-    value: textInProgress(typed, value) ?? printed,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-      const next = readDecimal(event.target.value, min);
-      setTyped(next);
-      onChange(next.value);
+    text,
+    enter,
+    leave: () => setTyped(null),
+    input: {
+      value: isFocused ? text : groupThousands(text),
+      onChange: (event: ChangeEvent<HTMLInputElement>) => enter(event.target.value),
+      onFocus: () => setIsFocused(true),
+      onBlur: () => {
+        setIsFocused(false);
+        setTyped(null);
+      },
     },
-    onBlur: () => setTyped(null),
   };
 }

@@ -1,24 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { CalculatorLayout } from "@/components/calculator/CalculatorLayout";
-import { CurrencyInput, SelectField } from "@/components/calculator/fields";
+import { CalculatorLayout, FormEnd } from "@/components/calculator/CalculatorLayout";
 import {
-  DisclaimerBox,
-  ResultSummaryCard,
-  SimpleBarChart,
-  WarningList,
-} from "@/components/calculator/results";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
+  CheckboxField,
+  CurrencyInput,
+  SelectField,
+  TextField,
+} from "@/components/calculator/fields";
+import { CompositionChart, DisclaimerBox } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { SUBSCRIPTION_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { STREAMING_ANNUAL_PLANS } from "@/data/streaming-annual-plans";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { formatBRL, formatLongDate } from "@/lib/format";
 import {
   buildAnnualPlanTable,
@@ -35,25 +34,8 @@ const DESCRIPTION =
   "Some streaming, aplicativos, academia, software e cursos para visualizar o gasto mensal, anual e a economia possível.";
 let id = 0;
 const nextId = () => `subscription-${++id}`;
-const defaults = (): SubscriptionInput[] => [
-  {
-    id: nextId(),
-    name: "Streaming",
-    category: "Entretenimento",
-    value: 39.9,
-    cycle: "monthly",
-    keep: true,
-  },
-  { id: nextId(), name: "Academia", category: "Saúde", value: 99.9, cycle: "monthly", keep: true },
-  {
-    id: nextId(),
-    name: "Software",
-    category: "Produtividade",
-    value: 240,
-    cycle: "annual",
-    keep: true,
-  },
-];
+const defaults = (): SubscriptionInput[] =>
+  SUBSCRIPTION_DEFAULTS.map((item) => ({ ...item, id: nextId() }));
 // Every figure the FAQ and the table quote comes from the calculator or a service's own page.
 const DEFAULT_RESULT = calculateSubscriptions(defaults());
 const PLAN_TABLE = buildAnnualPlanTable(STREAMING_ANNUAL_PLANS.plans);
@@ -189,122 +171,118 @@ function SubscriptionsPage() {
     );
   const shareText = `Minhas assinaturas somam ${formatBRL(result.monthlyTotal)} por mês e ${formatBRL(result.annualTotal)} por ano.`;
 
-  const form = (
-    <form className="space-y-6" onSubmit={(event) => event.preventDefault()}>
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-lg">Suas assinaturas</h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() =>
-            setItems((current) => [
-              ...current,
-              {
-                id: nextId(),
-                name: "Nova assinatura",
-                category: "Outros",
-                value: 0,
-                cycle: "monthly",
-                keep: true,
-              },
-            ])
-          }
-        >
-          <Plus /> Adicionar
-        </Button>
-      </div>
-      <ul className="space-y-4">
-        {items.map((item) => (
-          <li key={item.id} className="space-y-4 rounded-xl border border-border p-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor={`name-${item.id}`}>Nome</Label>
-                <Input
-                  id={`name-${item.id}`}
-                  value={item.name}
-                  onChange={(e) => update(item.id, { name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor={`category-${item.id}`}>Categoria</Label>
-                <Input
-                  id={`category-${item.id}`}
-                  value={item.category}
-                  onChange={(e) => update(item.id, { category: e.target.value })}
-                />
-              </div>
-              <CurrencyInput
-                label="Valor cobrado"
-                value={item.value}
-                onChange={(value) => update(item.id, { value })}
-              />
-              <SelectField
-                label="Frequência"
-                value={item.cycle}
-                onChange={(value) => update(item.id, { cycle: value as BillingCycle })}
-                options={[
-                  { value: "weekly", label: "Semanal" },
-                  { value: "monthly", label: "Mensal" },
-                  { value: "quarterly", label: "Trimestral" },
-                  { value: "annual", label: "Anual" },
-                ]}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={item.keep}
-                  onChange={(e) => update(item.id, { keep: e.target.checked })}
-                />
-                Manter esta assinatura
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() =>
-                  setItems((current) => current.filter((candidate) => candidate.id !== item.id))
-                }
-              >
-                <Trash2 /> Remover
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <DisclaimerBox>
-        Os valores são fornecidos por você. Não usamos preços externos de serviços ou plataformas.
-      </DisclaimerBox>
-      <ResetButton onReset={() => setItems(defaults())} />
-    </form>
-  );
-
-  const resultBlock = (
-    <div className="space-y-3">
-      <ResultSummaryCard
-        title="Total mensal"
-        value={formatBRL(result.monthlyTotal)}
-        tone="primary"
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <ResultSummaryCard title="Total anual" value={formatBRL(result.annualTotal)} />
-        <ResultSummaryCard title="Economia anual" value={formatBRL(result.annualSavings)} />
-      </div>
-      <ResultSummaryCard title="Projeção em 5 anos" value={formatBRL(result.fiveYearTotal)} />
-      <WarningList warnings={items.length ? [] : ["Adicione pelo menos uma assinatura."]} />
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton text={shareText} />
-        <ShareResultButton title={PAGE_TITLE} text={shareText} />
-      </div>
-    </div>
-  );
+  function add() {
+    const item: SubscriptionInput = {
+      id: nextId(),
+      name: "Nova assinatura",
+      category: "Outros",
+      value: 0,
+      cycle: "monthly",
+      keep: true,
+    };
+    setItems((current) => [...current, item]);
+  }
 
   return (
-    <CalculatorLayout title={PAGE_TITLE} description={DESCRIPTION} form={form} result={resultBlock}>
-      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-        <SimpleBarChart
+    <CalculatorLayout
+      title={PAGE_TITLE}
+      description={DESCRIPTION}
+      result={{
+        title: "Total mensal",
+        value: formatBRL(result.monthlyTotal),
+        secondaryLabel: "Total anual",
+        secondaryValue: formatBRL(result.annualTotal),
+      }}
+      form={
+        <>
+          <h2 className="mb-5 text-[1.5rem]">Suas assinaturas</h2>
+          <ul>
+            {items.map((item) => (
+              <li key={item.id} className="form-section">
+                <div className="form-fields !mt-0">
+                  <TextField
+                    id={`name-${item.id}`}
+                    label="Nome"
+                    value={item.name}
+                    onChange={(name) => update(item.id, { name })}
+                  />
+                  <TextField
+                    id={`category-${item.id}`}
+                    label="Categoria"
+                    value={item.category}
+                    onChange={(category) => update(item.id, { category })}
+                  />
+                  <CurrencyInput
+                    label="Valor cobrado"
+                    displayLabel={`${item.name}: valor cobrado`}
+                    value={item.value}
+                    onChange={(value) => update(item.id, { value })}
+                  />
+                  <SelectField
+                    label="Frequência"
+                    value={item.cycle}
+                    onChange={(value) => update(item.id, { cycle: value as BillingCycle })}
+                    options={[
+                      { value: "weekly", label: "Semanal" },
+                      { value: "monthly", label: "Mensal" },
+                      { value: "quarterly", label: "Trimestral" },
+                      { value: "annual", label: "Anual" },
+                    ]}
+                  />
+                </div>
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <CheckboxField
+                    label="Manter esta assinatura"
+                    checked={item.keep}
+                    onChange={(keep) => update(item.id, { keep })}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setItems((current) => current.filter((candidate) => candidate.id !== item.id))
+                    }
+                  >
+                    <Trash2 aria-hidden /> Remover
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="pb-8 pt-1">
+            <Button type="button" variant="outline" onClick={add}>
+              <Plus aria-hidden /> Adicionar
+            </Button>
+          </div>
+          <FormEnd onReset={() => setItems(defaults())}>
+            <DisclaimerBox>
+              Os valores são fornecidos por você. Não usamos preços externos de serviços ou
+              plataformas.
+            </DisclaimerBox>
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Suas assinaturas",
+              rows: [
+                { label: "Total anual", value: formatBRL(result.annualTotal) },
+                { label: "Economia anual", value: formatBRL(result.annualSavings) },
+                { label: "Projeção em 5 anos", value: formatBRL(result.fiveYearTotal) },
+                { label: "Total mensal", value: formatBRL(result.monthlyTotal), isFinal: true },
+              ],
+            },
+          ]}
+          warnings={items.length ? [] : ["Adicione pelo menos uma assinatura."]}
+          copyText={shareText}
+          share={{ title: PAGE_TITLE, text: shareText }}
+        />
+      }
+      side={
+        <CompositionChart
           rows={result.items
             .filter((item) => item.keep)
             .map((item) => ({
@@ -315,7 +293,8 @@ function SubscriptionsPage() {
             }))}
           title="Custo mensal por assinatura"
         />
-      </section>
+      }
+    >
       <Prose collapsibleTitle="Saiba mais sobre assinaturas">
         <h2>Por que acompanhar assinaturas?</h2>
         <p>
@@ -334,11 +313,9 @@ function SubscriptionsPage() {
         </p>
       </Prose>
       <AnnualPlanSection />
-      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
-        <FAQSection items={FAQ} />
-        <RelatedCalculators slugs={["morar-sozinho", "conta-de-luz", "custo-pet"]} />
-        <RelatedPosts slugs={relatedPostsFor("assinaturas")} />
-      </div>
+      <FAQSection items={FAQ} />
+      <RelatedCalculators slugs={["morar-sozinho", "conta-de-luz", "custo-pet"]} />
+      <RelatedPosts slugs={relatedPostsFor("assinaturas")} />
     </CalculatorLayout>
   );
 }
@@ -354,48 +331,39 @@ function AnnualPlanSection() {
         tabela foi calculada pela própria calculadora com os preços das páginas oficiais em{" "}
         {PRICES_CHECKED}.
       </p>
-      <ScrollRegion
-        labelledBy="assinaturas-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[620px] text-sm">
+      <ScrollRegion labelledBy="assinaturas-table-caption">
+        <table>
           <caption id="assinaturas-table-caption" className="sr-only">
             Plano mensal e anual de serviços de streaming e a partir de quantos meses o anual
             compensa
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Serviço e plano
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Serviço e plano</th>
+              <th scope="col" className="text-right">
                 Mensal
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Anual
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Economia no ano
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Anual compensa a partir de
               </th>
             </tr>
           </thead>
           <tbody>
             {PLAN_TABLE.map((row) => (
-              <tr key={`${row.service}-${row.plan}`} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {row.plan ? `${row.service} ${row.plan}` : row.service}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.monthly)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.annual)}</td>
-                <td className="px-3 py-2 text-right">
+              <tr key={`${row.service}-${row.plan}`}>
+                <th scope="row">{row.plan ? `${row.service} ${row.plan}` : row.service}</th>
+                <td className="text-right">{formatBRL(row.monthly)}</td>
+                <td className="text-right">{formatBRL(row.annual)}</td>
+                <td className="text-right">
                   {formatBRL(row.yearlySaving)} ({percent(row.savingShare)})
                 </td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {months(row.breakEvenMonths)} meses
-                </td>
+                <td className="text-right font-semibold">{months(row.breakEvenMonths)} meses</td>
               </tr>
             ))}
           </tbody>

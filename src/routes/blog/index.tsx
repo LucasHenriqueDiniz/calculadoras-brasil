@@ -1,8 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Newspaper } from "lucide-react";
-import { PageShell } from "@/components/layout/PageShell";
+import { ArrowRight } from "lucide-react";
+import { keyTone } from "@/components/calculator/keyTone";
+import { PostRow } from "@/components/calculator/RelatedPosts";
+import { PageHeader, PageShell } from "@/components/layout/PageShell";
+import { Band } from "@/components/layout/Prose";
+import { buttonVariants } from "@/components/ui/button";
 import { calculators } from "@/data/calculators";
-import { listBlogPosts, type BlogPost } from "@/lib/blog";
+import { listBlogPosts } from "@/lib/blog";
 import { absoluteUrl } from "@/lib/site";
 
 const DESCRIPTION =
@@ -69,85 +73,37 @@ export const Route = createFileRoute("/blog/")({
   component: BlogIndex,
 });
 
-function PostCard({ post }: { post: BlogPost }) {
-  return (
-    <a
-      href={`/blog/${post.slug}`}
-      className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)]"
-    >
-      <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-          <BookOpen className="h-5 w-5" aria-hidden />
-        </span>
-        <h3 className="font-display text-base font-semibold leading-snug text-foreground">
-          {post.title}
-        </h3>
-      </div>
-
-      <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
-        {post.description}
-      </p>
-
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/70 pt-3">
-        <span className="text-xs text-muted-foreground">{post.readingTime} min de leitura</span>
-        <span className="inline-flex items-center gap-1 text-sm font-medium text-primary">
-          Ler
-          <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
-        </span>
-      </div>
-    </a>
-  );
-}
-
 function BlogIndex() {
   return (
     <PageShell>
-      <section className="relative overflow-hidden border-b border-border bg-surface">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-primary-soft/40 [mask-image:radial-gradient(60%_100%_at_50%_0,black,transparent)]"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-          <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-            <Newspaper className="h-3.5 w-3.5" aria-hidden /> Blog
-          </p>
-          <h1 className="max-w-2xl text-balance font-display text-4xl text-foreground sm:text-5xl">
-            As contas por trás das calculadoras
-          </h1>
-          <p className="mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground">
-            {DESCRIPTION}
-          </p>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {posts.length} textos publicados até aqui.
-          </p>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Blog"
+        title="As contas por trás das calculadoras"
+        description={DESCRIPTION}
+        meta={<p>{posts.length} textos publicados até aqui.</p>}
+      />
 
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+      <div className="page pt-6 lg:pt-10">
         {sections.map(({ calculator, items }) => (
-          <section key={calculator.slug} className="mb-14 last:mb-0">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-              <h2 className="font-display text-2xl text-foreground">{calculator.shortTitle}</h2>
-              <Link
-                to={calculator.path}
-                className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                Abrir a calculadora <ArrowRight className="h-4 w-4" aria-hidden />
+          <section key={calculator.slug} className="band first:border-t-0 max-lg:gap-y-7">
+            <div>
+              <h2>{calculator.shortTitle}</h2>
+              <p className="mt-3 text-muted-foreground">{calculator.tagline}.</p>
+              <Link to={calculator.path} className={`key mt-4 ${keyTone(calculator)}`}>
+                <calculator.icon aria-hidden /> Abrir a calculadora
               </Link>
             </div>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{calculator.tagline}.</p>
-            <ul className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="post-rows">
               {items.map((post) => (
                 <li key={post.slug}>
-                  <PostCard post={post} />
+                  <PostRow post={post} titleAs="h3" />
                 </li>
               ))}
             </ul>
           </section>
         ))}
 
-        <div className="mt-4 space-y-5 text-pretty leading-relaxed text-foreground/85">
-          <h2 className="font-display text-2xl text-foreground">Como este blog é escrito</h2>
+        <Band title="Como este blog é escrito">
           <p>
             Cada texto aqui existe para explicar a conta que uma calculadora do site faz por baixo
             do capô. Quando uma calculadora devolve um número, a pergunta seguinte costuma ser
@@ -166,22 +122,16 @@ function BlogIndex() {
             publicada aqui deve ser tratada como valor final para fins de declaração, pagamento ou
             contrato.
           </p>
-        </div>
+        </Band>
 
-        <div className="mt-12 rounded-2xl border border-border bg-surface p-8 text-center shadow-[var(--shadow-card)]">
-          <h2 className="font-display text-xl font-semibold text-foreground">
-            Prefere ir direto ao número?
-          </h2>
-          <p className="mx-auto mt-3 max-w-md text-muted-foreground">
-            As calculadoras rodam no navegador, sem cadastro, com os seus próprios valores.
+        <Band title="Prefere ir direto ao número?">
+          <p>As calculadoras rodam no navegador, sem cadastro, com os seus próprios valores.</p>
+          <p>
+            <Link to="/calculadoras" className={buttonVariants()}>
+              Ver todas as calculadoras <ArrowRight aria-hidden />
+            </Link>
           </p>
-          <Link
-            to="/calculadoras"
-            className="mt-6 inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 font-semibold text-primary-foreground transition hover:opacity-90"
-          >
-            Ver todas as calculadoras <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
-        </div>
+        </Band>
       </div>
     </PageShell>
   );

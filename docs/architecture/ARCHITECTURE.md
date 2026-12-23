@@ -45,10 +45,13 @@ src/
     public-data/        browser-side client for the two public-data endpoints
     seo-pages.ts        37 paths + per-page lastmod. Drives BOTH the sitemap and the prerender
     structured-data.ts  JSON-LD builders (WebApplication, BreadcrumbList, FAQPage)
-    useDecimalField.ts  usePersistedState.ts
+    useDecimalField.ts  usePersistedState.ts  keypad.ts
     site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts  reference-year.ts
+    hundred.ts  nearest.ts   the shares of a hundred squares, the table row nearest a value
   data/
     calculators.ts      metadata for the 12 calculators, keyed by slug
+    calculator-defaults.ts  the example each calculator opens with
+    calculator-examples.ts  the same examples, calculated, for the home page's display
     aneel-*.ts  anp-*.ts  GENERATED snapshots of the public data (scripts/refresh-*.mjs)
   routes/               THE DRIVING SIDE. TanStack Start file-based routing
     __root.tsx          the only root layout
@@ -63,11 +66,14 @@ src/
     edge-cache.ts       Cloudflare Cache API, keyed on the validated lookup
     normalization.ts  responses.ts  validation.ts  states.ts
   components/
-    calculator/         9 shared calculator components
+    calculator/         the machine of every calculator: layout, display, fields, tape, charts
+    calculator/keypad/  the on-screen keypad and which field it writes in
     ui/                 6 shadcn primitives, the ones a page uses
     layout/  content/  public-data/
   routeTree.gen.ts      GENERATED. Never edited by hand
-  router.tsx  styles.css
+  router.tsx
+  styles.css            fonts, colour tokens and the base elements
+  device.css            the parts of the design: .machine .lcd .key .tape .fanfold .sheet (D10)
   build-constants.d.ts  __BUILD_YEAR__, the one build-time constant (vite.config.ts)
 ```
 
@@ -159,6 +165,35 @@ port contract here: both adapters return it, the client consumes it, and the dis
 ## Decisions
 
 _Context, decision, and what it rules out. Newest first. A superseded entry stays, marked._
+
+### D10 — The site is drawn as one calculator
+
+**Status: proposed 2026-12-23.** Binding when the owner merges the PR that adds it. D9 stays reserved
+for the reading of D8's pilot.
+
+**Context.** The owner chose this direction over the current look and one alternative, both drawn for
+this site. The old look was the default of its component library: a white card for each thing, with
+nothing that said "calculator" or told one page from another.
+
+**Decision.** Every page is made of four objects, and each has one job:
+
+1. **The machine and its display** (`.machine`, `.lcd`) say what matters now: the page's title, or a
+   calculator's result.
+2. **Keys** (`.key`) are the only things to press. Cream is about spending, mint about a salary and its
+   taxes, sun is the next step. Nothing that cannot be pressed looks like a key.
+3. **Paper** is what gets read: the result as a tape, a table on fanfold paper, a long text on a sheet.
+4. **The desk** is the page itself. Sections on it are divided by a dashed line, not boxed.
+
+Figures are set in Martian Mono, everything else in Rubik. On a touch screen the machine's keypad
+replaces the phone's keyboard in numeric fields, with a key that gives the phone's own back.
+
+**Rules out.**
+
+- A card around a section, or one surface nested in another.
+- A second colour for "press here", or a decorative key.
+- A new visual component with its own colours: `src/styles.css` holds every colour of the site.
+- Figures on the home page's display that a calculator does not produce. They come from
+  `calculator-examples.ts`, which runs each calculator with the values it opens with.
 
 ### D8 — Traffic comes from pages built on the site's own public data, piloted before they scale
 
@@ -456,6 +491,9 @@ The violations that exist right now.
           `ApplianceTableSection` and the constants only they read — moved to
           `src/components/calculator/electricity/`, and the route file is now **707 lines**.
           `calculadora-custo-carro.tsx` and the form/result sub-components are untouched.
+          (Since 2026-12-23 the result sub-components are `ElectricityTape` and `CarCostTape`, thin
+          calls to the shared `ResultTape`, and the defaults live in
+          `src/data/calculator-defaults.ts`.)
 
 - [x] **`blog/quanto-custa-morar-sozinho.tsx` is 278 lines** ✅ Closed 2026-10-19: the article was
       merged into its calculator with a 301 (D5). It was 278 lines, up from 147. Introduced 2026-09-10

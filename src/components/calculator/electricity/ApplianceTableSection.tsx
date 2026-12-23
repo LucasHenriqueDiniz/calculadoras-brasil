@@ -1,4 +1,4 @@
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { EXAMPLE_TARIFF } from "@/lib/calculators/electricityBill";
 import { formatBRL } from "@/lib/format";
@@ -13,47 +13,38 @@ export function ApplianceTableSection() {
         a tarifa de exemplo de {formatBRL(EXAMPLE_TARIFF)} por kWh. Ela está em ordem de consumo: os
         primeiros da lista são onde a economia rende mais.
       </p>
-      <ScrollRegion
-        labelledBy="typical-use-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[560px] text-sm">
+      <ScrollRegion labelledBy="typical-use-table-caption">
+        <table>
           <caption id="typical-use-table-caption" className="sr-only">
             Consumo e custo mensal por aparelho, uso típico
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Aparelho
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Aparelho</th>
+              <th scope="col" className="text-right">
                 Potência
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Uso típico
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Consumo por mês
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Custo por mês
               </th>
             </tr>
           </thead>
           <tbody>
             {PRESET_TABLE.map((row) => (
-              <tr key={row.name} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {row.name}
-                </th>
-                <td className="px-3 py-2 text-right">{row.watts.toLocaleString("pt-BR")} W</td>
-                <td className="px-3 py-2 text-right">
+              <tr key={row.name}>
+                <th scope="row">{row.name}</th>
+                <td className="text-right">{row.watts.toLocaleString("pt-BR")} W</td>
+                <td className="text-right">
                   {row.hoursPerDay.toLocaleString("pt-BR")} h × {row.daysPerMonth} dias
                 </td>
-                <td className="px-3 py-2 text-right">{kwh(row.kwhPerMonth)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.cost)}
-                </td>
+                <td className="text-right">{kwh(row.kwhPerMonth)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.cost)}</td>
               </tr>
             ))}
           </tbody>

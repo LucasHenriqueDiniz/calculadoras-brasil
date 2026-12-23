@@ -1,65 +1,76 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./device.css" layer(components);
 
+/* Rubik reads, Martian Mono counts: it sets the figures on the display, the tape and the tables. */
 @font-face {
-  font-family: "Inter";
+  font-family: "Rubik";
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+  font-weight: 300 900;
+  src: url("@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2")
     format("woff2-variations");
 }
 
 @font-face {
-  font-family: "Plus Jakarta Sans";
+  font-family: "Martian Mono";
   font-style: normal;
   font-display: swap;
-  font-weight: 200 800;
-  src: url("@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2")
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  src: url("@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2")
     format("woff2-variations");
 }
 
-@custom-variant dark (&:is(.dark *));
+/* Local fonts stretched to the width of the web font, so the text does not reflow when it arrives. */
+@font-face {
+  font-family: "Rubik Fallback";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 104.6%;
+  ascent-override: 89.4%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Martian Mono Fallback";
+  src: local("Courier New"), local("Cousine"), local("Liberation Mono");
+  size-adjust: 108%;
+  ascent-override: 92.6%;
+  descent-override: 25.9%;
+  line-gap-override: 0%;
+}
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
 
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
-  --color-surface-foreground: var(--surface-foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-soft: var(--primary-soft);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
+  --color-background: var(--desk);
+  --color-foreground: var(--ink);
+  --color-surface: var(--paper);
+  --color-popover: var(--paper);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--machine);
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: var(--lcd);
+  --color-muted: var(--desk-shade);
+  --color-muted-foreground: var(--ink-soft);
+  --color-accent: var(--lcd);
+  --color-accent-foreground: var(--ink);
+  --color-lcd-soft: var(--lcd-soft);
+  --color-destructive: var(--red-ink);
+  --color-warning: var(--brown-ink);
+  --color-border: var(--dash);
+  --color-input: var(--field-edge);
+  --color-ring: var(--ink);
+  --color-ring-offset-background: var(--desk);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-
-  --color-success: var(--success);
-  --color-success-foreground: var(--success-foreground);
-  --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
+  --font-sans: "Rubik", "Rubik Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Martian Mono", "Martian Mono Fallback", ui-monospace, monospace;
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -69,98 +80,47 @@
   --color-chart-6: var(--chart-6);
   --color-chart-7: var(--chart-7);
   --color-chart-8: var(--chart-8);
-
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.04), 0 4px 14px oklch(0 0 0 / 0.06);
-  --shadow-card-hover: 0 2px 4px oklch(0 0 0 / 0.05), 0 12px 28px oklch(0 0 0 / 0.1);
-  --shadow-panel: 0 1px 2px oklch(0 0 0 / 0.04), 0 10px 30px oklch(0.5 0.13 155 / 0.1);
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1rem;
 
-  /* Light sand for the background, trust green for the brand */
-  --background: oklch(0.985 0.012 95);
-  --foreground: oklch(0.21 0.025 160);
-  --surface: oklch(1 0 0);
-  --surface-foreground: oklch(0.21 0.025 160);
+  /* The desk the calculator sits on, and its own ink. */
+  --desk: #e8ecd9;
+  --desk-shade: #dbe1c8;
+  --dash: #b3bd9a;
+  --ink: #10291c;
+  --ink-soft: #435648;
+  --field-edge: #78856b;
 
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.025 160);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.025 160);
+  /* The machine: its body, its display and the three kinds of key. */
+  --machine: #0a5a37;
+  --machine-edge: #063f26;
+  --lcd: #dcefcb;
+  --lcd-soft: #37503f;
+  --cream: #fff6dc;
+  --cream-edge: #d9c993;
+  --mint: #bfe6c9;
+  --mint-edge: #83b893;
+  --sun: #ffc931;
+  --sun-edge: #cf9600;
 
-  --primary: oklch(0.5 0.13 155);
-  --primary-foreground: oklch(0.985 0.01 95);
-  --primary-soft: oklch(0.94 0.04 155);
+  /* What the machine prints. */
+  --paper: #fffef9;
+  --paper-stripe: #e4f2de;
+  --paper-dash: #b9b9a6;
+  --red-ink: #99260c;
+  --brown-ink: #7a4a00;
 
-  --secondary: oklch(0.95 0.02 95);
-  --secondary-foreground: oklch(0.25 0.03 160);
-
-  --muted: oklch(0.95 0.015 95);
-  --muted-foreground: oklch(0.5 0.02 160);
-
-  --accent: oklch(0.92 0.05 75);
-  --accent-foreground: oklch(0.25 0.04 75);
-
-  --destructive: oklch(0.55 0.2 28);
-  --destructive-foreground: oklch(0.985 0.01 95);
-
-  --success: oklch(0.5 0.13 155);
-  --success-foreground: oklch(0.985 0.01 95);
-  --warning: oklch(0.6 0.14 65);
-  --warning-foreground: oklch(0.99 0.01 95);
-
-  --border: oklch(0.9 0.015 95);
-  --input: oklch(0.92 0.013 95);
-  --ring: oklch(0.5 0.13 155);
-
-  /* Chart palette: the brand greens/teals plus a supporting gold */
-  --chart-1: oklch(0.5 0.13 155);
-  --chart-2: oklch(0.62 0.12 175);
-  --chart-3: oklch(0.7 0.13 130);
-  --chart-4: oklch(0.7 0.13 75);
-  --chart-5: oklch(0.55 0.1 200);
-  --chart-6: oklch(0.45 0.09 160);
-  --chart-7: oklch(0.78 0.1 110);
-  --chart-8: oklch(0.6 0.06 160);
-}
-
-.dark {
-  --background: oklch(0.16 0.018 160);
-  --foreground: oklch(0.96 0.012 95);
-  --surface: oklch(0.2 0.02 160);
-  --surface-foreground: oklch(0.96 0.012 95);
-  --card: oklch(0.2 0.02 160);
-  --card-foreground: oklch(0.96 0.012 95);
-  --popover: oklch(0.2 0.02 160);
-  --popover-foreground: oklch(0.96 0.012 95);
-  --primary: oklch(0.7 0.14 155);
-  --primary-foreground: oklch(0.15 0.02 160);
-  --primary-soft: oklch(0.3 0.06 155);
-  --secondary: oklch(0.27 0.02 160);
-  --secondary-foreground: oklch(0.96 0.012 95);
-  --muted: oklch(0.25 0.018 160);
-  --muted-foreground: oklch(0.7 0.018 95);
-  --accent: oklch(0.32 0.05 75);
-  --accent-foreground: oklch(0.95 0.04 75);
-  --destructive: oklch(0.65 0.2 28);
-  --destructive-foreground: oklch(0.96 0.012 95);
-  --success: oklch(0.7 0.14 155);
-  --success-foreground: oklch(0.15 0.02 160);
-  --warning: oklch(0.72 0.14 65);
-  --warning-foreground: oklch(0.16 0.02 65);
-  --border: oklch(1 0 0 / 0.1);
-  --input: oklch(1 0 0 / 0.14);
-  --ring: oklch(0.7 0.14 155);
-
-  --chart-1: oklch(0.72 0.14 155);
-  --chart-2: oklch(0.72 0.12 175);
-  --chart-3: oklch(0.78 0.13 130);
-  --chart-4: oklch(0.78 0.13 75);
-  --chart-5: oklch(0.7 0.1 200);
-  --chart-6: oklch(0.62 0.1 160);
-  --chart-7: oklch(0.82 0.1 110);
-  --chart-8: oklch(0.7 0.06 160);
+  /* In fixed order, never cycled: each neighbour stays apart for colour-blind readers. */
+  --chart-1: #0b6b41;
+  --chart-2: #e2673f;
+  --chart-3: #1f7fa3;
+  --chart-4: #d99a00;
+  --chart-5: #7a4f9a;
+  --chart-6: #3fa06f;
+  --chart-7: #a8456e;
+  --chart-8: #8a8f1f;
 }
 
 @layer base {
@@ -170,32 +130,52 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
+    scroll-padding-top: 6rem;
   }
-  a:focus-visible,
-  button:focus-visible,
-  summary:focus-visible,
-  [role="button"]:focus-visible {
-    outline: 2px solid var(--color-ring);
-    outline-offset: 2px;
-    border-radius: var(--radius-sm);
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
   }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
-    text-rendering: optimizeLegibility;
+    font-size: 1.03125rem;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
   h1,
   h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
-    letter-spacing: -0.015em;
+  h3 {
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
   h1 {
-    font-weight: 700;
+    font-size: clamp(1.7rem, 1.25rem + 1.9vw, 2.65rem);
+  }
+  h2 {
+    font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2.05rem);
+  }
+  h3 {
+    font-size: 1.18rem;
+    line-height: 1.25;
+    letter-spacing: -0.012em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { Zap } from "lucide-react";
 import { WarningList } from "@/components/calculator/results";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
-import { PageHeader, PageShell, Prose } from "@/components/layout/PageShell";
+import { PageHeader, PageShell } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
+import { buttonVariants } from "@/components/ui/button";
 import { ANEEL_TARIFF_SNAPSHOT } from "@/data/aneel-tariff-snapshot";
 import { distributorName } from "@/data/distributor-names";
 import {
@@ -230,6 +232,8 @@ function neighbourLink(row: RankedDistributor) {
   return <Link to="/tarifa-de-energia">{text}</Link>;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function HistoryChart({ entries, name }: { entries: HistoryEntry[]; name: string }) {
   const periods = entries.filter(
     (entry): entry is Extract<HistoryEntry, { kind: "period" }> => entry.kind === "period",
@@ -239,50 +243,45 @@ function HistoryChart({ entries, name }: { entries: HistoryEntry[]; name: string
   const x1 = time(periods[periods.length - 1].end);
   const max = Math.max(...periods.map((p) => p.kwh));
   const width = 640;
-  const height = 220;
-  const pad = 32;
-  const x = (date: string) => pad + ((time(date) - x0) / (x1 - x0)) * (width - 2 * pad);
-  const y = (value: number) => height - pad - (value / max) * (height - 2 * pad);
+  const height = 200;
+  const x = (date: string) => ((time(date) - x0) / (x1 - x0)) * width;
+  const y = (value: number) => height - (value / max) * (height - 8);
+  // A step from each tariff to the next, and no line across a stretch ANEEL published nothing for.
+  const line = periods
+    .map((period, i) => {
+      const isJoined = i > 0 && time(period.start) - time(periods[i - 1].end) <= DAY_MS;
+      return `${isJoined ? "L" : "M"}${x(period.start).toFixed(1)} ${y(period.kwh).toFixed(1)}H${x(period.end).toFixed(1)}`;
+    })
+    .join("");
+  const last = periods[periods.length - 1];
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`Tarifa residencial da ${name} por período, de ${kwh(periods[0].kwh)} em ${formatShortDate(periods[0].start)} a ${kwh(periods[periods.length - 1].kwh)} em ${formatShortDate(periods[periods.length - 1].start)}`}
-      className="h-auto w-full text-primary"
-    >
-      <line
-        x1={pad}
-        y1={height - pad}
-        x2={width - pad}
-        y2={height - pad}
-        className="stroke-border"
-      />
-      {periods.map((period) => (
-        <line
-          key={period.start}
-          x1={x(period.start)}
-          x2={x(period.end)}
-          y1={y(period.kwh)}
-          y2={y(period.kwh)}
-          stroke="currentColor"
-          strokeWidth={3}
-        />
-      ))}
-      <text x={pad} y={height - 10} className="fill-muted-foreground text-[11px]">
-        {periods[0].start.slice(0, 4)}
-      </text>
-      <text
-        x={width - pad}
-        y={height - 10}
-        textAnchor="end"
-        className="fill-muted-foreground text-[11px]"
-      >
-        {periods[periods.length - 1].end.slice(0, 4)}
-      </text>
-      <text x={pad} y={y(max) - 8} className="fill-muted-foreground text-[11px]">
+    <div className="chart wide">
+      <p className="figure mb-2 text-[0.86rem] text-muted-foreground" aria-hidden>
         {kwh(max)}/kWh
-      </text>
-    </svg>
+      </p>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`Tarifa residencial da ${name} por período, de ${kwh(periods[0].kwh)} em ${formatShortDate(periods[0].start)} a ${kwh(last.kwh)} em ${formatShortDate(last.start)}`}
+        className="h-auto w-full overflow-visible text-primary"
+      >
+        <path
+          d={line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={4}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </svg>
+      <p
+        className="figure mt-1 flex justify-between border-t-2 border-dashed pt-2 text-[0.86rem] text-muted-foreground"
+        aria-hidden
+      >
+        <span>{periods[0].start.slice(0, 4)}</span>
+        <span>{last.end.slice(0, 4)}</span>
+      </p>
+    </div>
   );
 }
 
@@ -303,7 +302,7 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
         data-rank={endedOn ? undefined : facts.rank}
         data-ended-on={endedOn ?? undefined}
       >
-        <div className="mx-auto max-w-3xl px-4 pt-6 sm:px-6">
+        <div className="page">
           <Breadcrumbs
             items={[{ label: "Tarifa de energia", to: "/tarifa-de-energia" }, { label: page.name }]}
           />
@@ -314,231 +313,196 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
           description={`${kwh(facts.current.kwh)} por kWh antes de impostos${endedOn ? ` na última tarifa, que valeu até ${formatShortDate(endedOn)}` : ""}, cada reajuste desde ${facts.first.start.slice(0, 4)} e quanto custa a conta de 50 a 500 kWh.`}
         />
 
-        {endedOn ? (
-          <div className="mx-auto max-w-3xl px-4 pt-8 sm:px-6">
-            <WarningList
-              items={[
-                `A última tarifa da ${page.name} valeu até ${formatShortDate(endedOn)}, e a ANEEL ainda não tinha outra em vigor em ${formatShortDate(DATE)}. Os valores desta página são os dessa última tarifa e podem mudar quando a próxima entrar em vigor.`,
-              ]}
-            />
-          </div>
-        ) : null}
-
-        <Prose>
-          <div data-narrative>
-            <p>
-              Em <time dateTime={lastmodFor(path)}>{formatLongDate(DATE)}</time>, a{" "}
-              {endedOn ? "última tarifa" : "tarifa"} residencial convencional da {page.name} era de{" "}
-              {kwh(facts.current.kwh)} por kWh antes de impostos, em vigor de{" "}
-              {formatShortDate(facts.current.start)} a {formatShortDate(facts.current.end)}
-              {reh(facts.current.resolution)}.{" "}
-              {endedOn ? null : `${rankSentence(facts)} ${stateSentence(facts, page.name)}`}
-            </p>
-            <p>
-              {yearSentence(facts)} {monthSentence(distributor.periods)}{" "}
-              {endedOn ? null : fiveYearSentence(facts)}
-            </p>
-            <p>{shareSentence(distributor.periods, endedOn ?? DATE)}</p>
-            <p>{historySentences(facts).join(" ")}</p>
-            <p>
-              {`A ${page.name} atende cerca de ${consumers} milhões de unidades consumidoras residenciais, segundo o SAMP da ANEEL de ${SAMP_MONTH.slice(5)}/${SAMP_MONTH.slice(0, 4)}.`}
-            </p>
-          </div>
-
-          <h2>Histórico da tarifa desde {facts.first.start.slice(0, 4)}</h2>
-          <HistoryChart entries={history} name={page.name} />
-        </Prose>
-
-        <div className="mx-auto max-w-5xl px-4 sm:px-6">
-          <ScrollRegion
-            labelledBy="tariff-history-table-caption"
-            className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-          >
-            <table className="w-full min-w-[720px] text-sm" data-table="history">
-              <caption id="tariff-history-table-caption" className="sr-only">
-                Tarifa residencial B1 da {page.name} em cada período publicado pela ANEEL
-              </caption>
-              <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2.5">
-                    Período
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    R$/kWh
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    TUSD
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    TE
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    vs. anterior
-                  </th>
-                  <th scope="col" className="px-3 py-2.5">
-                    Resolução
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((entry) =>
-                  entry.kind === "gap" ? (
-                    <tr
-                      key={`gap-${entry.start}`}
-                      data-gap-start={entry.start}
-                      data-gap-end={entry.end}
-                      className="border-t border-border/70 text-muted-foreground"
-                    >
-                      <td className="px-3 py-2">
-                        {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
-                      </td>
-                      <td className="px-3 py-2" colSpan={5}>
-                        sem tarifa publicada pela ANEEL
-                      </td>
-                    </tr>
-                  ) : (
-                    <tr
-                      key={entry.start}
-                      data-period-start={entry.start}
-                      data-period-end={entry.end}
-                      className="border-t border-border/70"
-                    >
-                      <td className="px-3 py-2">
-                        {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums" data-cell="kwh">
-                        {kwh(entry.kwh)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatNumber(entry.tusdKwh, 5)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatNumber(entry.teKwh, 5)}
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {entry.changePct === null ? "—" : pct(entry.changePct)}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">
-                        {entry.resolution ? `REH ${entry.resolution}` : "—"}
-                      </td>
-                    </tr>
-                  ),
-                )}
-              </tbody>
-            </table>
-          </ScrollRegion>
-        </div>
-
-        <Prose>
-          <h2>Na tabela nacional</h2>
+        <div className="page pt-9 lg:pt-14">
           {endedOn ? (
-            <p>
-              Sem tarifa em vigor, a {page.name} fica fora do{" "}
-              <Link to="/tarifa-de-energia">ranking das {RANKED.length} distribuidoras</Link> até a
-              próxima entrar em vigor.
-            </p>
-          ) : (
-            <p>
-              Logo acima, mais cara: {facts.above ? neighbourLink(facts.above) : "nenhuma"}. Logo
-              abaixo, mais barata: {facts.below ? neighbourLink(facts.below) : "nenhuma"}. A tabela
-              completa está no{" "}
-              <Link to="/tarifa-de-energia">ranking das {facts.count} distribuidoras</Link>.
-            </p>
-          )}
-
-          <h2>Outras distribuidoras</h2>
-          <p>
-            O histórico das outras distribuidoras com mais consumidores residenciais:{" "}
-            {DISTRIBUTOR_PAGES.filter((other) => other.slug !== page.slug).map((other, i, all) => (
-              <span key={other.slug}>
-                <Link to="/tarifa-de-energia/$slug" params={{ slug: other.slug }}>
-                  {other.name}
-                </Link>
-                {i < all.length - 1 ? ", " : "."}
-              </span>
-            ))}
-          </p>
-
-          <h2>Quanto custa a conta, pela tarifa</h2>
-          <p>
-            O valor de cada consumo mensal na {endedOn ? "última tarifa" : "tarifa"} da {page.name},
-            antes de impostos e bandeira. Para outro consumo, ou para somar aparelho por aparelho,
-            use a <Link to="/calculadora-conta-de-luz">calculadora de conta de luz</Link>.
-          </p>
-        </Prose>
-
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          <ScrollRegion
-            labelledBy="tariff-bill-table-caption"
-            className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-          >
-            <table className="w-full text-sm" data-table="bill">
-              <caption id="tariff-bill-table-caption" className="sr-only">
-                Custo da energia por consumo mensal na tarifa da {page.name}, sem impostos
-              </caption>
-              <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th scope="col" className="px-3 py-2.5">
-                    Consumo no mês
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 text-right">
-                    Pela tarifa
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {bills.map((row) => (
-                  <tr key={row.kwh} data-kwh-level={row.kwh} className="border-t border-border/70">
-                    <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                      {row.kwh} kWh
-                    </th>
-                    <td className="px-3 py-2 text-right tabular-nums" data-cell="cost">
-                      {brl(row.cost)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </ScrollRegion>
-        </div>
-
-        <Prose>
-          <h2>O que não está no preço</h2>
-          <p>
-            A tarifa homologada pela ANEEL não inclui ICMS, PIS e Cofins, a bandeira tarifária do
-            mês nem a contribuição de iluminação pública, cobrada pelo município. Todos entram na
-            fatura, então o valor por kWh da sua conta é maior que o desta página.
-          </p>
-
-          <h2>De onde vêm os números</h2>
-          <p>
-            Do conjunto Tarifas de Aplicação das Distribuidoras de Energia Elétrica, dos dados
-            abertos da ANEEL (licença ODbL), lido em {formatShortDate(DATE)}: tarifa B1 residencial
-            convencional, TUSD mais TE. Quando a ANEEL repete a mesma tarifa, com a mesma resolução,
-            em dois registros seguidos, a tabela mostra um período só. O nome comercial foi
-            conferido em {formatShortDate(DATE)}{" "}
-            <a href={page.nameSource} target="_blank" rel="noreferrer">
-              nesta fonte
-            </a>
-            .
-          </p>
-
-          <h2>Perguntas frequentes</h2>
-          {faq.map((item) => (
-            <div key={item.question}>
-              <h3>{item.question}</h3>
-              <p>{item.answer}</p>
+            <div className="note mb-8 max-w-[68ch]">
+              <WarningList
+                warnings={[
+                  `A última tarifa da ${page.name} valeu até ${formatShortDate(endedOn)}, e a ANEEL ainda não tinha outra em vigor em ${formatShortDate(DATE)}. Os valores desta página são os dessa última tarifa e podem mudar quando a próxima entrar em vigor.`,
+                ]}
+              />
             </div>
-          ))}
-        </Prose>
+          ) : null}
 
-        <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
-          <Link
-            to="/calculadora-conta-de-luz"
-            className="group inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
-          >
+          <Prose>
+            <div className="prose" data-narrative>
+              <p>
+                Em <time dateTime={lastmodFor(path)}>{formatLongDate(DATE)}</time>, a{" "}
+                {endedOn ? "última tarifa" : "tarifa"} residencial convencional da {page.name} era
+                de {kwh(facts.current.kwh)} por kWh antes de impostos, em vigor de{" "}
+                {formatShortDate(facts.current.start)} a {formatShortDate(facts.current.end)}
+                {reh(facts.current.resolution)}.{" "}
+                {endedOn ? null : `${rankSentence(facts)} ${stateSentence(facts, page.name)}`}
+              </p>
+              <p>
+                {yearSentence(facts)} {monthSentence(distributor.periods)}{" "}
+                {endedOn ? null : fiveYearSentence(facts)}
+              </p>
+              <p>{shareSentence(distributor.periods, endedOn ?? DATE)}</p>
+              <p>{historySentences(facts).join(" ")}</p>
+              <p>
+                {`A ${page.name} atende cerca de ${consumers} milhões de unidades consumidoras residenciais, segundo o SAMP da ANEEL de ${SAMP_MONTH.slice(5)}/${SAMP_MONTH.slice(0, 4)}.`}
+              </p>
+            </div>
+
+            <h2>Histórico da tarifa desde {facts.first.start.slice(0, 4)}</h2>
+            <HistoryChart entries={history} name={page.name} />
+            <ScrollRegion labelledBy="tariff-history-table-caption">
+              <table data-table="history">
+                <caption id="tariff-history-table-caption" className="sr-only">
+                  Tarifa residencial B1 da {page.name} em cada período publicado pela ANEEL
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Período</th>
+                    <th scope="col" className="text-right">
+                      R$/kWh
+                    </th>
+                    <th scope="col" className="text-right">
+                      TUSD
+                    </th>
+                    <th scope="col" className="text-right">
+                      TE
+                    </th>
+                    <th scope="col" className="text-right">
+                      vs. anterior
+                    </th>
+                    <th scope="col">Resolução</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((entry) =>
+                    entry.kind === "gap" ? (
+                      <tr
+                        key={`gap-${entry.start}`}
+                        data-gap-start={entry.start}
+                        data-gap-end={entry.end}
+                      >
+                        <th scope="row">
+                          {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
+                        </th>
+                        <td colSpan={5}>sem tarifa publicada pela ANEEL</td>
+                      </tr>
+                    ) : (
+                      <tr
+                        key={entry.start}
+                        data-period-start={entry.start}
+                        data-period-end={entry.end}
+                      >
+                        <th scope="row">
+                          {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
+                        </th>
+                        <td className="text-right" data-cell="kwh">
+                          {kwh(entry.kwh)}
+                        </td>
+                        <td className="text-right">{formatNumber(entry.tusdKwh, 5)}</td>
+                        <td className="text-right">{formatNumber(entry.teKwh, 5)}</td>
+                        <td className="text-right">
+                          {entry.changePct === null ? "—" : pct(entry.changePct)}
+                        </td>
+                        <td>{entry.resolution ? `REH ${entry.resolution}` : "—"}</td>
+                      </tr>
+                    ),
+                  )}
+                </tbody>
+              </table>
+            </ScrollRegion>
+
+            <h2>Na tabela nacional</h2>
+            {endedOn ? (
+              <p>
+                Sem tarifa em vigor, a {page.name} fica fora do{" "}
+                <Link to="/tarifa-de-energia">ranking das {RANKED.length} distribuidoras</Link> até
+                a próxima entrar em vigor.
+              </p>
+            ) : (
+              <p>
+                Logo acima, mais cara: {facts.above ? neighbourLink(facts.above) : "nenhuma"}. Logo
+                abaixo, mais barata: {facts.below ? neighbourLink(facts.below) : "nenhuma"}. A
+                tabela completa está no{" "}
+                <Link to="/tarifa-de-energia">ranking das {facts.count} distribuidoras</Link>.
+              </p>
+            )}
+
+            <h2>Outras distribuidoras</h2>
+            <p>
+              O histórico das outras distribuidoras com mais consumidores residenciais:{" "}
+              {DISTRIBUTOR_PAGES.filter((other) => other.slug !== page.slug).map(
+                (other, i, all) => (
+                  <span key={other.slug}>
+                    <Link to="/tarifa-de-energia/$slug" params={{ slug: other.slug }}>
+                      {other.name}
+                    </Link>
+                    {i < all.length - 1 ? ", " : "."}
+                  </span>
+                ),
+              )}
+            </p>
+
+            <h2>Quanto custa a conta, pela tarifa</h2>
+            <p>
+              O valor de cada consumo mensal na {endedOn ? "última tarifa" : "tarifa"} da{" "}
+              {page.name}, antes de impostos e bandeira. Para outro consumo, ou para somar aparelho
+              por aparelho, use a{" "}
+              <Link to="/calculadora-conta-de-luz">calculadora de conta de luz</Link>.
+            </p>
+            <ScrollRegion labelledBy="tariff-bill-table-caption">
+              <table data-table="bill">
+                <caption id="tariff-bill-table-caption" className="sr-only">
+                  Custo da energia por consumo mensal na tarifa da {page.name}, sem impostos
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Consumo no mês</th>
+                    <th scope="col" className="text-right">
+                      Pela tarifa
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bills.map((row) => (
+                    <tr key={row.kwh} data-kwh-level={row.kwh}>
+                      <th scope="row">{row.kwh} kWh</th>
+                      <td className="text-right" data-cell="cost">
+                        {brl(row.cost)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </ScrollRegion>
+
+            <h2>O que não está no preço</h2>
+            <p>
+              A tarifa homologada pela ANEEL não inclui ICMS, PIS e Cofins, a bandeira tarifária do
+              mês nem a contribuição de iluminação pública, cobrada pelo município. Todos entram na
+              fatura, então o valor por kWh da sua conta é maior que o desta página.
+            </p>
+
+            <h2>De onde vêm os números</h2>
+            <p>
+              Do conjunto Tarifas de Aplicação das Distribuidoras de Energia Elétrica, dos dados
+              abertos da ANEEL (licença ODbL), lido em {formatShortDate(DATE)}: tarifa B1
+              residencial convencional, TUSD mais TE. Quando a ANEEL repete a mesma tarifa, com a
+              mesma resolução, em dois registros seguidos, a tabela mostra um período só. O nome
+              comercial foi conferido em {formatShortDate(DATE)}{" "}
+              <a href={page.nameSource} target="_blank" rel="noreferrer">
+                nesta fonte
+              </a>
+              .
+            </p>
+
+            <h2>Perguntas frequentes</h2>
+            {faq.map((item) => (
+              <div key={item.question} className="grid gap-1.5">
+                <h3>{item.question}</h3>
+                <p>{item.answer}</p>
+              </div>
+            ))}
+          </Prose>
+          <Link to="/calculadora-conta-de-luz" className={buttonVariants()}>
+            <Zap aria-hidden />
             Calcular a conta de luz por aparelho
-            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
           </Link>
         </div>
       </article>

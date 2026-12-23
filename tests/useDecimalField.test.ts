@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  readDecimal,
-  readNumber,
-  textInProgress,
-  type TypedNumber,
-} from "../src/lib/useDecimalField";
+import { readDecimal, textInProgress, type TypedNumber } from "../src/lib/useDecimalField";
 
 /**
  * Types into a controlled field the way React does it: each key lands on the text the last render
@@ -14,11 +9,11 @@ import {
 function typeInto(
   keys: string,
   read: (raw: string) => TypedNumber,
-  { hold = (n: number) => n, separator = "," } = {},
+  { hold = (n: number) => n } = {},
 ) {
   let value = 0;
   let typed: TypedNumber | null = { text: "", value };
-  const shown = () => textInProgress(typed, value) ?? value.toString().replace(".", separator);
+  const shown = () => textInProgress(typed, value) ?? value.toString().replace(".", ",");
 
   for (const key of keys) {
     typed = read(shown() + key);
@@ -56,13 +51,13 @@ describe("a currency field, typed one key at a time", () => {
   });
 });
 
-describe("a native number field, typed one key at a time", () => {
-  const years = (raw: string) => readNumber(raw, 1, 40);
+describe("a field with limits, typed one key at a time", () => {
+  const years = (raw: string) => readDecimal(raw, 1, 40);
 
   // "Anos até aposentadoria" printed its minimum when emptied, so 25 was typed after a 1 and the
   // 125 that made was cut to 40.
   it("does not put the minimum in front of the first digit", () => {
-    expect(typeInto("25", years, { separator: "." })).toEqual({ value: 25, shown: "25" });
+    expect(typeInto("25", years)).toEqual({ value: 25, shown: "25" });
   });
 
   it("holds the minimum while the field is empty", () => {
@@ -70,14 +65,13 @@ describe("a native number field, typed one key at a time", () => {
   });
 
   it("shows the limit as soon as a number passes it", () => {
-    expect(typeInto("45", years, { separator: "." })).toEqual({ value: 40, shown: "40" });
+    expect(typeInto("45", years)).toEqual({ value: 40, shown: "40" });
   });
 
   it("keeps the decimals", () => {
-    expect(typeInto("7.25", (raw) => readNumber(raw, 0, 20), { separator: "." })).toEqual({
-      value: 7.25,
-      shown: "7.25",
-    });
+    const rate = (raw: string) => readDecimal(raw, 0, 20);
+    expect(typeInto("7,25", rate)).toEqual({ value: 7.25, shown: "7,25" });
+    expect(typeInto("7.25", rate)).toEqual({ value: 7.25, shown: "7.25" });
   });
 });
 
@@ -90,8 +84,7 @@ describe("textInProgress", () => {
   });
 
   it("gives way when the page stores something other than what was typed", () => {
-    const wholeUnits = { hold: Math.floor, separator: "." };
-    expect(typeInto("2.5", (raw) => readNumber(raw, 1), wholeUnits)).toEqual({
+    expect(typeInto("2,5", (raw) => readDecimal(raw, 1), { hold: Math.floor })).toEqual({
       value: 2,
       shown: "2",
     });
