@@ -748,7 +748,7 @@ function ElectricityPage() {
     >
       <ConsumptionTable result={result} rows={chartRows} colorOf={applianceColor} />
 
-      <KwhPriceSection tariff={tariff} />
+      <KwhPriceSection tariff={tariff} isBeforeTaxes={tariffOrigin === "public"} />
 
       <ApplianceTableSection />
 

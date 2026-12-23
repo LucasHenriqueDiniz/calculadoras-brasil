@@ -17,14 +17,20 @@ const MEDIAN_TARIFF = ANEEL_TARIFF_SUMMARY.medianKwh;
 const MEDIAN_DATE = formatLongDate(ANEEL_TARIFF_SUMMARY.referenceDate);
 const DEFAULT_KWH = 100;
 
+/** A tariff with the decimals it has, up to ANEEL's five: at R$ 0,80 the rows would not add up. */
+const perKwh = (value: number) =>
+  `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 5 })}`;
+
 const PRICE_ROWS = kwhToReaisTable(KWH_PRICE_LEVELS, [MEDIAN_TARIFF, EXAMPLE_TARIFF]);
 
 interface KwhPriceSectionProps {
   /** The tariff in the calculator's form, so the converter and the form never disagree. */
   tariff: number;
+  /** The form's tariff came from ANEEL, which publishes it before ICMS, PIS and Cofins. */
+  isBeforeTaxes: boolean;
 }
 
-export function KwhPriceSection({ tariff }: KwhPriceSectionProps) {
+export function KwhPriceSection({ tariff, isBeforeTaxes }: KwhPriceSectionProps) {
   const [consumption, setConsumption] = useState(DEFAULT_KWH);
 
   return (
@@ -32,20 +38,22 @@ export function KwhPriceSection({ tariff }: KwhPriceSectionProps) {
       <h2>Quanto custa o kWh em reais</h2>
       <p>
         Para passar kWh para reais, multiplique o consumo pela tarifa: {kwh(DEFAULT_KWH)} a{" "}
-        {formatBRL(EXAMPLE_TARIFF)} por kWh custam{" "}
-        {formatBRL(kwhToReais(DEFAULT_KWH, EXAMPLE_TARIFF))}.
+        {perKwh(EXAMPLE_TARIFF)} por kWh custam {formatBRL(kwhToReais(DEFAULT_KWH, EXAMPLE_TARIFF))}
+        .
       </p>
       <div className="not-prose grid gap-4 rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:grid-cols-2 sm:items-end">
         <NumberInput
           label="Consumo"
           suffix="kWh"
-          decimals={1}
+          step={0.1}
           value={consumption}
           onChange={setConsumption}
-          hint={`Conta com a tarifa do formulário acima, ${formatBRL(tariff)} por kWh.`}
+          hint={`Conta com a tarifa do formulário acima, ${perKwh(tariff)} por kWh${isBeforeTaxes ? ", sem impostos" : ""}.`}
         />
         <output className="block sm:pb-7">
-          <span className="block text-sm text-muted-foreground">{kwh(consumption)} custam</span>
+          <span className="block text-sm text-muted-foreground">
+            {kwh(consumption)} custam{isBeforeTaxes ? ", sem impostos" : ""}
+          </span>
           <span className="block text-2xl font-semibold tabular-nums text-foreground">
             {formatBRL(kwhToReais(consumption, tariff))}
           </span>
@@ -65,10 +73,10 @@ export function KwhPriceSection({ tariff }: KwhPriceSectionProps) {
                 Consumo
               </th>
               <th scope="col" className="px-3 py-2.5 text-right">
-                A {formatBRL(MEDIAN_TARIFF)}, sem impostos
+                A {perKwh(MEDIAN_TARIFF)}, sem impostos
               </th>
               <th scope="col" className="px-3 py-2.5 text-right">
-                A {formatBRL(EXAMPLE_TARIFF)}, com impostos
+                A {perKwh(EXAMPLE_TARIFF)}, com impostos
               </th>
             </tr>
           </thead>
@@ -89,12 +97,12 @@ export function KwhPriceSection({ tariff }: KwhPriceSectionProps) {
         </table>
       </ScrollRegion>
       <p>
-        {formatBRL(MEDIAN_TARIFF)} é a tarifa residencial do meio entre as{" "}
-        {ANEEL_TARIFF_SUMMARY.count} distribuidoras do país, segundo a ANEEL em {MEDIAN_DATE}, antes
-        de ICMS, PIS e Cofins. {formatBRL(EXAMPLE_TARIFF)} é a tarifa de exemplo desta página, com
-        impostos. Para o valor da sua casa, veja o{" "}
-        <Link to="/tarifa-de-energia">preço do kWh da sua distribuidora</Link> ou divida o total da
-        última conta pelo consumo em kWh.
+        {perKwh(MEDIAN_TARIFF)} é a tarifa residencial do meio entre as {ANEEL_TARIFF_SUMMARY.count}{" "}
+        distribuidoras do país, segundo a ANEEL em {MEDIAN_DATE}, antes de ICMS, PIS e Cofins.{" "}
+        {perKwh(EXAMPLE_TARIFF)} é a tarifa de exemplo desta página, com impostos. Para saber quanto
+        o kWh custa na sua casa, divida o total da última conta pelo consumo em kWh. A{" "}
+        <Link to="/tarifa-de-energia">tarifa da sua distribuidora</Link> serve para comparar: é o
+        preço antes dos impostos.
       </p>
     </Prose>
   );

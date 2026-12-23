@@ -248,6 +248,9 @@ export const ANEEL_DISTRIBUTOR_SUMMARIES: Readonly<Record<string, DistributorHea
   }
 
   await moveLastmod(["/tarifa-de-energia", "/tarifa-de-energia/${page.slug}"], referenceDate);
+  // It shows the median tariff too. Its date is also moved by hand, so it takes the day of the
+  // refresh: the reference date can be earlier than the last edit.
+  await moveLastmod(["/calculadora-conta-de-luz"], new Date().toISOString().slice(0, 10));
 
   const bySource = (source) => distributors.filter((d) => d.stateSource === source).length;
   console.log(
