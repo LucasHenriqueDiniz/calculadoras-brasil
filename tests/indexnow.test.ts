@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { changedSince } from "../scripts/indexnow.ts";
+import { changedPages, datesOf } from "../scripts/indexnow.ts";
 
 const SITEMAP = `<urlset>
   <url>
@@ -12,12 +12,33 @@ const SITEMAP = `<urlset>
 </urlset>`;
 
 describe("indexnow", () => {
-  it("announces the pages changed inside the window, across a year's end", () => {
-    expect(changedSince(SITEMAP, "2027-01-01", 2)).toEqual([
+  const live = datesOf(SITEMAP);
+
+  it("reads each page's day from the sitemap", () => {
+    expect(live).toEqual({
+      "https://calculebrasil.com/": "2026-10-18",
+      "https://calculebrasil.com/a": "2026-12-30",
+      "https://calculebrasil.com/b": "2027-01-01",
+    });
+  });
+
+  it("announces what has another date than last time, however old, and new pages", () => {
+    const before = {
+      "https://calculebrasil.com/": "2026-10-17",
+      "https://calculebrasil.com/a": "2026-12-30",
+    };
+    expect(changedPages(live, before, "2027-03-01")).toEqual([
+      "https://calculebrasil.com/",
+      "https://calculebrasil.com/b",
+    ]);
+    expect(changedPages(live, live, "2027-01-01")).toEqual([]);
+  });
+
+  it("announces the recent pages when there is no last time", () => {
+    expect(changedPages(live, null, "2027-01-02")).toEqual([
       "https://calculebrasil.com/a",
       "https://calculebrasil.com/b",
     ]);
-    expect(changedSince(SITEMAP, "2027-01-04", 2)).toEqual([]);
   });
 
   it("serves the key it signs with", () => {

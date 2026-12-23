@@ -20,4 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - run: node scripts/indexnow.ts --submit
+      # The dates announced so far. A cache is never overwritten, so each run saves its own and the
+      # next one restores the newest. GitHub drops one unused for a week; the script copes without.
+      - uses: actions/cache/restore@v4
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: indexnow-
+      - run: node scripts/indexnow.ts indexnow-state.json --submit
+      - uses: actions/cache/save@v4
+        with:
+          path: indexnow-state.json
+          key: indexnow-${{ github.run_id }}-${{ github.run_attempt }}
