@@ -1,0 +1,23 @@
+name: Announce changed pages to IndexNow
+
+# Once a day and not on each push: Workers Builds publishes minutes after a push, and the script
+# reads what changed from the live sitemap.
+on:
+  schedule:
+    - cron: "20 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  indexnow:
+    name: IndexNow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/indexnow.ts --submit
