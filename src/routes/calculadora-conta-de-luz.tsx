@@ -15,6 +15,7 @@ import {
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ElectricityArticle } from "@/components/calculator/electricity/ElectricityArticle";
 import { ApplianceTableSection } from "@/components/calculator/electricity/ApplianceTableSection";
+import { KwhPriceSection } from "@/components/calculator/electricity/KwhPriceSection";
 import { FAQ } from "@/components/calculator/electricity/faq";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
@@ -49,6 +50,9 @@ const meta = getCalculator("conta-de-luz")!;
 const PAGE_TITLE = "Calculadora de conta de luz por aparelho";
 const PAGE_DESCRIPTION =
   "Calcule o consumo mensal em kWh e o custo aproximado de cada aparelho da sua casa usando potência, tempo de uso e tarifa.";
+const SEARCH_TITLE = "Calculadora de conta de luz: kWh em reais e por aparelho";
+const SEARCH_DESCRIPTION =
+  "Converta kWh em reais e veja quanto cada aparelho gasta por mês, com a tarifa da sua distribuidora ou com o valor da sua conta.";
 
 let _id = 0;
 const nextId = () => `a${++_id}_${Date.now().toString(36)}`;
@@ -497,10 +501,10 @@ function ConsumptionTable({ result, rows, colorOf }: ConsumptionTableProps) {
 export const Route = createFileRoute("/calculadora-conta-de-luz")({
   head: () => ({
     meta: [
-      { title: `${PAGE_TITLE} | Calcule Brasil` },
-      { name: "description", content: PAGE_DESCRIPTION },
-      { property: "og:title", content: PAGE_TITLE },
-      { property: "og:description", content: PAGE_DESCRIPTION },
+      { title: `${SEARCH_TITLE} | Calcule Brasil` },
+      { name: "description", content: SEARCH_DESCRIPTION },
+      { property: "og:title", content: SEARCH_TITLE },
+      { property: "og:description", content: SEARCH_DESCRIPTION },
       { property: "og:url", content: absoluteUrl(meta.path) },
       { property: "og:type", content: "website" },
     ],
@@ -743,6 +747,8 @@ function ElectricityPage() {
       result={<ElectricityResults result={result} tariff={tariff} shareText={shareText} />}
     >
       <ConsumptionTable result={result} rows={chartRows} colorOf={applianceColor} />
+
+      <KwhPriceSection tariff={tariff} />
 
       <ApplianceTableSection />
 

@@ -5,6 +5,8 @@ import {
   APPLIANCE_PRESETS,
   calculateApplianceConsumption,
   calculateElectricityBill,
+  kwhToReais,
+  kwhToReaisTable,
   typicalUseOf,
 } from "../src/lib/calculators/electricityBill";
 import { calculateSubscriptions } from "../src/lib/calculators/subscriptions";
@@ -49,6 +51,18 @@ describe("core calculators", () => {
     expect(result.monthlyTotal).toBeCloseTo(1582.85, 1);
     expect(result.annualTotal).toBeCloseTo(18_994.2, 0);
     expect(result.costPerKm).toBeCloseTo(1.98, 1);
+  });
+
+  it("converts kWh to reais at a tariff", () => {
+    expect(kwhToReais(39, 0.95)).toBeCloseTo(37.05, 2);
+    expect(kwhToReais(-5, 0.95)).toBe(0);
+    expect(kwhToReais(Number.NaN, 0.95)).toBe(0);
+
+    const [first, last] = kwhToReaisTable([50, 1000], [0.8, 0.95]);
+    expect(first.kwh).toBe(50);
+    expect(first.costs[0]).toBeCloseTo(40, 2);
+    expect(first.costs[1]).toBeCloseTo(47.5, 2);
+    expect(last.costs[1]).toBeCloseTo(950, 2);
   });
 
   it("does not divide by zero in the car cost", () => {

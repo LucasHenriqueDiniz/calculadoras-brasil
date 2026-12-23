@@ -177,3 +177,26 @@ export function typicalUseOf(name: string): TypicalUse {
   const { kwhPerMonth } = calculateApplianceConsumption({ id: name, quantity: 1, ...preset });
   return { ...preset, kwhPerMonth, cost: kwhPerMonth * EXAMPLE_TARIFF };
 }
+
+/** The monthly consumptions people look up as "N kWh em reais", from one appliance to a large house. */
+export const KWH_PRICE_LEVELS = [
+  10, 20, 30, 40, 50, 60, 80, 100, 150, 200, 250, 300, 400, 500, 1000,
+] as const;
+
+/** What `kwh` costs in R$ at `tariff` R$/kWh. The tariff decides whether taxes are in. */
+export function kwhToReais(kwh: number, tariff: number): number {
+  return safe(kwh) * safe(tariff);
+}
+
+export interface KwhPriceRow {
+  kwh: number;
+  /** R$ at each of the tariffs asked for, in their order. */
+  costs: number[];
+}
+
+export function kwhToReaisTable(
+  levels: readonly number[],
+  tariffs: readonly number[],
+): KwhPriceRow[] {
+  return levels.map((kwh) => ({ kwh, costs: tariffs.map((tariff) => kwhToReais(kwh, tariff)) }));
+}

@@ -391,6 +391,12 @@ try {
     "the appliance table must be prerendered",
   );
   assert.ok(electricityPage.includes("56,9 kWh"), "the refrigerator row must show 56,9 kWh");
+  // The kWh price table: 150 kWh at the example tariff, 150 × 0,95.
+  assert.ok(
+    electricityPage.includes("Quanto custa o kWh em reais"),
+    "the kWh price table must be prerendered",
+  );
+  assert.ok(electricityPage.includes("R$ 142,50"), "the 150 kWh row must cost R$ 142,50");
 
   // The energy article reads the same catalogue: it once gave the refrigerator 360 kWh.
   const energyArticle = textContent(
