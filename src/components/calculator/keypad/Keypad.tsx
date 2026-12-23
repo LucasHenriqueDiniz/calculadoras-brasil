@@ -117,11 +117,13 @@ export function Keypad() {
   );
 }
 
-/** The same keys at the bottom of the screen, where the phone's own keyboard would open. */
+/**
+ * The same keys at the bottom of the screen, where the phone's own keyboard would open. Only a touch
+ * screen gets them: in the prerendered page they would repeat the machine's sixteen keys.
+ */
 function DockedKeypad() {
   const store = useKeypad();
   const { active, position, count, isDocked, replacesKeyboard } = useKeypadSnapshot();
-  const isOpen = isDocked && replacesKeyboard;
 
   function openNativeKeyboard() {
     store.replaceKeyboard(false);
@@ -132,8 +134,9 @@ function DockedKeypad() {
     requestAnimationFrame(() => input.focus());
   }
 
+  if (!replacesKeyboard) return null;
   return (
-    <div className="keypad-dock" data-open={isOpen || undefined} inert={!isOpen}>
+    <div className="keypad-dock" data-open={isDocked || undefined} inert={!isDocked}>
       <div className="keypad-dock-bar">
         <button
           type="button"

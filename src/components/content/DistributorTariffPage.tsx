@@ -379,7 +379,9 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
                         data-gap-end={entry.end}
                       >
                         <th scope="row">
-                          {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
+                          {formatShortDate(entry.start)}
+                          {"\u00a0a "}
+                          {formatShortDate(entry.end)}
                         </th>
                         <td colSpan={5}>sem tarifa publicada pela ANEEL</td>
                       </tr>
@@ -390,7 +392,9 @@ export function DistributorTariffPage({ page, faq }: { page: DistributorPage; fa
                         data-period-end={entry.end}
                       >
                         <th scope="row">
-                          {formatShortDate(entry.start)} a {formatShortDate(entry.end)}
+                          {formatShortDate(entry.start)}
+                          {"\u00a0a "}
+                          {formatShortDate(entry.end)}
                         </th>
                         <td className="text-right" data-cell="kwh">
                           {kwh(entry.kwh)}
