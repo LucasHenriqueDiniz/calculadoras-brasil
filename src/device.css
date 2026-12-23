@@ -92,13 +92,14 @@
   letter-spacing: -0.03em;
 }
 
-/* The figures of a new result write themselves on the display. */
+/* The last figures of a new result write themselves on the display. Never from an empty display:
+ * the result changes with each key, and it would blink while someone types. */
 .lcd-type {
-  animation: lcd-type 0.24s steps(6) both;
+  animation: lcd-type 0.18s steps(4) both;
 }
 @keyframes lcd-type {
   from {
-    clip-path: inset(0 100% 0 0);
+    clip-path: inset(0 45% 0 0);
   }
   to {
     clip-path: inset(0);
@@ -1112,6 +1113,12 @@ body:has(.keypad-dock[data-open]) {
   text-decoration-color: var(--machine);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
+}
+/* A link on its own, outside a sentence: tall enough for a finger. */
+.link-alone {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
 }
 .link:hover,
 .prose :is(p, li, td, th) a:not(.key):hover {

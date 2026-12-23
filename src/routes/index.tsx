@@ -121,7 +121,7 @@ function HomeMachine({ examples }: { examples: Record<string, CalculatorExample>
 
 function Fact({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col items-start gap-3">
+    <li className="flex flex-col items-start gap-2">
       <h3>{title}</h3>
       {children}
     </li>
@@ -199,7 +199,7 @@ function Home() {
                 Cada ferramenta explicita fórmulas, premissas e limitações. Os resultados são
                 educativos e devem ser ajustados com os valores reais do seu orçamento.
               </p>
-              <Link to="/metodologia" className="link">
+              <Link to="/metodologia" className="link link-alone">
                 Consultar metodologia
               </Link>
             </Fact>
@@ -208,7 +208,7 @@ function Home() {
                 Quando disponível, usamos dados oficiais da ANP e da ANEEL apenas para sugerir
                 valores iniciais. A fonte, o período e a atualização aparecem junto ao campo.
               </p>
-              <Link to="/metodologia" hash="fontes" className="link">
+              <Link to="/metodologia" hash="fontes" className="link link-alone">
                 Ver fontes e limitações
               </Link>
             </Fact>
@@ -217,7 +217,7 @@ function Home() {
                 Os números digitados são processados no navegador. Consultas públicas enviam somente
                 os filtros necessários, como UF e tipo de dado.
               </p>
-              <Link to="/privacidade" className="link">
+              <Link to="/privacidade" className="link link-alone">
                 Ler política de privacidade
               </Link>
             </Fact>

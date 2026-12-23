@@ -23,15 +23,15 @@ export function SourceBadge({
   const label = `Fonte: ${sourceName}${sourcePeriod ? `, período ${sourcePeriod}` : ""}, dados de ${formattedDate}`;
 
   return (
-    <p className="field-note flex-wrap">
+    <p className="field-note flex-wrap !gap-y-0">
       {sourceUrl ? (
-        <a href={sourceUrl} target="_blank" rel="noreferrer" className="link">
+        <a href={sourceUrl} target="_blank" rel="noreferrer" className="link link-alone">
           {label}
         </a>
       ) : (
         <span>{label}</span>
       )}
-      <Link to="/metodologia" hash="fontes" className="link">
+      <Link to="/metodologia" hash="fontes" className="link link-alone">
         Ver metodologia e limitações
       </Link>
     </p>

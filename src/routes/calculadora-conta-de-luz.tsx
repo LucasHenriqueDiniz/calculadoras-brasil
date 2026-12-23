@@ -135,14 +135,14 @@ function TariffSection({
             <Link
               to="/tarifa-de-energia/$slug"
               params={{ slug: distributorPageByAgent(distributor)?.slug ?? "" }}
-              className="link"
+              className="link link-alone"
             >
               Histórico da tarifa da {distributorPageByAgent(distributor)?.name}
             </Link>{" "}
             ·{" "}
           </>
         ) : null}
-        <Link to="/tarifa-de-energia" className="link">
+        <Link to="/tarifa-de-energia" className="link link-alone">
           Comparar com as outras distribuidoras
         </Link>
       </p>
