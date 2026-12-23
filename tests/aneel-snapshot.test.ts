@@ -21,6 +21,7 @@ const { referenceDate, distributors } = ANEEL_TARIFF_SNAPSHOT;
 describe("ANEEL_TARIFF_SNAPSHOT", () => {
   it("dates /tarifa-de-energia by the snapshot it renders", () => {
     expect(lastmodFor("/tarifa-de-energia")).toBe(referenceDate);
+    expect(lastmodFor("/calculadora-conta-de-luz")! >= referenceDate).toBe(true);
   });
 
   it("places every distributor in a real state", () => {

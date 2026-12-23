@@ -39,7 +39,7 @@ Open work is in `backlog/`, as [Backlog.md](https://github.com/MrLesk/Backlog.md
 
 - Routes live in `src/routes/` and use TanStack Start file-based routing.
 - `src/lib/calculators/` is pure: no I/O, no clock, no imports from outside the directory. That is why its tests need no mocks.
-- The sitemap and the prerendering both depend on `src/lib/seo-pages.ts`. Its `lastmod` dates are kept by hand: move a page's date in the commit that changes the page. The exceptions are `/calculadora-custo-carro`, `/tarifa-de-energia` and the distributor pages when only their data changed: `scripts/refresh-*.mjs` moves those.
+- The sitemap and the prerendering both depend on `src/lib/seo-pages.ts`. Its `lastmod` dates are kept by hand: move a page's date in the commit that changes the page. The exceptions are `/calculadora-custo-carro`, `/calculadora-conta-de-luz`, `/tarifa-de-energia` and the distributor pages when only their data changed: `scripts/refresh-*.mjs` moves those.
 - The SEO smoke test must cover any new public route, in `tests/seo-smoke.mjs`.
 - Preserve the absolute canonical, Open Graph, `WebApplication`, `BreadcrumbList` and `FAQPage` on the calculators.
 - For external public data, keep the timeout, the cache, the response-size limit and the manual fallback. The fallback answers HTTP 200 with `available: false` on purpose: the calculator still works when the source is down.
