@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CompareBars } from "@/components/calculator/CompareBars";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput } from "@/components/calculator/fields";
-import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { BENEFITS_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL } from "@/lib/format";
 import {
@@ -15,17 +18,12 @@ import {
   type TaxFreeBenefitsInput,
 } from "@/lib/calculators/beneficiosFiscais";
 import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
-
-const DEFAULTS: TaxFreeBenefitsInput = {
-  monthlyGrossSalary: 5000,
-  monthlyMealAllowance: 800,
-  monthlyTransportCost: 0,
-};
 
 /** The page's table: R$ 800 of meal benefit, at each salary. */
 const TABLE_BENEFIT = 800;
@@ -95,102 +93,129 @@ export const Route = createFileRoute("/calculadora-beneficios-fiscais")({
 function Calculator() {
   const [input, setInput] = usePersistedState<TaxFreeBenefitsInput>(
     "beneficios-input-v3",
-    DEFAULTS,
+    BENEFITS_DEFAULTS,
   );
   const result = useMemo(() => calculateTaxFreeBenefits(input), [input]);
+
+  const summary = `Meus benefícios de ${formatBRL(result.monthlyBenefitTotal)} por mês valem um aumento bruto de ${formatBRL(result.equivalentGrossRaise)}.`;
 
   return (
     <CalculatorLayout
       title="Calculadora Benefícios Fiscais"
       description="Simule economia com vale refeição, transporte e outros benefícios"
+      result={{
+        title: "Quanto os benefícios valem em salário",
+        value: formatBRL(result.equivalentGrossRaise),
+        description: "De aumento bruto para ter o mesmo dinheiro",
+        secondaryLabel: "Valor dos benefícios por mês, sem desconto",
+        secondaryValue: formatBRL(result.monthlyBenefitTotal),
+      }}
+      form={
+        <>
+          <FormSection title="Salário e benefícios" description="Valores mensais">
+            <CurrencyInput
+              label="Salário bruto mensal"
+              value={input.monthlyGrossSalary}
+              onChange={(v) => setInput({ ...input, monthlyGrossSalary: v })}
+              hint="Define os 6% do vale-transporte e quanto um aumento pagaria de INSS e IR"
+            />
+            <CurrencyInput
+              label="Vale-refeição ou vale-alimentação mensal"
+              value={input.monthlyMealAllowance}
+              onChange={(v) => setInput({ ...input, monthlyMealAllowance: v })}
+              hint="O valor que a empresa credita no cartão por mês"
+            />
+            <CurrencyInput
+              label="Custo mensal do transporte público até o trabalho"
+              value={input.monthlyTransportCost}
+              onChange={(v) => setInput({ ...input, monthlyTransportCost: v })}
+              hint="O total das passagens do mês, antes do vale-transporte"
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(BENEFITS_DEFAULTS)}>
+            <ReferenceYearNotice />
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Detalhes",
+              rows: [
+                {
+                  label: "Vale-refeição ou alimentação",
+                  value: formatBRL(result.monthlyMealAllowance),
+                  subtext: "Sem INSS nem imposto de renda",
+                },
+                {
+                  label: "Vale-transporte: parte da empresa",
+                  value: formatBRL(result.transportEmployerShare),
+                  subtext: `Você paga ${formatBRL(result.transportEmployeeShare)}, até 6% do salário`,
+                },
+                {
+                  label: "Total que os benefícios valem",
+                  value: formatBRL(result.monthlyBenefitTotal),
+                  subtext: `${formatBRL(result.annualBenefitTotal)} por ano`,
+                },
+                {
+                  label: "INSS e IR que um aumento pagaria",
+                  value: formatBRL(result.taxesOnEquivalentRaise),
+                  subtext: "Na sua faixa de salário",
+                },
+                {
+                  label: "Aumento bruto equivalente",
+                  value: formatBRL(result.equivalentGrossRaise),
+                  subtext: "Quanto o salário teria de subir para sobrar o mesmo",
+                  isFinal: true,
+                },
+              ],
+            },
+          ]}
+          copyText={summary}
+          share={{ title: "Calculadora Benefícios Fiscais", text: summary }}
+        />
+      }
+      side={
+        <>
+          <CompareBars
+            title="O mesmo dinheiro no bolso"
+            bars={[
+              { label: "Benefícios por mês", value: result.monthlyBenefitTotal },
+              {
+                label: "Aumento bruto equivalente",
+                value: result.equivalentGrossRaise,
+                isMain: true,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              A estimativa considera que os benefícios são concedidos nas condições que afastam INSS
+              e imposto de renda: o vale-refeição dentro do Programa de Alimentação do Trabalhador
+              (Lei 6.321/1976) e o vale-transporte pela Lei 7.418/1985. O aumento equivalente é
+              calculado pela calculadora de salário líquido, sem dependentes. Regras específicas de
+              convenção coletiva, benefícios pagos em dinheiro e situações em que a verba é
+              considerada de natureza salarial podem mudar o resultado. Trata-se de conteúdo
+              educativo, não de orientação tributária individual.
+            </p>
+          </DisclaimerBox>
+        </>
+      }
     >
-      <FormSection title="Salário e benefícios" description="Valores mensais">
-        <CurrencyInput
-          label="Salário bruto mensal"
-          value={input.monthlyGrossSalary}
-          onChange={(v) => setInput({ ...input, monthlyGrossSalary: v })}
-          hint="Define os 6% do vale-transporte e quanto um aumento pagaria de INSS e IR"
-        />
-        <CurrencyInput
-          label="Vale-refeição ou vale-alimentação mensal"
-          value={input.monthlyMealAllowance}
-          onChange={(v) => setInput({ ...input, monthlyMealAllowance: v })}
-          hint="O valor que a empresa credita no cartão por mês"
-        />
-        <CurrencyInput
-          label="Custo mensal do transporte público até o trabalho"
-          value={input.monthlyTransportCost}
-          onChange={(v) => setInput({ ...input, monthlyTransportCost: v })}
-          hint="O total das passagens do mês, antes do vale-transporte"
-        />
-      </FormSection>
-
-      <ReferenceYearNotice />
-
-      <ResultSummaryCard
-        title="Quanto os benefícios valem em salário"
-        mainValue={formatBRL(result.equivalentGrossRaise)}
-        mainLabel="De aumento bruto para ter o mesmo dinheiro"
-        secondaryValue={formatBRL(result.monthlyBenefitTotal)}
-        secondaryLabel="Valor dos benefícios por mês, sem desconto"
-        resultColor="positive"
-      />
-
-      <BreakdownTable
-        title="Detalhes"
-        items={[
-          {
-            label: "Vale-refeição ou alimentação",
-            value: formatBRL(result.monthlyMealAllowance),
-            subtext: "Sem INSS nem imposto de renda",
-          },
-          {
-            label: "Vale-transporte: parte da empresa",
-            value: formatBRL(result.transportEmployerShare),
-            subtext: `Você paga ${formatBRL(result.transportEmployeeShare)}, até 6% do salário`,
-          },
-          {
-            label: "Total que os benefícios valem",
-            value: formatBRL(result.monthlyBenefitTotal),
-            subtext: `${formatBRL(result.annualBenefitTotal)} por ano`,
-          },
-          {
-            label: "INSS e IR que um aumento pagaria",
-            value: formatBRL(result.taxesOnEquivalentRaise),
-            subtext: "Na sua faixa de salário",
-          },
-          {
-            label: "Aumento bruto equivalente",
-            value: formatBRL(result.equivalentGrossRaise),
-            subtext: "Quanto o salário teria de subir para sobrar o mesmo",
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        <p>
-          A estimativa considera que os benefícios são concedidos nas condições que afastam INSS e
-          imposto de renda: o vale-refeição dentro do Programa de Alimentação do Trabalhador (Lei
-          6.321/1976) e o vale-transporte pela Lei 7.418/1985. O aumento equivalente é calculado
-          pela calculadora de salário líquido, sem dependentes. Regras específicas de convenção
-          coletiva, benefícios pagos em dinheiro e situações em que a verba é considerada de
-          natureza salarial podem mudar o resultado. Trata-se de conteúdo educativo, não de
-          orientação tributária individual.
-        </p>
-      </DisclaimerBox>
-
-      <EquivalenceSection />
-
+      <EquivalenceSection monthlyGrossSalary={input.monthlyGrossSalary} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="beneficios-fiscais" />
       <RelatedPosts slugs={relatedPostsFor("beneficios-fiscais")} />
     </CalculatorLayout>
   );
 }
 
-function EquivalenceSection() {
+function EquivalenceSection({ monthlyGrossSalary }: { monthlyGrossSalary: number }) {
+  const nearest = nearestLevel(
+    EQUIVALENCE_ROWS.map((row) => row.monthlyGrossSalary),
+    monthlyGrossSalary,
+  );
   return (
     <Prose>
       <h2>Quanto aumento vale um vale-refeição, em cada salário</h2>
@@ -199,46 +224,41 @@ function EquivalenceSection() {
         mês de vale-refeição. A coluna do aumento mostra quanto o salário bruto teria de subir para
         sobrar a mesma quantia depois do INSS e do imposto de renda.
       </p>
-      <ScrollRegion
-        labelledBy="beneficios-fiscais-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[520px] text-sm">
+      <ScrollRegion labelledBy="beneficios-fiscais-table-caption">
+        <table>
           <caption id="beneficios-fiscais-table-caption" className="sr-only">
             Aumento bruto equivalente a R$ 800 de vale-refeição, por salário, em 2026
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Salário bruto
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Salário bruto</th>
+              <th scope="col" className="text-right">
                 Benefício
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Aumento equivalente
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 A mais que o benefício
               </th>
             </tr>
           </thead>
           <tbody>
             {EQUIVALENCE_ROWS.map((row) => (
-              <tr key={row.monthlyGrossSalary} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.monthlyGrossSalary)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.monthlyBenefitTotal)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.equivalentGrossRaise)}
-                </td>
-                <td className="px-3 py-2 text-right">{percent(row.premium)}</td>
+              <tr
+                key={row.monthlyGrossSalary}
+                data-yours={row.monthlyGrossSalary === nearest || undefined}
+              >
+                <th scope="row">{formatBRL(row.monthlyGrossSalary)}</th>
+                <td className="text-right">{formatBRL(row.monthlyBenefitTotal)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.equivalentGrossRaise)}</td>
+                <td className="text-right">{percent(row.premium)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
+      <YourRowNote />
       <p>
         A diferença depende da faixa. Até cerca de R$ 5.000, a redução de 2026 isenta o salário do
         imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga INSS e

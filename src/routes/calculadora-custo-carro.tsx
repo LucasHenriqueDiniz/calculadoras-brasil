@@ -1,28 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LoaderCircle } from "lucide-react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { RefreshCw } from "lucide-react";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import {
   CurrencyInput,
   NumberInput,
   PercentageInput,
   SelectField,
 } from "@/components/calculator/fields";
-import {
-  BreakdownTable,
-  DisclaimerBox,
-  ResultSummaryCard,
-  SimpleBarChart,
-  WarningList,
-} from "@/components/calculator/results";
+import { BreakdownTable, CompositionChart, DisclaimerBox } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { PublicDataField } from "@/components/public-data/PublicDataField";
 import { Button } from "@/components/ui/button";
 import { ANP_WEEKLY_SNAPSHOT } from "@/data/anp-weekly-snapshot";
+import { CAR_DEFAULTS } from "@/data/calculator-defaults";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { formatBRL, formatLongDate } from "@/lib/format";
 import {
@@ -48,31 +43,8 @@ const PAGE_TITLE = "Calculadora de Custo de Carro no Brasil";
 const PAGE_DESCRIPTION =
   "Estime quanto custa manter um carro por mês, incluindo combustível, IPVA, seguro, manutenção, estacionamento e depreciação.";
 
-const DEFAULTS: CarCostInput = {
-  monthlyKm: 800,
-  cityConsumptionKmL: 10,
-  highwayConsumptionKmL: 13,
-  ethanolYieldPercent: ETHANOL_YIELD_PERCENT,
-  cityUsePercent: 80,
-  gasolinePrice: 6.0,
-  ethanolPrice: 4.2,
-  dieselPrice: 6.1,
-  fuelType: "gasoline",
-  carValue: 50000,
-  ipvaAnnual: 2000,
-  insuranceAnnual: 2500,
-  licensingAnnual: 200,
-  maintenanceMonthly: 250,
-  tiresAnnual: 1200,
-  parkingMonthly: 0,
-  tollsMonthly: 0,
-  washingMonthly: 50,
-  finesAndOthersMonthly: 0,
-  depreciationAnnualPercent: 8,
-};
-
 // Every figure the FAQ and the article quote comes from the calculator itself.
-const DEFAULT_RESULT = calculateCarCost(DEFAULTS);
+const DEFAULT_RESULT = calculateCarCost(CAR_DEFAULTS);
 const FUEL_NAME: Record<FuelType, string> = {
   gasoline: "gasolina",
   flex: "gasolina",
@@ -80,8 +52,10 @@ const FUEL_NAME: Record<FuelType, string> = {
   diesel: "diesel",
 };
 const DEFAULT_LITERS =
-  (DEFAULTS.monthlyKm * DEFAULTS.cityUsePercent) / 100 / DEFAULTS.cityConsumptionKmL +
-  (DEFAULTS.monthlyKm * (100 - DEFAULTS.cityUsePercent)) / 100 / DEFAULTS.highwayConsumptionKmL;
+  (CAR_DEFAULTS.monthlyKm * CAR_DEFAULTS.cityUsePercent) / 100 / CAR_DEFAULTS.cityConsumptionKmL +
+  (CAR_DEFAULTS.monthlyKm * (100 - CAR_DEFAULTS.cityUsePercent)) /
+    100 /
+    CAR_DEFAULTS.highwayConsumptionKmL;
 const DEFAULT_DEPRECIATION_SHARE = DEFAULT_RESULT.monthlyDepreciation / DEFAULT_RESULT.monthlyTotal;
 const DEFAULT_DEPRECIATION_RANK =
   [...DEFAULT_RESULT.breakdown]
@@ -91,7 +65,7 @@ const DEFAULT_DEPRECIATION_RANK =
 const STATE_NAME = new Map<string, string>(
   BRAZILIAN_STATES.map(({ value, label }) => [value, label]),
 );
-const FUEL_BY_STATE = buildFuelByStateTable(ANP_WEEKLY_SNAPSHOT.states, DEFAULTS).sort(
+const FUEL_BY_STATE = buildFuelByStateTable(ANP_WEEKLY_SNAPSHOT.states, CAR_DEFAULTS).sort(
   (a, b) => (a.priceRatio ?? Infinity) - (b.priceRatio ?? Infinity),
 );
 const ETHANOL_STATES = FUEL_BY_STATE.filter((row) => row.cheaper === "ethanol");
@@ -368,7 +342,7 @@ function useFuelPrices(
     }
 
     const typed = activeFuelRequests.filter(({ key, apiFuel }) =>
-      isTypedValue(origins[key], input[key], [DEFAULTS[key], ...cachedAverages(apiFuel)]),
+      isTypedValue(origins[key], input[key], [CAR_DEFAULTS[key], ...cachedAverages(apiFuel)]),
     );
     setOrigin(typed, "manual");
     void loadFuelPrices(
@@ -408,19 +382,19 @@ function useFuelPrices(
 const FAQ: FAQItem[] = [
   {
     question: "Quanto custa manter um carro por mês?",
-    answer: `Depende do carro, do uso e da cidade, por isso a calculadora pede os seus números. No exemplo dela, um carro de ${formatBRL(DEFAULTS.carValue)} que roda ${DEFAULTS.monthlyKm} km por mês custa ${formatBRL(DEFAULT_RESULT.monthlyTotal)} por mês, ${formatBRL(DEFAULT_RESULT.annualTotal)} por ano, somando combustível, IPVA, seguro, licenciamento, manutenção, pneus, lavagem e depreciação.`,
+    answer: `Depende do carro, do uso e da cidade, por isso a calculadora pede os seus números. No exemplo dela, um carro de ${formatBRL(CAR_DEFAULTS.carValue)} que roda ${CAR_DEFAULTS.monthlyKm} km por mês custa ${formatBRL(DEFAULT_RESULT.monthlyTotal)} por mês, ${formatBRL(DEFAULT_RESULT.annualTotal)} por ano, somando combustível, IPVA, seguro, licenciamento, manutenção, pneus, lavagem e depreciação.`,
   },
   {
     question: "Como calcular o custo por km de um carro?",
-    answer: `Divida o custo mensal total pelos quilômetros rodados no mês. No exemplo da calculadora, ${formatBRL(DEFAULT_RESULT.monthlyTotal)} por ${DEFAULTS.monthlyKm} km dão ${formatBRL(DEFAULT_RESULT.costPerKm ?? 0)} por km. Como IPVA, seguro e depreciação não mudam com a quilometragem, o custo por km cai quando o carro roda mais.`,
+    answer: `Divida o custo mensal total pelos quilômetros rodados no mês. No exemplo da calculadora, ${formatBRL(DEFAULT_RESULT.monthlyTotal)} por ${CAR_DEFAULTS.monthlyKm} km dão ${formatBRL(DEFAULT_RESULT.costPerKm ?? 0)} por km. Como IPVA, seguro e depreciação não mudam com a quilometragem, o custo por km cai quando o carro roda mais.`,
   },
   {
     question: "A calculadora considera IPVA?",
-    answer: `Sim, como valor anual dividido por 12. O IPVA é um imposto estadual sobre o valor venal do carro, e cada estado define a sua alíquota: confira a do seu no site da Secretaria da Fazenda. No exemplo, ${formatBRL(DEFAULTS.ipvaAnnual)} por ano dão ${formatBRL(DEFAULTS.ipvaAnnual / 12)} por mês.`,
+    answer: `Sim, como valor anual dividido por 12. O IPVA é um imposto estadual sobre o valor venal do carro, e cada estado define a sua alíquota: confira a do seu no site da Secretaria da Fazenda. No exemplo, ${formatBRL(CAR_DEFAULTS.ipvaAnnual)} por ano dão ${formatBRL(CAR_DEFAULTS.ipvaAnnual / 12)} por mês.`,
   },
   {
     question: "A calculadora considera depreciação?",
-    answer: `Sim. Depreciação é a perda de valor do carro, mesmo parado na garagem. A calculadora aplica o percentual anual que você informar sobre o valor do carro: no exemplo, ${DEFAULTS.depreciationAnnualPercent}% de ${formatBRL(DEFAULTS.carValue)} são ${formatBRL(DEFAULT_RESULT.monthlyDepreciation)} por mês, ${percent(DEFAULT_DEPRECIATION_SHARE, 0)} do custo total. Para estimar a do seu carro, compare o preço dele na Tabela Fipe com o de um ano antes.`,
+    answer: `Sim. Depreciação é a perda de valor do carro, mesmo parado na garagem. A calculadora aplica o percentual anual que você informar sobre o valor do carro: no exemplo, ${CAR_DEFAULTS.depreciationAnnualPercent}% de ${formatBRL(CAR_DEFAULTS.carValue)} são ${formatBRL(DEFAULT_RESULT.monthlyDepreciation)} por mês, ${percent(DEFAULT_DEPRECIATION_SHARE, 0)} do custo total. Para estimar a do seu carro, compare o preço dele na Tabela Fipe com o de um ano antes.`,
   },
   {
     question: "Gasolina ou etanol: qual vale mais a pena?",
@@ -433,11 +407,11 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Quanto gasto com combustível por mês?",
-    answer: `Some os litros da cidade e da estrada: quilômetros na cidade ÷ consumo na cidade + quilômetros na estrada ÷ consumo na estrada. Com ${DEFAULTS.monthlyKm} km por mês, ${DEFAULTS.cityUsePercent}% na cidade, num carro que faz ${DEFAULTS.cityConsumptionKmL} km/l na cidade e ${DEFAULTS.highwayConsumptionKmL} km/l na estrada, são ${liters(DEFAULT_LITERS)}. A ${formatBRL(DEFAULTS.gasolinePrice)} o litro, ${formatBRL(DEFAULT_RESULT.monthlyFuelCost)} por mês.`,
+    answer: `Some os litros da cidade e da estrada: quilômetros na cidade ÷ consumo na cidade + quilômetros na estrada ÷ consumo na estrada. Com ${CAR_DEFAULTS.monthlyKm} km por mês, ${CAR_DEFAULTS.cityUsePercent}% na cidade, num carro que faz ${CAR_DEFAULTS.cityConsumptionKmL} km/l na cidade e ${CAR_DEFAULTS.highwayConsumptionKmL} km/l na estrada, são ${liters(DEFAULT_LITERS)}. A ${formatBRL(CAR_DEFAULTS.gasolinePrice)} o litro, ${formatBRL(DEFAULT_RESULT.monthlyFuelCost)} por mês.`,
   },
   {
     question: "Qual é o custo de manutenção de um carro?",
-    answer: `Varia com a idade do carro, a quilometragem e o plano de revisões do fabricante. O jeito mais fiel é somar o que você gastou no último ano com revisões, óleo, filtros, freios e reparos e dividir por 12. O exemplo da calculadora usa ${formatBRL(DEFAULTS.maintenanceMonthly)} por mês.`,
+    answer: `Varia com a idade do carro, a quilometragem e o plano de revisões do fabricante. O jeito mais fiel é somar o que você gastou no último ano com revisões, óleo, filtros, freios e reparos e dividir por 12. O exemplo da calculadora usa ${formatBRL(CAR_DEFAULTS.maintenanceMonthly)} por mês.`,
   },
   {
     question: "Vale a pena comprar carro à vista ou financiar?",
@@ -481,7 +455,7 @@ export const Route = createFileRoute("/calculadora-custo-carro")({
 function CarCostPage() {
   const [input, setInput] = usePersistedState<CarCostInput>(
     "calculadoras-brasil:custo-carro:input:v2",
-    DEFAULTS,
+    CAR_DEFAULTS,
   );
   // Both persisted values restore in the same layout pass, so this flag covers the input too.
   const [uf, setUf, isRestored] = usePersistedState("calculadoras-brasil:custo-carro:uf:v1", "SP");
@@ -499,7 +473,7 @@ function CarCostPage() {
   }
 
   function reset() {
-    setInput(DEFAULTS);
+    setInput(CAR_DEFAULTS);
     setUf("SP");
     fuelPrices.resetFuelFields();
   }
@@ -525,26 +499,30 @@ function CarCostPage() {
           onReset={reset}
         />
       }
-      result={<CarCostResults result={result} shareText={shareText} />}
-    >
-      <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SimpleBarChart rows={result.breakdown} title="Composição do custo mensal" />
+      result={{
+        title: "Custo mensal total",
+        value: formatBRL(result.monthlyTotal),
+        description: result.selectedFuelLabel,
+        secondaryLabel: result.costPerKm !== null ? "Custo por km" : undefined,
+        secondaryValue: result.costPerKm !== null ? formatBRL(result.costPerKm) : undefined,
+      }}
+      tape={<CarCostTape result={result} shareText={shareText} />}
+      side={
+        <>
+          <CompositionChart rows={result.breakdown} title="Composição do custo mensal" />
           <BreakdownTable rows={result.breakdown} caption="Breakdown de custos mensais e anuais" />
-        </div>
-      </section>
-
+        </>
+      }
+    >
       <FuelByStateSection />
 
       <CarCostArticle />
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
-        <FAQSection items={FAQ} />
-        <RelatedCalculators
-          slugs={["morar-sozinho", "conta-de-luz", "assinaturas", "custo-mudanca"]}
-        />
-        <RelatedPosts slugs={relatedPostsFor("custo-carro")} />
-      </div>
+      <FAQSection items={FAQ} />
+      <RelatedCalculators
+        slugs={["morar-sozinho", "conta-de-luz", "assinaturas", "custo-mudanca"]}
+      />
+      <RelatedPosts slugs={relatedPostsFor("custo-carro")} />
     </CalculatorLayout>
   );
 }
@@ -573,7 +551,7 @@ function CarCostForm({
   onReset,
 }: CarCostFormProps) {
   return (
-    <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
+    <>
       <UsageSection input={input} onUpdate={onUpdate} />
 
       <FuelSection
@@ -591,15 +569,13 @@ function CarCostForm({
 
       <RunningCostsSection input={input} onUpdate={onUpdate} />
 
-      <DisclaimerBox>
-        Os valores padrão acima são apenas exemplos editáveis — não representam dados oficiais.
-        Substitua pelos seus próprios números para uma estimativa mais próxima da realidade.
-      </DisclaimerBox>
-
-      <div className="flex flex-wrap gap-2">
-        <ResetButton onReset={onReset} />
-      </div>
-    </form>
+      <FormEnd onReset={onReset}>
+        <DisclaimerBox>
+          Os valores padrão acima são apenas exemplos editáveis — não representam dados oficiais.
+          Substitua pelos seus próprios números para uma estimativa mais próxima da realidade.
+        </DisclaimerBox>
+      </FormEnd>
+    </>
   );
 }
 
@@ -703,7 +679,7 @@ function FuelSection({
           disabled={isLoading}
           className="w-full"
         >
-          {isLoading ? <LoaderCircle className="animate-spin" /> : null}
+          <RefreshCw className={isLoading ? "animate-spin" : undefined} aria-hidden />
           Atualizar preço da ANP
         </Button>
       </div>
@@ -711,6 +687,8 @@ function FuelSection({
         <div key={key} className="sm:col-span-2">
           <PublicDataField
             label={label}
+            prefix="R$"
+            suffix="por litro"
             value={input[key]}
             onManualChange={(value) => onFuelManualChange(key, value)}
             {...fuelFields[key]}
@@ -794,48 +772,47 @@ function RunningCostsSection({ input, onUpdate }: SectionProps) {
   );
 }
 
-function CarCostResults({ result, shareText }: { result: CarCostResult; shareText: string }) {
+function CarCostTape({ result, shareText }: { result: CarCostResult; shareText: string }) {
   return (
-    <div className="space-y-3">
-      <ResultSummaryCard
-        title="Custo mensal total"
-        value={formatBRL(result.monthlyTotal)}
-        description={`${result.selectedFuelLabel}`}
-        tone="primary"
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <ResultSummaryCard title="Custo anual" value={formatBRL(result.annualTotal)} />
-        <ResultSummaryCard
-          title="Custo por km"
-          value={result.costPerKm !== null ? formatBRL(result.costPerKm) : "—"}
-          description={result.costPerKm === null ? "Informe a quilometragem" : undefined}
-        />
-      </div>
-      <ResultSummaryCard
-        title="Combustível mensal"
-        value={formatBRL(result.monthlyFuelCost)}
-        description={
-          result.fuelComparison
-            ? `Gasolina ${formatBRL(result.fuelComparison.gasolineMonthly)} · Etanol ${formatBRL(result.fuelComparison.ethanolMonthly)}`
-            : undefined
-        }
-      />
-
+    <ResultTape
+      sections={[
+        {
+          title: "Custo do carro",
+          rows: [
+            {
+              label: "Combustível mensal",
+              value: formatBRL(result.monthlyFuelCost),
+              subtext: result.fuelComparison
+                ? `Gasolina ${formatBRL(result.fuelComparison.gasolineMonthly)} · Etanol ${formatBRL(result.fuelComparison.ethanolMonthly)}`
+                : undefined,
+            },
+            {
+              label: "Custo por km",
+              value: result.costPerKm !== null ? formatBRL(result.costPerKm) : "—",
+              subtext: result.costPerKm === null ? "Informe a quilometragem" : undefined,
+            },
+            { label: "Custo anual", value: formatBRL(result.annualTotal) },
+            {
+              label: "Custo mensal total",
+              value: formatBRL(result.monthlyTotal),
+              subtext: result.selectedFuelLabel,
+              isFinal: true,
+            },
+          ],
+        },
+      ]}
+      warnings={result.warnings}
+      copyText={shareText}
+      share={{ title: PAGE_TITLE, text: shareText }}
+    >
       {result.highlights.length > 0 ? (
-        <ul className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm text-foreground/85">
+        <ul className="grid list-disc gap-2 pl-5">
           {result.highlights.map((h) => (
-            <li key={h}>• {h}</li>
+            <li key={h}>{h}</li>
           ))}
         </ul>
       ) : null}
-
-      <WarningList warnings={result.warnings} />
-
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton text={shareText} />
-        <ShareResultButton title={PAGE_TITLE} text={shareText} />
-      </div>
-    </div>
+    </ResultTape>
   );
 }
 
@@ -847,56 +824,47 @@ function FuelByStateSection() {
       <h2>Etanol ou gasolina em cada estado</h2>
       <p>
         A tabela foi calculada pela própria calculadora no modo Flex, para o carro do exemplo:{" "}
-        {DEFAULTS.monthlyKm} km por mês, {DEFAULTS.cityConsumptionKmL} km/l na cidade e{" "}
-        {DEFAULTS.highwayConsumptionKmL} km/l na estrada com gasolina, e o etanol rendendo{" "}
+        {CAR_DEFAULTS.monthlyKm} km por mês, {CAR_DEFAULTS.cityConsumptionKmL} km/l na cidade e{" "}
+        {CAR_DEFAULTS.highwayConsumptionKmL} km/l na estrada com gasolina, e o etanol rendendo{" "}
         {ETHANOL_YIELD_PERCENT}% disso. Os preços são a média de cada estado no levantamento semanal
         da ANP de {SURVEY_WEEK}. O etanol saía mais barato em {ETHANOL_STATES.length} estados, os
         primeiros da lista.
       </p>
-      <ScrollRegion
-        labelledBy="custo-carro-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <ScrollRegion labelledBy="custo-carro-table-caption">
+        <table>
           <caption id="custo-carro-table-caption" className="sr-only">
             Preço médio da gasolina e do etanol por estado e qual sai mais barato por mês
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Estado
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Estado</th>
+              <th scope="col" className="text-right">
                 Gasolina
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Etanol
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Etanol ÷ gasolina
               </th>
-              <th scope="col" className="px-3 py-2.5">
-                Mais barato
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Mais barato</th>
+              <th scope="col" className="text-right">
                 Economia por mês
               </th>
             </tr>
           </thead>
           <tbody>
             {FUEL_BY_STATE.map((row) => (
-              <tr key={row.uf} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {STATE_NAME.get(row.uf) ?? row.uf}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.gasolinePrice)}</td>
-                <td className="px-3 py-2 text-right">
+              <tr key={row.uf}>
+                <th scope="row">{STATE_NAME.get(row.uf) ?? row.uf}</th>
+                <td className="text-right">{formatBRL(row.gasolinePrice)}</td>
+                <td className="text-right">
                   {row.ethanolPrice === null ? "—" : formatBRL(row.ethanolPrice)}
                 </td>
-                <td className="px-3 py-2 text-right">
+                <td className="text-right">
                   {row.priceRatio === null ? "—" : percent(row.priceRatio)}
                 </td>
-                <td className="px-3 py-2">
+                <td>
                   {row.cheaper === null
                     ? "sem preço de etanol"
                     : row.cheaper === "ethanol"
@@ -905,7 +873,7 @@ function FuelByStateSection() {
                         ? "Gasolina"
                         : "Empate"}
                 </td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
+                <td className="text-right font-semibold">
                   {row.cheaper === null ? "—" : formatBRL(row.monthlySaving)}
                 </td>
               </tr>
@@ -976,9 +944,9 @@ function CarCostArticle() {
       <p>
         A conta é simples: divida o custo mensal total pelo número de quilômetros rodados no mês. No
         exemplo da calculadora, {formatBRL(DEFAULT_RESULT.monthlyTotal)} por mês e{" "}
-        {DEFAULTS.monthlyKm} km dão {formatBRL(DEFAULT_RESULT.costPerKm ?? 0)} por km. Esse número
-        ajuda a comparar usar o carro com alternativas como aplicativos, transporte público ou
-        aluguel por viagem.
+        {CAR_DEFAULTS.monthlyKm} km dão {formatBRL(DEFAULT_RESULT.costPerKm ?? 0)} por km. Esse
+        número ajuda a comparar usar o carro com alternativas como aplicativos, transporte público
+        ou aluguel por viagem.
       </p>
 
       <h2>Gasolina ou etanol: como comparar?</h2>
@@ -995,23 +963,23 @@ function CarCostArticle() {
       <h2>Por que considerar depreciação?</h2>
       <p>
         A depreciação não sai do seu bolso todo mês, mas é custo: um veículo de{" "}
-        {formatBRL(DEFAULTS.carValue)} que perde {DEFAULTS.depreciationAnnualPercent}% ao ano vale{" "}
-        {formatBRL((DEFAULTS.carValue * DEFAULTS.depreciationAnnualPercent) / 100)} a menos depois
-        de 12 meses, mesmo sem rodar muito. No exemplo da calculadora, ela é o{" "}
+        {formatBRL(CAR_DEFAULTS.carValue)} que perde {CAR_DEFAULTS.depreciationAnnualPercent}% ao
+        ano vale {formatBRL((CAR_DEFAULTS.carValue * CAR_DEFAULTS.depreciationAnnualPercent) / 100)}{" "}
+        a menos depois de 12 meses, mesmo sem rodar muito. No exemplo da calculadora, ela é o{" "}
         {DEFAULT_DEPRECIATION_RANK}º maior custo do mês. Ignorá-la dá a falsa sensação de que o
         carro é mais barato do que realmente é.
       </p>
 
       <h2>Exemplo prático</h2>
       <p>
-        Imagine um motorista que roda {DEFAULTS.monthlyKm} km por mês ({DEFAULTS.cityUsePercent}% na
-        cidade), em um carro que faz {DEFAULTS.cityConsumptionKmL} km/l na cidade e{" "}
-        {DEFAULTS.highwayConsumptionKmL} km/l na estrada, abastecendo com gasolina a{" "}
-        {formatBRL(DEFAULTS.gasolinePrice)} o litro. Só de combustível, ele gasta{" "}
-        {formatBRL(DEFAULT_RESULT.monthlyFuelCost)} por mês. Somando IPVA, seguro, licenciamento,
-        manutenção, pneus, lavagem e depreciação de um carro de {formatBRL(DEFAULTS.carValue)} a{" "}
-        {DEFAULTS.depreciationAnnualPercent}% ao ano, o custo mensal fica em{" "}
-        {formatBRL(DEFAULT_RESULT.monthlyTotal)}:{" "}
+        Imagine um motorista que roda {CAR_DEFAULTS.monthlyKm} km por mês (
+        {CAR_DEFAULTS.cityUsePercent}% na cidade), em um carro que faz{" "}
+        {CAR_DEFAULTS.cityConsumptionKmL} km/l na cidade e {CAR_DEFAULTS.highwayConsumptionKmL} km/l
+        na estrada, abastecendo com gasolina a {formatBRL(CAR_DEFAULTS.gasolinePrice)} o litro. Só
+        de combustível, ele gasta {formatBRL(DEFAULT_RESULT.monthlyFuelCost)} por mês. Somando IPVA,
+        seguro, licenciamento, manutenção, pneus, lavagem e depreciação de um carro de{" "}
+        {formatBRL(CAR_DEFAULTS.carValue)} a {CAR_DEFAULTS.depreciationAnnualPercent}% ao ano, o
+        custo mensal fica em {formatBRL(DEFAULT_RESULT.monthlyTotal)}:{" "}
         {(DEFAULT_RESULT.monthlyTotal / DEFAULT_RESULT.monthlyFuelCost).toLocaleString("pt-BR", {
           maximumFractionDigits: 1,
         })}{" "}

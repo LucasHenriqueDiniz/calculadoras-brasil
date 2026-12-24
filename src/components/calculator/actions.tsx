@@ -1,70 +1,76 @@
 import { useState } from "react";
-import { Check, Copy, Link2, RotateCcw } from "lucide-react";
+import { Check, Copy, Link2, Printer, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-const DONE_CLASS = "border-success/40 bg-success/10 text-success hover:bg-success/15";
+const DONE_MS = 1800;
 
-export function CopyResultButton({ text, value }: { text?: string; value?: string }) {
-  const [copied, setCopied] = useState(false);
+/** Copies a text, and says so on the key for a moment. A refused clipboard changes nothing. */
+function useCopy(onCopied?: () => void) {
+  const [isDone, setIsDone] = useState(false);
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
+    setIsDone(true);
+    setTimeout(() => setIsDone(false), DONE_MS);
+    onCopied?.();
+  }
+  return { isDone, copy };
+}
+
+export function CopyResultButton({ text, onCopied }: { text: string; onCopied?: () => void }) {
+  const { isDone, copy } = useCopy(onCopied);
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={isDone ? "secondary" : "default"}
       size="sm"
-      className={cn("transition-colors", copied && DONE_CLASS)}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text ?? value ?? "");
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1800);
-        } catch {
-          /* ignore */
-        }
-      }}
+      onClick={() => copy(text)}
     >
-      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-      {copied ? "Copiado" : "Copiar resultado"}
+      {isDone ? <Check aria-hidden /> : <Copy aria-hidden />}
+      {isDone ? "Copiado" : "Copiar resultado"}
     </Button>
   );
 }
 
 export function ShareResultButton({ title, text }: { title: string; text: string }) {
-  const [done, setDone] = useState(false);
+  const { isDone, copy } = useCopy();
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={isDone ? "secondary" : "outline"}
       size="sm"
-      className={cn("transition-colors", done && DONE_CLASS)}
       aria-label={`Copiar link de compartilhamento de ${title}`}
-      onClick={async () => {
-        const url = typeof window !== "undefined" ? window.location.href : "";
-        try {
-          await navigator.clipboard.writeText(`${text} ${url}`.trim());
-          setDone(true);
-          setTimeout(() => setDone(false), 1800);
-        } catch {
-          /* ignore */
-        }
-      }}
+      onClick={() => copy(`${text} ${window.location.href}`.trim())}
     >
-      {done ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-      {done ? "Link copiado" : "Copiar link"}
+      {isDone ? <Check aria-hidden /> : <Link2 aria-hidden />}
+      {isDone ? "Link copiado" : "Copiar link"}
     </Button>
   );
 }
 
-export function ResetButton({ onReset, onClick }: { onReset?: () => void; onClick?: () => void }) {
+/** Prints the tape alone: src/device.css hides the rest of the page while the attribute is set. */
+export function PrintResultButton() {
+  function print() {
+    const root = document.documentElement;
+    root.dataset.print = "tape";
+    window.addEventListener("afterprint", () => delete root.dataset.print, { once: true });
+    window.print();
+  }
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className="text-muted-foreground hover:text-foreground"
-      onClick={onReset ?? onClick}
-    >
-      <RotateCcw className="h-4 w-4" /> Restaurar valores padrão
+    <Button type="button" variant="outline" size="sm" onClick={print}>
+      <Printer aria-hidden />
+      Imprimir
+    </Button>
+  );
+}
+
+export function ResetButton({ onReset }: { onReset: () => void }) {
+  return (
+    <Button type="button" variant="ghost" size="sm" className="-ml-3.5" onClick={onReset}>
+      <RotateCcw aria-hidden /> Restaurar valores padrão
     </Button>
   );
 }

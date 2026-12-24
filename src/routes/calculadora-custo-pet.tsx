@@ -1,20 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput, SelectField } from "@/components/calculator/fields";
-import {
-  BreakdownTable,
-  DisclaimerBox,
-  ResultSummaryCard,
-  SimpleBarChart,
-  WarningList,
-} from "@/components/calculator/results";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
+import { BreakdownTable, CompositionChart, DisclaimerBox } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { PET_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { Button } from "@/components/ui/button";
 import { formatBRL } from "@/lib/format";
 import {
@@ -31,29 +26,13 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
 const PAGE_TITLE = "Calculadora de custo de pet";
 const DESCRIPTION =
   "Estime alimentação, higiene, banho, vacinas, consultas, medicamentos e reserva para emergências.";
-const DEFAULTS: PetCostInput = {
-  foodPackagePrice: 100,
-  foodPackageWeightKg: 10,
-  dailyFoodGrams: 200,
-  foodMonthly: 180,
-  litterAndHygieneMonthly: 50,
-  groomingMonthly: 60,
-  healthPlanMonthly: 0,
-  toysMonthly: 30,
-  medicationMonthly: 20,
-  vaccinesAnnual: 300,
-  checkupsAnnual: 250,
-  fleaAndWormAnnual: 240,
-  emergencyReserveMonthly: 100,
-  quantity: 1,
-};
 
 // Every figure the FAQ and the table quote comes from the calculator or the FEDIAF guidelines.
-const DEFAULT_RESULT = calculatePetCost(DEFAULTS);
+const DEFAULT_RESULT = calculatePetCost(PET_DEFAULTS);
 
 /** The example food: energy as a bag declares it, and the default R$ 100 for 10 kg. */
 const EXAMPLE_KCAL_PER_KG = 3500;
-const EXAMPLE_PRICE_PER_KG = DEFAULTS.foodPackagePrice / DEFAULTS.foodPackageWeightKg;
+const EXAMPLE_PRICE_PER_KG = PET_DEFAULTS.foodPackagePrice / PET_DEFAULTS.foodPackageWeightKg;
 
 const PROFILES: { value: PetProfile; label: string }[] = [
   { value: "dog-young", label: "Cão de 1 a 2 anos" },
@@ -106,7 +85,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Qual é o custo veterinário anual de um pet?",
-    answer: `Varia por cidade, clínica e saúde do animal. O exemplo da calculadora usa ${formatBRL(DEFAULTS.vaccinesAnnual)} de vacinas, ${formatBRL(DEFAULTS.checkupsAnnual)} de consultas e ${formatBRL(DEFAULTS.fleaAndWormAnnual)} de antipulgas e vermífugo por ano: ${formatBRL((DEFAULTS.vaccinesAnnual + DEFAULTS.checkupsAnnual + DEFAULTS.fleaAndWormAnnual) / 12)} por mês.`,
+    answer: `Varia por cidade, clínica e saúde do animal. O exemplo da calculadora usa ${formatBRL(PET_DEFAULTS.vaccinesAnnual)} de vacinas, ${formatBRL(PET_DEFAULTS.checkupsAnnual)} de consultas e ${formatBRL(PET_DEFAULTS.fleaAndWormAnnual)} de antipulgas e vermífugo por ano: ${formatBRL((PET_DEFAULTS.vaccinesAnnual + PET_DEFAULTS.checkupsAnnual + PET_DEFAULTS.fleaAndWormAnnual) / 12)} por mês.`,
   },
   {
     question: "A calculadora usa preço médio?",
@@ -135,7 +114,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Como considerar emergências veterinárias?",
-    answer: `Use o campo de reserva mensal: um valor guardado todo mês evita dívida quando a emergência aparece. O exemplo da calculadora guarda ${formatBRL(DEFAULTS.emergencyReserveMonthly)} por mês.`,
+    answer: `Use o campo de reserva mensal: um valor guardado todo mês evita dívida quando a emergência aparece. O exemplo da calculadora guarda ${formatBRL(PET_DEFAULTS.emergencyReserveMonthly)} por mês.`,
   },
   {
     question: "Posso calcular mais de um animal?",
@@ -176,7 +155,7 @@ export const Route = createFileRoute("/calculadora-custo-pet")({
 });
 
 function PetPage() {
-  const [input, setInput] = useState(DEFAULTS);
+  const [input, setInput] = useState(PET_DEFAULTS);
   const result = useMemo(() => calculatePetCost(input), [input]);
   const update = <K extends keyof PetCostInput>(key: K, value: PetCostInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
@@ -189,103 +168,113 @@ function PetPage() {
     />
   );
   const shareText = `Custo estimado com ${result.quantity} pet(s): ${formatBRL(result.monthlyTotal)} por mês e ${formatBRL(result.annualTotal)} por ano.`;
-  const form = (
-    <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
-      <FormSection title="Perfil">
-        <NumberInput
-          label="Quantidade de pets"
-          value={input.quantity}
-          onChange={(value) => update("quantity", Math.max(1, Math.floor(value)))}
-          min={1}
-          step={1}
-        />
-      </FormSection>
-      <FormSection
-        title="Alimentação"
-        description="Se preço, peso e consumo forem preenchidos, o custo da ração é calculado automaticamente."
-      >
-        {money("foodPackagePrice", "Preço do pacote")}
-        <NumberInput
-          label="Peso do pacote"
-          value={input.foodPackageWeightKg}
-          onChange={(value) => update("foodPackageWeightKg", value)}
-          suffix="kg"
-          step={0.1}
-        />
-        <NumberInput
-          label="Consumo diário"
-          value={input.dailyFoodGrams}
-          onChange={(value) => update("dailyFoodGrams", value)}
-          suffix="g"
-          step={10}
-        />
-        <PortionHelper onUse={(value) => update("dailyFoodGrams", value)} />
-        {money(
-          "foodMonthly",
-          "Alimentação mensal manual",
-          "Usado como fallback quando os dados do pacote não estiverem completos.",
-        )}
-      </FormSection>
-      <FormSection title="Custos mensais">
-        {money("litterAndHygieneMonthly", "Areia e higiene")}
-        {money("groomingMonthly", "Banho e tosa")}
-        {money("healthPlanMonthly", "Plano de saúde")}
-        {money("toysMonthly", "Brinquedos e acessórios")}
-        {money("medicationMonthly", "Medicamentos recorrentes")}
-        {money("emergencyReserveMonthly", "Reserva para emergências")}
-      </FormSection>
-      <FormSection title="Custos anuais">
-        {money("vaccinesAnnual", "Vacinas por ano")}
-        {money("checkupsAnnual", "Consultas por ano")}
-        {money("fleaAndWormAnnual", "Antipulgas e vermífugo por ano")}
-      </FormSection>
-      <DisclaimerBox>
-        Use preços e quantidades reais. Necessidades variam por espécie, porte, idade, saúde e
-        orientação veterinária.
-      </DisclaimerBox>
-      <ResetButton onReset={() => setInput(DEFAULTS)} />
-    </form>
-  );
   const warnings =
     input.emergencyReserveMonthly === 0 && input.healthPlanMonthly === 0
       ? ["Considere um plano ou uma reserva para emergências veterinárias."]
       : [];
-  const resultBlock = (
-    <div className="space-y-3">
-      <ResultSummaryCard
-        title="Custo mensal"
-        value={formatBRL(result.monthlyTotal)}
-        tone="primary"
-      />
-      <ResultSummaryCard title="Custo anual" value={formatBRL(result.annualTotal)} />
-      <ResultSummaryCard
-        title="Ração por mês"
-        value={formatBRL(result.calculatedFoodMonthly * result.quantity)}
-        description={
-          result.foodPackageDurationDays
-            ? `${result.monthlyFoodKg.toFixed(1).replace(".", ",")} kg/mês · pacote dura cerca de ${Math.round(result.foodPackageDurationDays)} dias`
-            : "Usando o valor mensal manual"
-        }
-      />
-      <ResultSummaryCard
-        title="Média por pet/mês"
-        value={formatBRL(result.monthlyTotal / result.quantity)}
-      />
-      <WarningList warnings={warnings} />
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton text={shareText} />
-        <ShareResultButton title={PAGE_TITLE} text={shareText} />
-      </div>
-    </div>
-  );
+
   return (
-    <CalculatorLayout title={PAGE_TITLE} description={DESCRIPTION} form={form} result={resultBlock}>
-      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SimpleBarChart rows={result.breakdown} title="Composição mensal" />
+    <CalculatorLayout
+      title={PAGE_TITLE}
+      description={DESCRIPTION}
+      result={{
+        title: "Custo mensal",
+        value: formatBRL(result.monthlyTotal),
+        secondaryLabel: "Custo anual",
+        secondaryValue: formatBRL(result.annualTotal),
+      }}
+      form={
+        <>
+          <FormSection title="Perfil">
+            <NumberInput
+              label="Quantidade de pets"
+              value={input.quantity}
+              onChange={(value) => update("quantity", Math.max(1, Math.floor(value)))}
+              min={1}
+              hasStepper
+            />
+          </FormSection>
+          <FormSection
+            title="Alimentação"
+            description="Se preço, peso e consumo forem preenchidos, o custo da ração é calculado automaticamente."
+          >
+            {money("foodPackagePrice", "Preço do pacote")}
+            <NumberInput
+              label="Peso do pacote"
+              value={input.foodPackageWeightKg}
+              onChange={(value) => update("foodPackageWeightKg", value)}
+              suffix="kg"
+              step={0.1}
+            />
+            <NumberInput
+              label="Consumo diário"
+              value={input.dailyFoodGrams}
+              onChange={(value) => update("dailyFoodGrams", value)}
+              suffix="g"
+              step={10}
+            />
+            <PortionHelper onUse={(value) => update("dailyFoodGrams", value)} />
+            {money(
+              "foodMonthly",
+              "Alimentação mensal manual",
+              "Usado como fallback quando os dados do pacote não estiverem completos.",
+            )}
+          </FormSection>
+          <FormSection title="Custos mensais">
+            {money("litterAndHygieneMonthly", "Areia e higiene")}
+            {money("groomingMonthly", "Banho e tosa")}
+            {money("healthPlanMonthly", "Plano de saúde")}
+            {money("toysMonthly", "Brinquedos e acessórios")}
+            {money("medicationMonthly", "Medicamentos recorrentes")}
+            {money("emergencyReserveMonthly", "Reserva para emergências")}
+          </FormSection>
+          <FormSection title="Custos anuais">
+            {money("vaccinesAnnual", "Vacinas por ano")}
+            {money("checkupsAnnual", "Consultas por ano")}
+            {money("fleaAndWormAnnual", "Antipulgas e vermífugo por ano")}
+          </FormSection>
+          <FormEnd onReset={() => setInput(PET_DEFAULTS)}>
+            <DisclaimerBox>
+              Use preços e quantidades reais. Necessidades variam por espécie, porte, idade, saúde e
+              orientação veterinária.
+            </DisclaimerBox>
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Custo do pet",
+              rows: [
+                {
+                  label: "Ração por mês",
+                  value: formatBRL(result.calculatedFoodMonthly * result.quantity),
+                  subtext: result.foodPackageDurationDays
+                    ? `${result.monthlyFoodKg.toFixed(1).replace(".", ",")} kg/mês · pacote dura cerca de ${Math.round(result.foodPackageDurationDays)} dias`
+                    : "Usando o valor mensal manual",
+                },
+                {
+                  label: "Média por pet/mês",
+                  value: formatBRL(result.monthlyTotal / result.quantity),
+                },
+                { label: "Custo anual", value: formatBRL(result.annualTotal) },
+                { label: "Custo mensal", value: formatBRL(result.monthlyTotal), isFinal: true },
+              ],
+            },
+          ]}
+          warnings={warnings}
+          copyText={shareText}
+          share={{ title: PAGE_TITLE, text: shareText }}
+        />
+      }
+      side={
+        <>
+          <CompositionChart rows={result.breakdown} title="Composição mensal" />
           <BreakdownTable rows={result.breakdown} caption="Custos mensais e anuais do pet" />
-        </div>
-      </section>
+        </>
+      }
+    >
       <FeedingSection />
       <Prose collapsibleTitle="Saiba mais sobre o custo de um pet">
         <h2>Planejamento responsável</h2>
@@ -304,11 +293,9 @@ function PetPage() {
           idade, localização e recomendação veterinária.
         </p>
       </Prose>
-      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
-        <FAQSection items={FAQ} />
-        <RelatedCalculators slugs={["morar-sozinho", "assinaturas", "custo-carro"]} />
-        <RelatedPosts slugs={relatedPostsFor("custo-pet")} />
-      </div>
+      <FAQSection items={FAQ} />
+      <RelatedCalculators slugs={["morar-sozinho", "assinaturas", "custo-carro"]} />
+      <RelatedPosts slugs={relatedPostsFor("custo-pet")} />
     </CalculatorLayout>
   );
 }
@@ -320,9 +307,9 @@ function PortionHelper({ onUse }: { onUse: (grams: number) => void }) {
   const suggestion = Math.round(dailyFoodGrams(profile, weightKg, kcalPerKg));
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4 sm:col-span-2">
-      <p className="text-sm font-medium text-foreground">Quanto o seu pet come por dia?</p>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <div className="helper">
+      <p className="text-[1.12rem] font-bold">Quanto o seu pet come por dia?</p>
+      <div className="grid gap-5 sm:grid-cols-2">
         <SelectField
           label="Animal"
           value={profile}
@@ -345,10 +332,9 @@ function PortionHelper({ onUse }: { onUse: (grams: number) => void }) {
           hint="Energia metabolizável, na embalagem."
         />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          Pelas recomendações da FEDIAF: cerca de{" "}
-          <strong className="text-foreground">{grams(suggestion)} por dia</strong>.
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+        <p>
+          Pelas recomendações da FEDIAF: cerca de <strong>{grams(suggestion)} por dia</strong>.
         </p>
         <Button type="button" variant="outline" size="sm" onClick={() => onUse(suggestion)}>
           Usar no consumo diário
@@ -371,47 +357,40 @@ function FeedingSection() {
         {EXAMPLE_KCAL_PER_KG.toLocaleString("pt-BR")} kcal/kg a {formatBRL(EXAMPLE_PRICE_PER_KG)} o
         quilo.
       </p>
-      <ScrollRegion
-        labelledBy="custo-pet-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[600px] text-sm">
+      <ScrollRegion labelledBy="custo-pet-table-caption">
+        <table>
           <caption id="custo-pet-table-caption" className="sr-only">
             Energia, porção diária e custo mensal de ração por peso do animal
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Animal
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Animal</th>
+              <th scope="col" className="text-right">
                 Energia por dia
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Ração por dia
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Ração por mês
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Custo por mês
               </th>
             </tr>
           </thead>
           <tbody>
             {FEEDING_TABLE.map((row) => (
-              <tr key={`${row.profile}-${row.weightKg}`} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
+              <tr key={`${row.profile}-${row.weightKg}`}>
+                <th scope="row">
                   {PROFILE_LABEL.get(row.profile)}, {kilos(row.weightKg)}
                 </th>
-                <td className="px-3 py-2 text-right">
+                <td className="text-right">
                   {Math.round(row.kcalPerDay).toLocaleString("pt-BR")} kcal
                 </td>
-                <td className="px-3 py-2 text-right">{grams(row.gramsPerDay)}</td>
-                <td className="px-3 py-2 text-right">{kilos(row.kgPerMonth)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.monthlyFoodCost)}
-                </td>
+                <td className="text-right">{grams(row.gramsPerDay)}</td>
+                <td className="text-right">{kilos(row.kgPerMonth)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.monthlyFoodCost)}</td>
               </tr>
             ))}
           </tbody>

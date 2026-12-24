@@ -1,25 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CompareBars } from "@/components/calculator/CompareBars";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
-import {
-  DisclaimerBox,
-  ResultSummaryCard,
-  BreakdownTable,
-  WarningList,
-} from "@/components/calculator/results";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { IRPF_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { formatBRL, formatPercent } from "@/lib/format";
 import {
   buildRegimeThresholdTable,
   compareIrpfRegimes,
   type IrpfInput,
 } from "@/lib/calculators/irpf";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
@@ -35,14 +33,6 @@ const PAGE_DESCRIPTION =
 
 /** The form no longer picks a regime: both are computed, so the stored flag is ignored. */
 type IrpfFormInput = Omit<IrpfInput, "simplifiedRegime">;
-
-const DEFAULTS: IrpfFormInput = {
-  grossAnnualIncome: 48000,
-  dependants: 0,
-  educationDeduction: 0,
-  healthDeduction: 0,
-  supplementaryPensionDeduction: 0,
-};
 
 const THRESHOLD_INCOMES = [
   36_000, 48_000, 60_000, 72_000, 90_000, 120_000, 180_000, 240_000, 360_000,
@@ -155,249 +145,269 @@ export const Route = createFileRoute("/calculadora-irpf-2026")({
 });
 
 function IrpfCalculator() {
-  const [input, setInput] = usePersistedState<IrpfFormInput>("irpf-2026-input-v2", DEFAULTS);
+  const [input, setInput] = usePersistedState<IrpfFormInput>("irpf-2026-input-v2", IRPF_DEFAULTS);
   const comparison = useMemo(() => compareIrpfRegimes(input), [input]);
   const isSimplified = comparison.better === "simplified";
   const result = comparison[comparison.better];
   const other = isSimplified ? comparison.legal : comparison.simplified;
 
-  const handleReset = () => setInput(DEFAULTS);
-
   return (
     <CalculatorLayout
       title="Calculadora IRPF 2026"
       description="Imposto de renda do ano-calendário 2026, nos regimes completo e simplificado"
-    >
-      <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-        Esta calculadora usa as regras do <strong>ano-calendário 2026</strong>: a renda recebida em
-        2026, declarada em 2027. Se você está fazendo a declaração entregue em 2026, sobre a renda
-        de 2025, as tabelas são outras. Para ela, use o{" "}
-        <a
-          href="https://www27.receita.fazenda.gov.br/simulador-irpf/"
-          className="text-primary underline underline-offset-2"
-          rel="noopener noreferrer"
-        >
-          simulador da Receita Federal
-        </a>
-        .
-      </p>
-
-      <FormSection
-        title="Dados pessoais e renda"
-        description="Informe sua renda bruta anual e situação familiar"
-      >
-        <CurrencyInput
-          label="Renda bruta anual"
-          placeholder="12 salários, terço de férias e bônus"
-          value={input.grossAnnualIncome}
-          onChange={(value) => setInput({ ...input, grossAnnualIncome: value })}
-          hint="Some os salários de janeiro a dezembro, o terço de férias, bônus e outros rendimentos tributáveis, como aluguel, antes de descontos. Deixe de fora o 13º e a PLR: os dois são tributados à parte, na fonte."
-        />
-        <NumberInput
-          label="Número de dependentes"
-          placeholder="0"
-          value={input.dependants}
-          onChange={(value) => setInput({ ...input, dependants: value })}
-          min={0}
-          max={10}
-          hint="Cônjuge, filhos até 21 anos (ou 24 se estudante), pais e irmãos menores"
-        />
-      </FormSection>
-
-      <FormSection
-        title="Deduções da declaração completa"
-        description="Usadas no regime completo; o simplificado substitui todas por um desconto fixo"
-      >
-        <CurrencyInput
-          label="Gastos com educação (anual)"
-          placeholder="Mensalidades escolares e de faculdade"
-          value={input.educationDeduction}
-          onChange={(value) => setInput({ ...input, educationDeduction: value })}
-          hint={`Até ${formatBRL(3561.5)} por pessoa: você e cada dependente.`}
-        />
-        <CurrencyInput
-          label="Gastos com saúde (anual)"
-          placeholder="Consultas, exames, hospital, plano"
-          value={input.healthDeduction}
-          onChange={(value) => setInput({ ...input, healthDeduction: value })}
-          hint="Sem limite de valor. Remédio de farmácia não entra."
-        />
-        <CurrencyInput
-          label="Contribuição previdência complementar (anual)"
-          placeholder="PGBL"
-          value={input.supplementaryPensionDeduction}
-          onChange={(value) => setInput({ ...input, supplementaryPensionDeduction: value })}
-          hint="Até 12% do rendimento tributável do ano. Só o PGBL é dedutível; o VGBL não."
-        />
-      </FormSection>
-
-      <ResultSummaryCard
-        title={`Seu IRPF 2026, na declaração ${isSimplified ? "simplificada" : "completa"}`}
-        mainValue={formatBRL(result.calculatedTax)}
-        mainLabel={result.calculatedTax > 0 ? "Você deve pagar" : "Nada a pagar"}
-        secondaryValue={
+      result={{
+        title: `Seu IRPF 2026, na declaração ${isSimplified ? "simplificada" : "completa"}`,
+        value: formatBRL(result.calculatedTax),
+        description: result.calculatedTax > 0 ? "Você deve pagar" : "Nada a pagar",
+        secondaryValue:
           comparison.saving > 0
             ? `${formatBRL(comparison.saving)} a menos que na declaração ${isSimplified ? "completa" : "simplificada"}`
-            : `Os dois regimes dão o mesmo resultado. Alíquota efetiva: ${formatPercent(result.effectiveRate, 2)}`
-        }
-        resultColor={result.calculatedTax > 0 ? "negative" : "positive"}
-      />
-
-      <BreakdownTable
-        title="Completa ou simplificada"
-        items={[
-          {
-            label: "Declaração completa",
-            value: formatBRL(comparison.legal.calculatedTax),
-            subtext: "INSS, dependentes, saúde, educação e previdência",
-          },
-          {
-            label: "Declaração simplificada",
-            value: formatBRL(comparison.simplified.calculatedTax),
-            subtext: `Desconto de ${formatBRL(
-              comparison.simplified.grossAnnualIncome -
-                comparison.simplified.simplifiedCalculationBase,
-            )}: 20% da renda, até R$ 17.640,00`,
-          },
-          {
-            label: "Mais vantajosa",
-            value: isSimplified ? "Simplificada" : "Completa",
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <WarningList
-        items={[
-          `Alíquota marginal: ${result.marginalRate}`,
-          `Alíquota efetiva: ${formatPercent(result.effectiveRate, 2)}`,
-          `Desconto INSS (aprox.): ${formatBRL(result.inssWithheld)}`,
-        ]}
-      />
-
-      <BreakdownTable
-        title={`Detalhamento da declaração ${isSimplified ? "simplificada" : "completa"}`}
-        items={[
-          {
-            label: "Renda bruta anual",
-            value: formatBRL(result.grossAnnualIncome),
-          },
-          // The simplified regime replaces every other deduction — INSS, dependants
-          // and the itemised three. Listing them under it would show a chain that
-          // does not produce the tax printed below it.
-          ...(isSimplified
-            ? [
-                {
-                  label: "Desconto simplificado",
-                  value: `- ${formatBRL(result.grossAnnualIncome - result.simplifiedCalculationBase)}`,
-                  subtext: "20% da renda bruta, até R$ 17.640,00, no lugar de todas as deduções",
-                },
-                {
-                  label: "Base de cálculo",
-                  value: formatBRL(result.simplifiedCalculationBase),
-                },
-              ]
-            : [
-                {
-                  label: "Desconto INSS",
-                  value: `- ${formatBRL(result.inssWithheld)}`,
-                  subtext: "Faixas progressivas, limitado ao teto do RGPS",
-                },
-                {
-                  label: "Base após INSS",
-                  value: formatBRL(result.grossAnnualIncome - result.inssWithheld),
-                },
-                {
-                  label: "Deduções (educação, saúde, previdência)",
-                  value: `- ${formatBRL(result.totalDeductions)}`,
-                  subtext: `Educação: ${formatBRL(result.educationDeduction)} | Saúde: ${formatBRL(
-                    result.healthDeduction,
-                  )} | Previdência: ${formatBRL(result.supplementaryPensionDeduction)}`,
-                },
-                {
-                  label: "Base de cálculo",
-                  value: formatBRL(result.fullCalculationBase),
-                },
-                {
-                  label: `Desconto por ${input.dependants} dependente(s)`,
-                  value: `- ${formatBRL(result.dependantAllowance)}`,
-                  subtext: `R$ 2.275,08 por dependente`,
-                },
-                {
-                  label: "Base imponível",
-                  value: formatBRL(result.assessableBase),
-                },
-              ]),
-          {
-            label: "IRPF pela tabela",
-            value: formatBRL(result.taxFromTable),
-          },
-          ...(result.reductionLei15270 > 0
-            ? [
-                {
-                  label: "Redução (Lei 15.270/2025)",
-                  value: `- ${formatBRL(result.reductionLei15270)}`,
-                  subtext: "Isenção efetiva para quem recebe até R$ 5.000 por mês",
-                },
-              ]
-            : []),
-          {
-            label: "IRPF devido",
-            value: formatBRL(result.calculatedTax),
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        <Prose>
-          <p>
-            Esta calculadora segue as alíquotas e valores do IRPF do ano-calendário 2026. O
-            resultado é uma estimativa educativa. Seu imposto real pode variar se você tiver:
+            : `Os dois regimes dão o mesmo resultado. Alíquota efetiva: ${formatPercent(result.effectiveRate, 2)}`,
+      }}
+      form={
+        <>
+          <p className="note mb-7">
+            Esta calculadora usa as regras do <strong>ano-calendário 2026</strong>: a renda recebida
+            em 2026, declarada em 2027. Se você está fazendo a declaração entregue em 2026, sobre a
+            renda de 2025, as tabelas são outras. Para ela, use o{" "}
+            <a
+              href="https://www27.receita.fazenda.gov.br/simulador-irpf/"
+              className="link"
+              rel="noopener noreferrer"
+            >
+              simulador da Receita Federal
+            </a>
+            .
           </p>
-          <ul>
-            <li>Ganho de capital (venda de ações, imóveis)</li>
-            <li>Atividade profissional autônoma ou PJ</li>
-            <li>Bens e direitos no exterior</li>
-            <li>Isenções específicas (ex: aposentado com 65 anos ou mais)</li>
-          </ul>
-          <p>
-            Esta página faz a <strong>conta anual</strong> — a do ajuste da declaração. A{" "}
-            <a href="/calculadora-salario-liquido">calculadora de salário líquido</a> calcula a
-            retenção mensal na folha, que segue tabela e redução próprias. Os dois resultados não
-            batem exatamente para a mesma pessoa, e é justamente essa diferença que a declaração
-            acerta.
-          </p>
-          <p>
-            A comparação entre {formatBRL(comparison.legal.calculatedTax)} na completa e{" "}
-            {formatBRL(comparison.simplified.calculatedTax)} na simplificada usa as mesmas regras do
-            programa da Receita. A declaração oficial é sempre a do programa.
-          </p>
-        </Prose>
-      </DisclaimerBox>
+          <FormSection
+            title="Dados pessoais e renda"
+            description="Informe sua renda bruta anual e situação familiar"
+          >
+            <CurrencyInput
+              label="Renda bruta anual"
+              placeholder="12 salários, terço de férias e bônus"
+              value={input.grossAnnualIncome}
+              onChange={(value) => setInput({ ...input, grossAnnualIncome: value })}
+              hint="Some os salários de janeiro a dezembro, o terço de férias, bônus e outros rendimentos tributáveis, como aluguel, antes de descontos. Deixe de fora o 13º e a PLR: os dois são tributados à parte, na fonte."
+            />
+            <NumberInput
+              label="Número de dependentes"
+              placeholder="0"
+              value={input.dependants}
+              onChange={(value) => setInput({ ...input, dependants: value })}
+              min={0}
+              max={10}
+              hasStepper
+              hint="Cônjuge, filhos até 21 anos (ou 24 se estudante), pais e irmãos menores"
+            />
+          </FormSection>
 
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton value={`IRPF 2026: ${formatBRL(result.calculatedTax)}`} />
-        <ShareResultButton
-          title="Meu IRPF 2026"
-          text={`Calculei meu IRPF 2026 em ${formatBRL(
-            result.calculatedTax,
-          )} na declaração ${isSimplified ? "simplificada" : "completa"} (alíquota efetiva: ${formatPercent(result.effectiveRate, 2)})`}
+          <FormSection
+            title="Deduções da declaração completa"
+            description="Usadas no regime completo; o simplificado substitui todas por um desconto fixo"
+          >
+            <CurrencyInput
+              label="Gastos com educação (anual)"
+              placeholder="Mensalidades escolares e de faculdade"
+              value={input.educationDeduction}
+              onChange={(value) => setInput({ ...input, educationDeduction: value })}
+              hint={`Até ${formatBRL(3561.5)} por pessoa: você e cada dependente.`}
+            />
+            <CurrencyInput
+              label="Gastos com saúde (anual)"
+              placeholder="Consultas, exames, hospital, plano"
+              value={input.healthDeduction}
+              onChange={(value) => setInput({ ...input, healthDeduction: value })}
+              hint="Sem limite de valor. Remédio de farmácia não entra."
+            />
+            <CurrencyInput
+              label="Contribuição previdência complementar (anual)"
+              placeholder="PGBL"
+              value={input.supplementaryPensionDeduction}
+              onChange={(value) => setInput({ ...input, supplementaryPensionDeduction: value })}
+              hint="Até 12% do rendimento tributável do ano. Só o PGBL é dedutível; o VGBL não."
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(IRPF_DEFAULTS)} />
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Completa ou simplificada",
+              rows: [
+                {
+                  label: "Declaração completa",
+                  value: formatBRL(comparison.legal.calculatedTax),
+                  subtext: "INSS, dependentes, saúde, educação e previdência",
+                },
+                {
+                  label: "Declaração simplificada",
+                  value: formatBRL(comparison.simplified.calculatedTax),
+                  subtext: `Desconto de ${formatBRL(
+                    comparison.simplified.grossAnnualIncome -
+                      comparison.simplified.simplifiedCalculationBase,
+                  )}: 20% da renda, até R$ 17.640,00`,
+                },
+                {
+                  label: "Mais vantajosa",
+                  value: isSimplified ? "Simplificada" : "Completa",
+                  isFinal: true,
+                },
+              ],
+            },
+            {
+              title: `Detalhamento da declaração ${isSimplified ? "simplificada" : "completa"}`,
+              rows: [
+                {
+                  label: "Renda bruta anual",
+                  value: formatBRL(result.grossAnnualIncome),
+                },
+                // The simplified regime replaces every other deduction — INSS, dependants
+                // and the itemised three. Listing them under it would show a chain that
+                // does not produce the tax printed below it.
+                ...(isSimplified
+                  ? [
+                      {
+                        label: "Desconto simplificado",
+                        value: `- ${formatBRL(result.grossAnnualIncome - result.simplifiedCalculationBase)}`,
+                        subtext:
+                          "20% da renda bruta, até R$ 17.640,00, no lugar de todas as deduções",
+                      },
+                      {
+                        label: "Base de cálculo",
+                        value: formatBRL(result.simplifiedCalculationBase),
+                      },
+                    ]
+                  : [
+                      {
+                        label: "Desconto INSS",
+                        value: `- ${formatBRL(result.inssWithheld)}`,
+                        subtext: "Faixas progressivas, limitado ao teto do RGPS",
+                      },
+                      {
+                        label: "Base após INSS",
+                        value: formatBRL(result.grossAnnualIncome - result.inssWithheld),
+                      },
+                      {
+                        label: "Deduções (educação, saúde, previdência)",
+                        value: `- ${formatBRL(result.totalDeductions)}`,
+                        subtext: `Educação: ${formatBRL(result.educationDeduction)} | Saúde: ${formatBRL(
+                          result.healthDeduction,
+                        )} | Previdência: ${formatBRL(result.supplementaryPensionDeduction)}`,
+                      },
+                      {
+                        label: "Base de cálculo",
+                        value: formatBRL(result.fullCalculationBase),
+                      },
+                      {
+                        label: `Desconto por ${input.dependants} dependente(s)`,
+                        value: `- ${formatBRL(result.dependantAllowance)}`,
+                        subtext: `R$ 2.275,08 por dependente`,
+                      },
+                      {
+                        label: "Base imponível",
+                        value: formatBRL(result.assessableBase),
+                      },
+                    ]),
+                {
+                  label: "IRPF pela tabela",
+                  value: formatBRL(result.taxFromTable),
+                },
+                ...(result.reductionLei15270 > 0
+                  ? [
+                      {
+                        label: "Redução (Lei 15.270/2025)",
+                        value: `- ${formatBRL(result.reductionLei15270)}`,
+                        subtext: "Isenção efetiva para quem recebe até R$ 5.000 por mês",
+                      },
+                    ]
+                  : []),
+                {
+                  label: "IRPF devido",
+                  value: formatBRL(result.calculatedTax),
+                  isFinal: true,
+                },
+              ],
+            },
+            {
+              title: "Alíquotas e INSS",
+              rows: [
+                { label: "Alíquota marginal", value: result.marginalRate },
+                { label: "Alíquota efetiva", value: formatPercent(result.effectiveRate, 2) },
+                { label: "Desconto INSS (aprox.)", value: formatBRL(result.inssWithheld) },
+              ],
+            },
+          ]}
+          copyText={`IRPF 2026: ${formatBRL(result.calculatedTax)}`}
+          share={{
+            title: "Meu IRPF 2026",
+            text: `Calculei meu IRPF 2026 em ${formatBRL(
+              result.calculatedTax,
+            )} na declaração ${isSimplified ? "simplificada" : "completa"} (alíquota efetiva: ${formatPercent(result.effectiveRate, 2)})`,
+          }}
         />
-        <ResetButton onClick={handleReset} />
-      </div>
-
-      <RegimeThresholdSection />
-
+      }
+      side={
+        <>
+          <CompareBars
+            title="Quanto você paga em cada declaração"
+            bars={[
+              {
+                label: "Completa",
+                value: comparison.legal.calculatedTax,
+                isMain: !isSimplified,
+              },
+              {
+                label: "Simplificada",
+                value: comparison.simplified.calculatedTax,
+                isMain: isSimplified,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            <Prose>
+              <p>
+                Esta calculadora segue as alíquotas e valores do IRPF do ano-calendário 2026. O
+                resultado é uma estimativa educativa. Seu imposto real pode variar se você tiver:
+              </p>
+              <ul>
+                <li>Ganho de capital (venda de ações, imóveis)</li>
+                <li>Atividade profissional autônoma ou PJ</li>
+                <li>Bens e direitos no exterior</li>
+                <li>Isenções específicas (ex: aposentado com 65 anos ou mais)</li>
+              </ul>
+              <p>
+                Esta página faz a <strong>conta anual</strong> — a do ajuste da declaração. A{" "}
+                <a href="/calculadora-salario-liquido">calculadora de salário líquido</a> calcula a
+                retenção mensal na folha, que segue tabela e redução próprias. Os dois resultados
+                não batem exatamente para a mesma pessoa, e é justamente essa diferença que a
+                declaração acerta.
+              </p>
+              <p>
+                A comparação entre {formatBRL(comparison.legal.calculatedTax)} na completa e{" "}
+                {formatBRL(comparison.simplified.calculatedTax)} na simplificada usa as mesmas
+                regras do programa da Receita. A declaração oficial é sempre a do programa.
+              </p>
+            </Prose>
+          </DisclaimerBox>
+        </>
+      }
+    >
+      <RegimeThresholdSection grossAnnualIncome={input.grossAnnualIncome} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="irpf-2026" />
       <RelatedPosts slugs={relatedPostsFor("irpf-2026")} />
     </CalculatorLayout>
   );
 }
 
-function RegimeThresholdSection() {
+function RegimeThresholdSection({ grossAnnualIncome }: { grossAnnualIncome: number }) {
+  const nearest = nearestLevel(
+    THRESHOLD_ROWS.map((row) => row.grossAnnualIncome),
+    grossAnnualIncome,
+  );
   return (
     <Prose>
       <h2>Quando a declaração completa compensa</h2>
@@ -407,52 +417,49 @@ function RegimeThresholdSection() {
         <em>além do INSS</em> você precisa ter? A tabela abaixo foi calculada pela própria
         calculadora, com as regras do ano-calendário 2026.
       </p>
-      <ScrollRegion
-        labelledBy="irpf-2026-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <ScrollRegion labelledBy="irpf-2026-table-caption">
+        <table>
           <caption id="irpf-2026-table-caption" className="sr-only">
             Deduções necessárias para a declaração completa compensar, por renda anual, em 2026
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Renda anual
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Renda anual</th>
+              <th scope="col" className="text-right">
                 INSS no ano
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Desconto simplificado
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Deduções além do INSS para a completa compensar
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 IR na simplificada
               </th>
             </tr>
           </thead>
           <tbody>
             {THRESHOLD_ROWS.map((row) => (
-              <tr key={row.grossAnnualIncome} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.grossAnnualIncome)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.inssWithheld)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.simplifiedDiscount)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
+              <tr
+                key={row.grossAnnualIncome}
+                data-yours={row.grossAnnualIncome === nearest || undefined}
+              >
+                <th scope="row">{formatBRL(row.grossAnnualIncome)}</th>
+                <td className="text-right">{formatBRL(row.inssWithheld)}</td>
+                <td className="text-right">{formatBRL(row.simplifiedDiscount)}</td>
+                <td className="text-right font-semibold">
                   {row.deductionsToBeatSimplified === null
                     ? "A simplificada já não paga imposto"
                     : `mais de ${formatBRL(row.deductionsToBeatSimplified)}`}
                 </td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.taxSimplified)}</td>
+                <td className="text-right">{formatBRL(row.taxSimplified)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
+      <YourRowNote />
       <p>
         Para chegar a esse valor, some o que você pode deduzir: R$ 2.275,08 por dependente, as
         despesas de saúde (sem limite), a educação (até R$ 3.561,50 por pessoa) e o PGBL (até 12% da

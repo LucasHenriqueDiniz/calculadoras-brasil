@@ -1,15 +1,15 @@
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Car, Lock, ScrollText, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { CalculatorKey } from "@/components/calculator/CalculatorKey";
+import { keyTone } from "@/components/calculator/keyTone";
+import { LcdValue } from "@/components/calculator/ResultDisplay";
+import { Machine } from "@/components/layout/Machine";
 import { PageShell } from "@/components/layout/PageShell";
-import { calculators } from "@/data/calculators";
+import { buttonVariants } from "@/components/ui/button";
+import type { CalculatorExample } from "@/data/calculator-examples";
+import { calculators, getCalculator, type CalculatorMeta } from "@/data/calculators";
 import { absoluteUrl } from "@/lib/site";
-
-const heroExample = [
-  { label: "Combustível", value: "R$ 720", pct: 100 },
-  { label: "IPVA + seguro", value: "R$ 540", pct: 75 },
-  { label: "Manutenção", value: "R$ 320", pct: 44 },
-  { label: "Depreciação", value: "R$ 280", pct: 39 },
-];
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -30,219 +30,242 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: absoluteUrl("/") }],
   }),
+  // Imported here so that neither the twelve calculators nor the guide's texts are in the page's
+  // own code: the prerendered page carries only what they produced.
+  loader: async () => {
+    const [{ calculatorExamples }, { calculatorGuide }] = await Promise.all([
+      import("@/data/calculator-examples"),
+      import("@/data/calculator-guide"),
+    ]);
+    return {
+      examples: calculatorExamples(),
+      situations: calculatorGuide.map(({ id, title, steps }) => ({
+        id,
+        title,
+        slugs: steps.map((step) => step.calculator),
+      })),
+    };
+  },
   component: Home,
 });
 
-function Home() {
+const isCalculator = (calculator?: CalculatorMeta): calculator is CalculatorMeta =>
+  calculator !== undefined;
+
+const DEMO_KEYS = ["salario-liquido", "conta-de-luz", "custo-carro"];
+const DEMO_STEP_MS = 1200;
+
+/**
+ * On arrival three keys press themselves, so a visitor on a phone, who has no pointer to hover
+ * with, sees that a key changes the display. It ends within five seconds, and at the first touch.
+ */
+function useKeyDemo(show: (calculator: CalculatorMeta) => void) {
+  const [pressed, setPressed] = useState<string>();
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const demo = DEMO_KEYS.map(getCalculator).filter(isCalculator);
+    const timers = demo.flatMap((calculator, i) => {
+      const at = DEMO_STEP_MS * (i + 1);
+      return [
+        setTimeout(() => {
+          setPressed(calculator.slug);
+          show(calculator);
+        }, at),
+        setTimeout(() => setPressed(undefined), at + 260),
+      ];
+    });
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      setPressed(undefined);
+    };
+    const takeover = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
+    takeover.forEach((type) => addEventListener(type, stop, { once: true, passive: true }));
+    return () => {
+      timers.forEach(clearTimeout);
+      takeover.forEach((type) => removeEventListener(type, stop));
+    };
+  }, [show]);
+
+  return pressed;
+}
+
+/** The home page is the machine: one key for each calculator, and the display runs their examples. */
+function HomeMachine({ examples }: { examples: Record<string, CalculatorExample> }) {
+  const [shown, setShown] = useState(calculators[0]);
+  const pressed = useKeyDemo(setShown);
+  const example = examples[shown.slug];
+
   return (
-    <PageShell>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-border bg-surface">
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-primary-soft/40 [mask-image:radial-gradient(60%_100%_at_50%_0,black,transparent)]"
-          aria-hidden
-        />
-        <div className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
-            {/* Text */}
-            <div>
-              <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden /> Gratuito • Sem cadastro
-              </p>
-              <h1 className="text-balance font-display text-4xl leading-[1.05] text-foreground sm:text-6xl">
-                Quanto isso <span className="text-primary">realmente</span> custa por mês?
-              </h1>
-              <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-                Estime custos reais antes de decidir: trocar de carro, morar sozinho, ligar o
-                ar-condicionado, assinar mais um streaming, mudar de bairro ou adotar um pet.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  to="/calculadoras"
-                  className="inline-flex items-center gap-2 rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-[var(--shadow-panel)] transition hover:opacity-90"
-                >
-                  Ver calculadoras <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
-                <Link
-                  to="/metodologia"
-                  className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
-                >
-                  Como calculamos
-                </Link>
+    <Machine plate="Calcule Brasil" className="home-machine">
+      <div className="lcd home-display">
+        <h1>
+          Quanto isso <span>realmente</span> custa por mês?
+        </h1>
+        <div key={shown.slug} className="home-example">
+          <p className="font-semibold">{shown.shortTitle}</p>
+          <LcdValue value={example.value} />
+          <p className="lcd-soft">{example.unit}, com os valores de exemplo</p>
+          <dl className="lcd-rule home-example-lines">
+            {example.lines.map((line) => (
+              <div key={line.label}>
+                <dt>{line.label}</dt>
+                <dd className="figure">{line.value}</dd>
               </div>
-            </div>
-
-            {/* Example card */}
-            <div className="relative lg:pl-6">
-              <div className="rounded-3xl border border-border bg-background/70 p-6 shadow-[var(--shadow-card-hover)] sm:p-7">
-                <div className="flex items-center justify-between">
-                  <p className="inline-flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary-soft text-primary">
-                      <Car className="h-5 w-5" aria-hidden />
-                    </span>
-                    Custo de carro
-                  </p>
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                    Exemplo
-                  </span>
-                </div>
-
-                <dl className="mt-5 space-y-3">
-                  {heroExample.map((row) => (
-                    <div
-                      key={row.label}
-                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 text-sm"
-                    >
-                      <dt className="text-muted-foreground">{row.label}</dt>
-                      <dd className="font-medium text-foreground">{row.value}</dd>
-                      <dd
-                        className="col-span-2 mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
-                        aria-hidden
-                      >
-                        <div
-                          className="h-full rounded-full bg-primary/70"
-                          style={{ width: `${row.pct}%` }}
-                        />
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                <div className="mt-5 flex items-end justify-between border-t border-border pt-4">
-                  <span className="text-sm text-muted-foreground">Total mensal estimado</span>
-                  <span className="font-display text-2xl font-semibold text-foreground">
-                    R$ 1.860
-                  </span>
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Valores ilustrativos. Cada campo é ajustável com os seus números reais.
-                </p>
-              </div>
-            </div>
-          </div>
+            ))}
+          </dl>
         </div>
-      </section>
+      </div>
 
-      {/* Calculators */}
-      <section id="calculadoras" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mb-10 max-w-2xl">
-          <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-            Escolha uma calculadora
-          </h2>
-          <p className="mt-2 text-muted-foreground">
-            {calculators.length} ferramentas para os custos da casa, do carro e do pet, e para o que
-            sobra do salário depois de INSS e imposto de renda. Não sabe por qual começar?{" "}
-            <Link to="/calculadoras" className="font-medium text-primary hover:underline">
-              Veja qual usar em cada situação
-            </Link>
-            .
+      <section id="calculadoras" aria-labelledby="calculadoras-titulo">
+        <div className="home-keys-head">
+          <h2 id="calculadoras-titulo">Escolha uma calculadora</h2>
+          <p>
+            <span className="swatch bg-[var(--cream)]" aria-hidden /> O que você gasta
+          </p>
+          <p>
+            <span className="swatch bg-[var(--mint)]" aria-hidden /> O que sobra do salário
           </p>
         </div>
-
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="tool-keys">
           {calculators.map((c) => {
             const Icon = c.icon;
+            const show = () => setShown(c);
             return (
               <li key={c.slug}>
                 <Link
                   to={c.path}
-                  className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[var(--shadow-card-hover)]"
+                  className={`key tool-key ${keyTone(c)} ${pressed === c.slug ? "is-pressed" : ""}`}
+                  onPointerEnter={show}
+                  onPointerDown={show}
+                  onFocus={show}
                 >
-                  <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-primary-soft text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon className="h-6 w-6" aria-hidden />
+                  <Icon aria-hidden />
+                  <span>
+                    <h3>{c.shortTitle}</h3>
+                    <small>{c.tagline}</small>
                   </span>
-                  <h3 className="font-display text-lg font-semibold text-foreground">
-                    {c.shortTitle}
-                  </h3>
-                  <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">
-                    {c.tagline}
-                  </p>
-                  <p className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary">
-                    Abrir calculadora
-                    <ArrowRight
-                      className="h-4 w-4 transition group-hover:translate-x-0.5"
-                      aria-hidden
-                    />
-                  </p>
                 </Link>
               </li>
             );
           })}
         </ul>
       </section>
+      <p className="home-note">
+        Valores ilustrativos. Cada campo é ajustável com os seus números reais.
+      </p>
+    </Machine>
+  );
+}
 
-      {/* Why trust us */}
-      <section className="border-t border-border bg-surface">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
-          <div className="mb-10 max-w-2xl">
-            <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-              Estimativas que você pode auditar
-            </h2>
-            <p className="mt-2 text-muted-foreground">
-              Sem caixa-preta: cada número tem fórmula, fonte e premissa abertas.
+function Fact({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <li className="flex flex-col items-start gap-2">
+      <h3>{title}</h3>
+      {children}
+    </li>
+  );
+}
+
+function Home() {
+  const { examples, situations } = Route.useLoaderData();
+  return (
+    <PageShell>
+      <div className="page pt-1">
+        <HomeMachine examples={examples} />
+
+        <section className="grid gap-x-14 gap-y-6 py-11 lg:grid-cols-[7fr_5fr] lg:py-16">
+          <div>
+            <p className="max-w-[46ch] text-[1.2rem] leading-snug lg:text-[1.38rem]">
+              Estime custos reais antes de decidir: trocar de carro, morar sozinho, ligar o
+              ar-condicionado, assinar mais um streaming, mudar de bairro ou adotar um pet.
             </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-4">
+              <Link to="/calculadoras" className={buttonVariants()}>
+                Ver calculadoras <ArrowRight aria-hidden />
+              </Link>
+              <Link to="/metodologia" className={buttonVariants({ variant: "outline" })}>
+                Como calculamos
+              </Link>
+              <p className="font-medium">Gratuito • Sem cadastro</p>
+            </div>
           </div>
+          <p className="max-w-[52ch] text-muted-foreground">
+            {calculators.length} ferramentas para os custos da casa, do carro e do pet, e para o que
+            sobra do salário depois de INSS e imposto de renda. Não sabe por qual começar?{" "}
+            <Link to="/calculadoras" className="link text-foreground">
+              Veja qual usar em cada situação
+            </Link>
+            .
+          </p>
+        </section>
 
-          <ul className="grid gap-5 lg:grid-cols-3">
-            <li className="rounded-2xl border border-border bg-background/60 p-6 shadow-[var(--shadow-card)]">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-soft text-primary">
-                <Wallet className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display text-lg text-foreground">
-                Como as estimativas funcionam
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <section aria-labelledby="qual-tecla" className="pb-14 lg:pb-20">
+          <h2 id="qual-tecla">Qual tecla apertar primeiro?</h2>
+          <p className="mb-6 mt-2.5 text-muted-foreground">
+            Depende do que você está decidindo. Faça as contas nesta ordem.
+          </p>
+          <ul className="border-b-2 border-dashed">
+            {situations.map((situation) => (
+              <li
+                key={situation.id}
+                className="grid items-center gap-x-10 gap-y-3 border-t-2 border-dashed py-5 lg:grid-cols-[5fr_8fr]"
+              >
+                <h3>{situation.title}</h3>
+                <ol className="chain">
+                  {situation.slugs
+                    .map(getCalculator)
+                    .filter(isCalculator)
+                    .map((calculator) => (
+                      <li key={calculator.slug}>
+                        <CalculatorKey calculator={calculator} />
+                      </li>
+                    ))}
+                </ol>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section aria-labelledby="auditar" className="pb-14 lg:pb-20">
+          <h2 id="auditar">Estimativas que você pode auditar</h2>
+          <p className="mt-2.5 text-muted-foreground">
+            Sem caixa-preta: cada número tem fórmula, fonte e premissa abertas.
+          </p>
+          <ul className="mt-8 grid gap-x-12 gap-y-9 lg:grid-cols-3">
+            <Fact title="Como as estimativas funcionam">
+              <p className="text-muted-foreground">
                 Cada ferramenta explicita fórmulas, premissas e limitações. Os resultados são
                 educativos e devem ser ajustados com os valores reais do seu orçamento.
               </p>
-              <Link
-                to="/metodologia"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                Consultar metodologia <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link to="/metodologia" className="link link-alone">
+                Consultar metodologia
               </Link>
-            </li>
-            <li className="rounded-2xl border border-border bg-background/60 p-6 shadow-[var(--shadow-card)]">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-soft text-primary">
-                <ScrollText className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display text-lg text-foreground">
-                Fontes públicas verificáveis
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            </Fact>
+            <Fact title="Fontes públicas verificáveis">
+              <p className="text-muted-foreground">
                 Quando disponível, usamos dados oficiais da ANP e da ANEEL apenas para sugerir
                 valores iniciais. A fonte, o período e a atualização aparecem junto ao campo.
               </p>
-              <Link
-                to="/metodologia"
-                hash="fontes"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                Ver fontes e limitações <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link to="/metodologia" hash="fontes" className="link link-alone">
+                Ver fontes e limitações
               </Link>
-            </li>
-            <li className="rounded-2xl border border-border bg-background/60 p-6 shadow-[var(--shadow-card)]">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-primary-soft text-primary">
-                <Lock className="h-5 w-5" aria-hidden />
-              </span>
-              <h3 className="mt-4 font-display text-lg text-foreground">Privacidade por padrão</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            </Fact>
+            <Fact title="Privacidade por padrão">
+              <p className="text-muted-foreground">
                 Os números digitados são processados no navegador. Consultas públicas enviam somente
                 os filtros necessários, como UF e tipo de dado.
               </p>
-              <Link
-                to="/privacidade"
-                className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
-              >
-                Ler política de privacidade <ArrowRight className="h-4 w-4" aria-hidden />
+              <Link to="/privacidade" className="link link-alone">
+                Ler política de privacidade
               </Link>
-            </li>
+            </Fact>
           </ul>
+        </section>
 
-          <div className="mt-14 max-w-3xl space-y-4 text-pretty leading-relaxed text-foreground/85">
-            <h2 className="font-display text-2xl text-foreground sm:text-3xl">
-              Quem faz o Calcule Brasil
-            </h2>
+        <section className="band">
+          <h2>Quem faz o Calcule Brasil</h2>
+          <div className="prose">
             <p>
               O Calcule Brasil é um projeto independente, criado e mantido por Lucas Henrique Diniz
               Ostroski, desenvolvedor full-stack. Não é banco, corretora nem escritório de
@@ -253,15 +276,11 @@ function Home() {
             <p>
               Cada calculadora mostra o que considera e o que deixa de fora. Quando uma regra muda,
               como a tabela do imposto de renda de 2026, a calculadora e os textos que dependem dela
-              são revisados juntos.{" "}
-              <Link to="/sobre" className="font-medium text-primary hover:underline">
-                Conheça o projeto
-              </Link>
-              .
+              são revisados juntos. <Link to="/sobre">Conheça o projeto</Link>.
             </p>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </PageShell>
   );
 }

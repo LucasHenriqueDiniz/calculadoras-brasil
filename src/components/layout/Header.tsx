@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Calculator, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { Menu, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { Logo } from "./Logo";
 
 const navLinks = [
   { to: "/", label: "Início" },
@@ -11,35 +13,58 @@ const navLinks = [
   { to: "/contato", label: "Contato" },
 ] as const;
 
-export function Header() {
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return navLinks.map((l) => (
+    <Link key={l.to} to={l.to} onClick={onNavigate} activeOptions={{ exact: l.to === "/" }}>
+      {l.label}
+    </Link>
+  ));
+}
+
+/**
+ * `isStatic` lets the header scroll away on a phone, for the calculators: there the top of the
+ * screen belongs to the result, and the bottom to the keypad.
+ */
+export function Header({ isStatic = false }: { isStatic?: boolean }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open]);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-surface/85 backdrop-blur supports-[backdrop-filter]:bg-surface/70">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2" aria-label="Calcule Brasil — Início">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground">
-            <Calculator className="h-5 w-5" aria-hidden />
-          </span>
+    <header
+      ref={rootRef}
+      className={cn("site-header top-0", isStatic ? "relative lg:sticky" : "sticky")}
+    >
+      <div className="page flex h-[62px] items-center gap-4 lg:h-[72px]">
+        <Link
+          to="/"
+          className="mr-auto flex min-h-11 items-center gap-3 rounded-xl"
+          aria-label="Calcule Brasil — Início"
+        >
+          <Logo className="size-[38px]" />
           <span className="flex flex-col leading-tight">
-            <span className="font-display text-base font-semibold text-foreground">
-              Calcule Brasil
-            </span>
-            <span className="text-[11px] text-muted-foreground">Custos do dia a dia</span>
+            <span className="text-[1.12rem] font-bold tracking-[-0.02em]">Calcule Brasil</span>
+            <span className="text-[0.82rem] text-muted-foreground">Custos do dia a dia</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Principal">
-          {navLinks.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              activeProps={{ className: "text-foreground font-medium" }}
-              activeOptions={{ exact: l.to === "/" }}
-            >
-              {l.label}
-            </Link>
-          ))}
+        <nav className="site-nav hidden gap-0.5 md:flex" aria-label="Principal">
+          <NavLinks />
         </nav>
 
         <button
@@ -47,29 +72,15 @@ export function Header() {
           aria-label={open ? "Fechar menu" : "Abrir menu"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border text-foreground md:hidden"
+          className="key w-12 px-0 [--depth:4px] md:hidden"
         >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {open ? <X aria-hidden /> : <Menu aria-hidden />}
         </button>
       </div>
 
       {open ? (
-        <nav className="border-t border-border bg-surface md:hidden" aria-label="Mobile">
-          <ul className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6">
-            {navLinks.map((l) => (
-              <li key={l.to}>
-                <Link
-                  to={l.to}
-                  onClick={() => setOpen(false)}
-                  className="block py-2 text-sm text-foreground"
-                  activeProps={{ className: "block py-2 text-sm text-primary font-medium" }}
-                  activeOptions={{ exact: l.to === "/" }}
-                >
-                  {l.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+        <nav className="site-nav site-menu md:hidden" aria-label="Mobile">
+          <NavLinks onNavigate={() => setOpen(false)} />
         </nav>
       ) : null}
     </header>

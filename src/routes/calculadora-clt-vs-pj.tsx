@@ -1,13 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CompareBars } from "@/components/calculator/CompareBars";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
-import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { CLT_VS_PJ_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL, formatPercent } from "@/lib/format";
 import {
@@ -19,17 +22,11 @@ import {
   type ProLaboreStrategy,
 } from "@/lib/calculators/cltVsPj";
 import { SIMPLES_ANNEX_III, SIMPLES_ANNEX_V } from "@/lib/calculators/simples-nacional";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
-
-const DEFAULTS: CltVsPjInput = {
-  cltGrossSalary: 5000,
-  monthlyPjOffer: 6000,
-  dependants: 0,
-  pjMonthlyCosts: 300,
-};
 
 /** Monthly company costs assumed in the tables and the worked example: an online accountant and little else. */
 const EXAMPLE_COSTS = 300;
@@ -133,139 +130,177 @@ export const Route = createFileRoute("/calculadora-clt-vs-pj")({
 });
 
 function Calculator() {
-  const [input, setInput] = usePersistedState<CltVsPjInput>("clt-vs-pj-input-v3", DEFAULTS);
+  const [input, setInput] = usePersistedState<CltVsPjInput>(
+    "clt-vs-pj-input-v3",
+    CLT_VS_PJ_DEFAULTS,
+  );
   const result = useMemo(() => calculateCltVsPj(input), [input]);
   const pj = result.pjDetail;
+
+  const verdict = result.analysis.isTie
+    ? verdictLabel(result)
+    : `${formatBRL(result.analysis.monthlyDifference)} ${verdictLabel(result)}`;
+  const summary = `CLT de ${formatBRL(input.cltGrossSalary)} e PJ de ${formatBRL(result.monthlyPjOffer)}: ${verdict}.`;
 
   return (
     <CalculatorLayout
       title="Calculadora CLT vs PJ"
       description="Compare ganho líquido entre regime CLT e PJ no Simples Nacional"
-    >
-      <FormSection title="Cenário CLT" description="Seu salário bruto em regime CLT">
-        <CurrencyInput
-          label="Salário bruto CLT mensal"
-          value={input.cltGrossSalary}
-          onChange={(v) => setInput({ ...input, cltGrossSalary: v })}
-          hint="Valor antes de INSS e IRPF"
-        />
-        <NumberInput
-          label="Número de dependentes"
-          value={input.dependants}
-          onChange={(v) => setInput({ ...input, dependants: v })}
-          min={0}
-          max={10}
-          hint="Reduzem o imposto do salário CLT e o do pró-labore"
-        />
-      </FormSection>
+      result={{
+        title: "Comparação",
+        value: result.analysis.isTie ? "Empate" : formatBRL(result.analysis.monthlyDifference),
+        description: verdictLabel(result),
+        secondaryValue: `CLT: ${formatBRL(result.cltWithBenefits)}, com 13º, férias e FGTS. PJ: ${formatBRL(result.pjNet)}, já sem impostos e custos.`,
+      }}
+      form={
+        <>
+          <FormSection title="Cenário CLT" description="Seu salário bruto em regime CLT">
+            <CurrencyInput
+              label="Salário bruto CLT mensal"
+              value={input.cltGrossSalary}
+              onChange={(v) => setInput({ ...input, cltGrossSalary: v })}
+              hint="Valor antes de INSS e IRPF"
+            />
+            <NumberInput
+              label="Número de dependentes"
+              value={input.dependants}
+              onChange={(v) => setInput({ ...input, dependants: v })}
+              min={0}
+              max={10}
+              hasStepper
+              hint="Reduzem o imposto do salário CLT e o do pró-labore"
+            />
+          </FormSection>
 
-      <FormSection
-        title="Proposta PJ"
-        description="Empresa de serviços de um sócio, no Simples Nacional"
-      >
-        <CurrencyInput
-          label="Faturamento PJ mensal"
-          value={input.monthlyPjOffer}
-          onChange={(v) => setInput({ ...input, monthlyPjOffer: v })}
-          hint="O valor da nota fiscal mensal que a proposta oferece"
-        />
-        <CurrencyInput
-          label="Custos mensais da empresa"
-          value={input.pjMonthlyCosts}
-          onChange={(v) => setInput({ ...input, pjMonthlyCosts: v })}
-          hint="Contador, certificado digital, sistemas. No Simples eles não reduzem o imposto."
-        />
-      </FormSection>
-
-      <ReferenceYearNotice />
-
-      <ResultSummaryCard
-        title="Comparação"
-        mainValue={result.analysis.isTie ? "Empate" : formatBRL(result.analysis.monthlyDifference)}
-        mainLabel={verdictLabel(result)}
-        secondaryValue={`CLT: ${formatBRL(result.cltWithBenefits)}, com 13º, férias e FGTS. PJ: ${formatBRL(result.pjNet)}, já sem impostos e custos.`}
-        resultColor={
-          result.analysis.isTie ? "neutral" : result.analysis.cltIsBetter ? "positive" : "warning"
-        }
-      />
-
-      <BreakdownTable
-        title="Ganho líquido mensal"
-        items={[
-          { label: "CLT - Salário líquido", value: formatBRL(result.cltNet) },
-          {
-            label: "CLT - Direitos (13º, FGTS, férias)",
-            value: `+ ${formatBRL(result.cltWithBenefits - result.cltNet)}`,
-            subtext: "Diluídos mês a mês",
-          },
-          { label: "CLT Total", value: formatBRL(result.cltWithBenefits), isFinal: true },
-          { label: "PJ - Faturamento", value: formatBRL(result.monthlyPjOffer) },
-          {
-            label: `DAS do Simples (Anexo ${pj.annex})`,
-            value: `- ${formatBRL(pj.das)}`,
-            subtext: `Alíquota efetiva de ${percent(pj.dasEffectiveRate, 2)}`,
-          },
-          {
-            label: "INSS do sócio (11% do pró-labore)",
-            value: `- ${formatBRL(pj.inssWithheld)}`,
-            subtext: `Pró-labore de ${formatBRL(pj.proLabore)}: ${STRATEGY_LABEL[pj.strategy]}`,
-          },
-          { label: "IR sobre o pró-labore", value: `- ${formatBRL(pj.irpfWithheld)}` },
-          { label: "Custos da empresa", value: `- ${formatBRL(pj.costs)}` },
-          ...(pj.dividendWithholding > 0
-            ? [
+          <FormSection
+            title="Proposta PJ"
+            description="Empresa de serviços de um sócio, no Simples Nacional"
+          >
+            <CurrencyInput
+              label="Faturamento PJ mensal"
+              value={input.monthlyPjOffer}
+              onChange={(v) => setInput({ ...input, monthlyPjOffer: v })}
+              hint="O valor da nota fiscal mensal que a proposta oferece"
+            />
+            <CurrencyInput
+              label="Custos mensais da empresa"
+              value={input.pjMonthlyCosts}
+              onChange={(v) => setInput({ ...input, pjMonthlyCosts: v })}
+              hint="Contador, certificado digital, sistemas. No Simples eles não reduzem o imposto."
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(CLT_VS_PJ_DEFAULTS)}>
+            <ReferenceYearNotice />
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Ganho líquido mensal",
+              rows: [
+                { label: "CLT - Salário líquido", value: formatBRL(result.cltNet) },
                 {
-                  label: "IR sobre lucros acima de R$ 50 mil",
-                  value: `- ${formatBRL(pj.dividendWithholding)}`,
-                  subtext: "10% sobre toda a distribuição do mês (Lei 15.270/2025)",
+                  label: "CLT - Direitos (13º, FGTS, férias)",
+                  value: `+ ${formatBRL(result.cltWithBenefits - result.cltNet)}`,
+                  subtext: "Diluídos mês a mês",
                 },
-              ]
-            : []),
-          { label: "PJ - Líquido", value: formatBRL(result.pjNet), isFinal: true },
-          {
-            label: "Faturamento PJ para igualar a CLT",
-            value: formatBRL(result.breakEvenPjOffer),
-            subtext:
-              input.cltGrossSalary > 0
-                ? `${formatPercent((result.breakEvenPjOffer / input.cltGrossSalary - 1) * 100, 0)} acima do salário CLT`
-                : "Informe o salário CLT para comparar",
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        {!pj.withinModel && (
-          <p className="mb-3">
-            <strong>Atenção:</strong> acima de R$ 300 mil por mês (R$ 3,6 milhões por ano), o ISS
-            deixa de ser recolhido dentro do DAS, e esta simulação não o calcula. O líquido PJ
-            mostrado está acima do real.
-          </p>
-        )}
-        <p>
-          Para o seu cenário, seria preciso faturar cerca de{" "}
-          <strong>{formatBRL(result.breakEvenPjOffer)}</strong> por mês como PJ para chegar ao mesmo
-          ganho de <strong>{formatBRL(result.cltWithBenefits)}</strong> por mês em CLT, já somados
-          FGTS, 13º e férias.
-        </p>
-        <p className="mt-3">
-          É uma estimativa educativa para uma empresa de serviços de um sócio no Simples Nacional,
-          com o faturamento estável ao longo de doze meses. Ela não cobre Lucro Presumido, MEI,
-          exportação de serviços nem o risco de reconhecimento de vínculo quando a relação mantém as
-          características de emprego. Consulte um contador antes de decidir.
-        </p>
-      </DisclaimerBox>
-
-      <BreakEvenSection />
-
+                { label: "CLT Total", value: formatBRL(result.cltWithBenefits), isFinal: true },
+                { label: "PJ - Faturamento", value: formatBRL(result.monthlyPjOffer) },
+                {
+                  label: `DAS do Simples (Anexo ${pj.annex})`,
+                  value: `- ${formatBRL(pj.das)}`,
+                  subtext: `Alíquota efetiva de ${percent(pj.dasEffectiveRate, 2)}`,
+                },
+                {
+                  label: "INSS do sócio (11% do pró-labore)",
+                  value: `- ${formatBRL(pj.inssWithheld)}`,
+                  subtext: `Pró-labore de ${formatBRL(pj.proLabore)}: ${STRATEGY_LABEL[pj.strategy]}`,
+                },
+                { label: "IR sobre o pró-labore", value: `- ${formatBRL(pj.irpfWithheld)}` },
+                { label: "Custos da empresa", value: `- ${formatBRL(pj.costs)}` },
+                ...(pj.dividendWithholding > 0
+                  ? [
+                      {
+                        label: "IR sobre lucros acima de R$ 50 mil",
+                        value: `- ${formatBRL(pj.dividendWithholding)}`,
+                        subtext: "10% sobre toda a distribuição do mês (Lei 15.270/2025)",
+                      },
+                    ]
+                  : []),
+                { label: "PJ - Líquido", value: formatBRL(result.pjNet), isFinal: true },
+                {
+                  label: "Faturamento PJ para igualar a CLT",
+                  value: formatBRL(result.breakEvenPjOffer),
+                  subtext:
+                    input.cltGrossSalary > 0
+                      ? `${formatPercent((result.breakEvenPjOffer / input.cltGrossSalary - 1) * 100, 0)} acima do salário CLT`
+                      : "Informe o salário CLT para comparar",
+                },
+              ],
+            },
+          ]}
+          copyText={summary}
+          share={{ title: "Calculadora CLT vs PJ", text: summary }}
+        />
+      }
+      side={
+        <>
+          <CompareBars
+            title="Quanto fica com você por mês"
+            bars={[
+              {
+                label: "CLT",
+                note: "com 13º, férias e FGTS",
+                value: result.cltWithBenefits,
+                isMain: result.cltWithBenefits >= result.pjNet,
+              },
+              {
+                label: "PJ",
+                note: "já sem impostos e custos",
+                value: result.pjNet,
+                isMain: result.pjNet >= result.cltWithBenefits,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            {!pj.withinModel && (
+              <p>
+                <strong>Atenção:</strong> acima de R$ 300 mil por mês (R$ 3,6 milhões por ano), o
+                ISS deixa de ser recolhido dentro do DAS, e esta simulação não o calcula. O líquido
+                PJ mostrado está acima do real.
+              </p>
+            )}
+            <p>
+              Para o seu cenário, seria preciso faturar cerca de{" "}
+              <strong>{formatBRL(result.breakEvenPjOffer)}</strong> por mês como PJ para chegar ao
+              mesmo ganho de <strong>{formatBRL(result.cltWithBenefits)}</strong> por mês em CLT, já
+              somados FGTS, 13º e férias.
+            </p>
+            <p>
+              É uma estimativa educativa para uma empresa de serviços de um sócio no Simples
+              Nacional, com o faturamento estável ao longo de doze meses. Ela não cobre Lucro
+              Presumido, MEI, exportação de serviços nem o risco de reconhecimento de vínculo quando
+              a relação mantém as características de emprego. Consulte um contador antes de decidir.
+            </p>
+          </DisclaimerBox>
+        </>
+      }
+    >
+      <BreakEvenSection cltGrossSalary={input.cltGrossSalary} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="clt-vs-pj" />
       <RelatedPosts slugs={relatedPostsFor("clt-vs-pj")} />
     </CalculatorLayout>
   );
 }
 
-function BreakEvenSection() {
+function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
+  const nearest = nearestLevel(
+    BREAK_EVEN_ROWS.map((row) => row.cltGrossSalary),
+    cltGrossSalary,
+  );
   const atBreakEven = EXAMPLE_AT_BREAK_EVEN.pjDetail;
   const benefits = EXAMPLE.cltWithBenefits - EXAMPLE.cltNet;
 
@@ -277,50 +312,42 @@ function BreakEvenSection() {
         {formatBRL(EXAMPLE_COSTS)} de custos mensais na empresa. Cada linha é o faturamento de
         equilíbrio que o formulário mostraria para aquele salário CLT.
       </p>
-      <ScrollRegion
-        labelledBy="clt-vs-pj-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <ScrollRegion labelledBy="clt-vs-pj-table-caption">
+        <table>
           <caption id="clt-vs-pj-table-caption" className="sr-only">
             Faturamento PJ de equilíbrio por salário CLT, em 2026, no Simples Nacional
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Salário CLT
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Salário CLT</th>
+              <th scope="col" className="text-right">
                 Líquido CLT
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Pacote CLT
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Faturamento de equilíbrio
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Acima do salário
               </th>
             </tr>
           </thead>
           <tbody>
             {BREAK_EVEN_ROWS.map((row) => (
-              <tr key={row.cltGrossSalary} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.cltGrossSalary)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.cltNet)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.cltWithBenefits)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.breakEvenPjOffer)}
-                </td>
-                <td className="px-3 py-2 text-right">{percent(row.aboveGross, 1)}</td>
+              <tr key={row.cltGrossSalary} data-yours={row.cltGrossSalary === nearest || undefined}>
+                <th scope="row">{formatBRL(row.cltGrossSalary)}</th>
+                <td className="text-right">{formatBRL(row.cltNet)}</td>
+                <td className="text-right">{formatBRL(row.cltWithBenefits)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.breakEvenPjOffer)}</td>
+                <td className="text-right">{percent(row.aboveGross, 1)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
+      <YourRowNote />
       <p>
         A margem não cresce com o salário. Ela é maior nos salários baixos, onde os{" "}
         {formatBRL(EXAMPLE_COSTS)} de custos e o pró-labore mínimo pesam mais sobre a nota, cai na

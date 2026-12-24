@@ -1,12 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CompareBars } from "@/components/calculator/CompareBars";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
-import { ResultSummaryCard, BreakdownTable, DisclaimerBox } from "@/components/calculator/results";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { PENSION_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL, formatPercent } from "@/lib/format";
 import {
@@ -14,18 +17,12 @@ import {
   calculateSupplementaryPension,
   type SupplementaryPensionInput,
 } from "@/lib/calculators/previdenciaComplementar";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
-
-const DEFAULTS: SupplementaryPensionInput = {
-  monthlyPgblContribution: 1000,
-  annualReturnRate: 8,
-  yearsToRetirement: 20,
-  grossAnnualIncome: 120_000,
-};
 
 const SAVING_ROWS = buildPgblSavingTable([
   60_000, 72_000, 90_000, 120_000, 180_000, 240_000, 400_000,
@@ -101,135 +98,160 @@ export const Route = createFileRoute("/calculadora-previdencia-complementar")({
 function Calculator() {
   const [input, setInput] = usePersistedState<SupplementaryPensionInput>(
     "previdencia-input-v3",
-    DEFAULTS,
+    PENSION_DEFAULTS,
   );
   const result = useMemo(() => calculateSupplementaryPension(input), [input]);
+
+  const summary = `Saldo projetado de ${formatBRL(result.balanceAtHorizon)} em ${duration(result.horizonMonths)}, com ${formatBRL(input.monthlyPgblContribution)} por mês.`;
 
   return (
     <CalculatorLayout
       title="Calculadora Previdência Complementar"
       description="Reduza IRPF e acumule para aposentadoria complementar"
+      result={{
+        title: "Saldo Projetado",
+        value: formatBRL(result.balanceAtHorizon),
+        description: `em ${duration(result.horizonMonths)}`,
+        secondaryLabel: "Imposto a menos no ano com o PGBL",
+        secondaryValue: formatBRL(result.annualIrpfSaving),
+      }}
+      form={
+        <>
+          <FormSection title="Contribuição" description="Quanto você quer contribuir mensalmente">
+            <CurrencyInput
+              label="Contribuição mensal (PGBL/VGBL)"
+              value={input.monthlyPgblContribution}
+              onChange={(v) => setInput({ ...input, monthlyPgblContribution: v })}
+              hint="A dedução do PGBL é limitada a 12% da renda bruta anual tributável"
+            />
+            <CurrencyInput
+              label="Renda bruta anual tributável"
+              value={input.grossAnnualIncome}
+              onChange={(v) => setInput({ ...input, grossAnnualIncome: v })}
+              hint="Define o limite de 12% e quanto imposto a dedução economiza. Deixe de fora o 13º e a PLR, tributados à parte."
+            />
+          </FormSection>
+
+          <FormSection title="Projeção" description="Taxa de retorno e tempo até aposentadoria">
+            <NumberInput
+              label="Taxa de retorno anual esperada (%)"
+              value={input.annualReturnRate}
+              onChange={(v) => setInput({ ...input, annualReturnRate: v })}
+              min={0}
+              max={20}
+              hint="Use uma taxa líquida de taxas e realista para o seu plano"
+            />
+            <NumberInput
+              label="Anos até aposentadoria"
+              value={input.yearsToRetirement}
+              onChange={(v) => setInput({ ...input, yearsToRetirement: v })}
+              min={1}
+              max={40}
+              hasStepper
+              hint="Quanto tempo até parar de trabalhar"
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(PENSION_DEFAULTS)}>
+            <ReferenceYearNotice scope="taxSaving" />
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Projeção",
+              rows: [
+                {
+                  label: "Contribuição mensal",
+                  value: formatBRL(input.monthlyPgblContribution),
+                },
+                {
+                  label: "Contribuição anual",
+                  value: formatBRL(result.annualPgblContribution),
+                },
+                {
+                  label: "Parte dedutível da contribuição",
+                  value: formatBRL(result.deductibleAnnualContribution),
+                  subtext: "Até 12% da renda, só na declaração completa",
+                },
+                {
+                  label: "IRPF do ano sem o PGBL",
+                  value: formatBRL(result.taxWithoutPgbl),
+                  subtext: "Na declaração mais vantajosa",
+                },
+                {
+                  label: "IRPF do ano com o PGBL",
+                  value: formatBRL(result.taxWithPgbl),
+                  subtext: `Na declaração ${result.regimeWithPgbl === "legal" ? "completa" : "simplificada"}`,
+                },
+                {
+                  label: "Imposto a menos no ano",
+                  value: formatBRL(result.annualIrpfSaving),
+                  subtext: "Adiado para o resgate, não eliminado",
+                },
+                {
+                  label: "Saldo em 10 anos",
+                  value: formatBRL(result.balanceAt10Years),
+                },
+                {
+                  label: "Saldo em 20 anos",
+                  value: formatBRL(result.balanceAt20Years),
+                },
+                {
+                  label: "Saldo em 30 anos",
+                  value: formatBRL(result.balanceAt30Years),
+                  isFinal: true,
+                },
+              ],
+            },
+          ]}
+          copyText={summary}
+          share={{ title: "Calculadora Previdência Complementar", text: summary }}
+        />
+      }
+      side={
+        <>
+          <CompareBars
+            title="Quanto o saldo cresce"
+            bars={[
+              { label: "Em 10 anos", value: result.balanceAt10Years },
+              { label: "Em 20 anos", value: result.balanceAt20Years },
+              { label: "Em 30 anos", value: result.balanceAt30Years, isMain: true },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              <strong>Como ler a projeção.</strong> Cada contribuição entra no fim do mês e rende a
+              taxa mensal que equivale à anual que você informou. Os saldos futuros assumem uma taxa
+              de retorno constante e aportes ininterruptos, o que não acontece na prática:
+              rentabilidade varia ano a ano e resultado passado não garante resultado futuro. A
+              projeção também não desconta a taxa de administração do plano, o imposto devido no
+              resgate nem o efeito da inflação sobre o poder de compra do montante final.
+            </p>
+            <p>
+              A dedução do PGBL é um <strong>diferimento</strong> de imposto, não um desconto
+              definitivo: o valor volta a ser tributado no resgate. Esta calculadora é educativa e
+              não constitui recomendação de investimento. Compare taxas entre instituições e, se
+              possível, consulte um profissional certificado antes de contratar.
+            </p>
+          </DisclaimerBox>
+        </>
+      }
     >
-      <FormSection title="Contribuição" description="Quanto você quer contribuir mensalmente">
-        <CurrencyInput
-          label="Contribuição mensal (PGBL/VGBL)"
-          value={input.monthlyPgblContribution}
-          onChange={(v) => setInput({ ...input, monthlyPgblContribution: v })}
-          hint="A dedução do PGBL é limitada a 12% da renda bruta anual tributável"
-        />
-        <CurrencyInput
-          label="Renda bruta anual tributável"
-          value={input.grossAnnualIncome}
-          onChange={(v) => setInput({ ...input, grossAnnualIncome: v })}
-          hint="Define o limite de 12% e quanto imposto a dedução economiza. Deixe de fora o 13º e a PLR, tributados à parte."
-        />
-      </FormSection>
-
-      <FormSection title="Projeção" description="Taxa de retorno e tempo até aposentadoria">
-        <NumberInput
-          label="Taxa de retorno anual esperada (%)"
-          value={input.annualReturnRate}
-          onChange={(v) => setInput({ ...input, annualReturnRate: v })}
-          min={0}
-          max={20}
-          hint="Use uma taxa líquida de taxas e realista para o seu plano"
-        />
-        <NumberInput
-          label="Anos até aposentadoria"
-          value={input.yearsToRetirement}
-          onChange={(v) => setInput({ ...input, yearsToRetirement: v })}
-          min={1}
-          max={40}
-          hint="Quanto tempo até parar de trabalhar"
-        />
-      </FormSection>
-
-      <ReferenceYearNotice scope="taxSaving" />
-
-      <ResultSummaryCard
-        title="Saldo Projetado"
-        mainValue={formatBRL(result.balanceAtHorizon)}
-        mainLabel={`em ${duration(result.horizonMonths)}`}
-        secondaryValue={formatBRL(result.annualIrpfSaving)}
-        secondaryLabel="Imposto a menos no ano com o PGBL"
-        resultColor="positive"
-      />
-
-      <BreakdownTable
-        title="Projeção"
-        items={[
-          {
-            label: "Contribuição mensal",
-            value: formatBRL(input.monthlyPgblContribution),
-          },
-          {
-            label: "Contribuição anual",
-            value: formatBRL(result.annualPgblContribution),
-          },
-          {
-            label: "Parte dedutível da contribuição",
-            value: formatBRL(result.deductibleAnnualContribution),
-            subtext: "Até 12% da renda, só na declaração completa",
-          },
-          {
-            label: "IRPF do ano sem o PGBL",
-            value: formatBRL(result.taxWithoutPgbl),
-            subtext: "Na declaração mais vantajosa",
-          },
-          {
-            label: "IRPF do ano com o PGBL",
-            value: formatBRL(result.taxWithPgbl),
-            subtext: `Na declaração ${result.regimeWithPgbl === "legal" ? "completa" : "simplificada"}`,
-          },
-          {
-            label: "Imposto a menos no ano",
-            value: formatBRL(result.annualIrpfSaving),
-            subtext: "Adiado para o resgate, não eliminado",
-          },
-          {
-            label: "Saldo em 10 anos",
-            value: formatBRL(result.balanceAt10Years),
-          },
-          {
-            label: "Saldo em 20 anos",
-            value: formatBRL(result.balanceAt20Years),
-          },
-          {
-            label: "Saldo em 30 anos",
-            value: formatBRL(result.balanceAt30Years),
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        <p>
-          <strong>Como ler a projeção.</strong> Cada contribuição entra no fim do mês e rende a taxa
-          mensal que equivale à anual que você informou. Os saldos futuros assumem uma taxa de
-          retorno constante e aportes ininterruptos, o que não acontece na prática: rentabilidade
-          varia ano a ano e resultado passado não garante resultado futuro. A projeção também não
-          desconta a taxa de administração do plano, o imposto devido no resgate nem o efeito da
-          inflação sobre o poder de compra do montante final.
-        </p>
-        <p className="mt-3">
-          A dedução do PGBL é um <strong>diferimento</strong> de imposto, não um desconto
-          definitivo: o valor volta a ser tributado no resgate. Esta calculadora é educativa e não
-          constitui recomendação de investimento. Compare taxas entre instituições e, se possível,
-          consulte um profissional certificado antes de contratar.
-        </p>
-      </DisclaimerBox>
-
-      <PgblSavingSection />
-
+      <PgblSavingSection grossAnnualIncome={input.grossAnnualIncome} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="previdencia-complementar" />
       <RelatedPosts slugs={relatedPostsFor("previdencia-complementar")} />
     </CalculatorLayout>
   );
 }
 
-function PgblSavingSection() {
+function PgblSavingSection({ grossAnnualIncome }: { grossAnnualIncome: number }) {
+  const nearest = nearestLevel(
+    SAVING_ROWS.map((row) => row.grossAnnualIncome),
+    grossAnnualIncome,
+  );
   return (
     <Prose>
       <h2>Quanto um PGBL reduz o imposto de verdade</h2>
@@ -239,54 +261,49 @@ function PgblSavingSection() {
         calculada pela calculadora de IRPF do próprio site, com um aporte no limite de 12% da renda,
         sem dependentes nem outras deduções.
       </p>
-      <ScrollRegion
-        labelledBy="previdencia-complementar-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <ScrollRegion labelledBy="previdencia-complementar-table-caption">
+        <table>
           <caption id="previdencia-complementar-table-caption" className="sr-only">
             Economia de IRPF com um PGBL de 12% da renda, por renda anual, em 2026
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Renda anual
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Renda anual</th>
+              <th scope="col" className="text-right">
                 Aporte de 12%
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 IR sem PGBL
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 IR com PGBL
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Imposto a menos
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Volta do aporte
               </th>
             </tr>
           </thead>
           <tbody>
             {SAVING_ROWS.map((row) => (
-              <tr key={row.grossAnnualIncome} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.grossAnnualIncome)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.annualContribution)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.taxWithout)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.taxWith)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.saving)}
-                </td>
-                <td className="px-3 py-2 text-right">{formatPercent(row.savingShare * 100)}</td>
+              <tr
+                key={row.grossAnnualIncome}
+                data-yours={row.grossAnnualIncome === nearest || undefined}
+              >
+                <th scope="row">{formatBRL(row.grossAnnualIncome)}</th>
+                <td className="text-right">{formatBRL(row.annualContribution)}</td>
+                <td className="text-right">{formatBRL(row.taxWithout)}</td>
+                <td className="text-right">{formatBRL(row.taxWith)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.saving)}</td>
+                <td className="text-right">{formatPercent(row.savingShare * 100)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
+      <YourRowNote />
       <p>
         A coluna "Volta do aporte" é o imposto a menos dividido pelo aporte. Ela fica abaixo de
         27,5% porque, sem o PGBL, a declaração simplificada já desconta até R$ 17.640 da renda: o

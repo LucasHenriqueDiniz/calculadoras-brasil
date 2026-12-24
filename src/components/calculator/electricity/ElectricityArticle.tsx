@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { DISTRIBUTOR_PAGES } from "@/data/distributor-pages";
 import { EXAMPLE_TARIFF } from "@/lib/calculators/electricityBill";
 import { formatBRL } from "@/lib/format";

@@ -1,24 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import {
   CurrencyInput,
   NumberInput,
   PercentageInput,
   SelectField,
 } from "@/components/calculator/fields";
-import {
-  BreakdownTable,
-  DisclaimerBox,
-  ResultSummaryCard,
-  SimpleBarChart,
-} from "@/components/calculator/results";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
+import { BreakdownTable, CompositionChart, DisclaimerBox } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { MOVING_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { formatBRL, formatLongDate } from "@/lib/format";
 import {
   ANTT_COEFFICIENTS_IN_FORCE_FROM,
@@ -34,26 +30,9 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
 const PAGE_TITLE = "Calculadora de custo de mudança residencial";
 const DESCRIPTION =
   "Planeje transporte, embalagem, taxas do imóvel, móveis, eletrodomésticos e reserva para imprevistos.";
-const DEFAULTS: MovingCostInput = {
-  truckAndLabor: 1800,
-  packingMaterials: 300,
-  insurance: 100,
-  buildingFees: 0,
-  cleaning: 250,
-  assembly: 400,
-  deposit: 3000,
-  firstRent: 1500,
-  utilitySetup: 200,
-  furniture: 2000,
-  appliances: 1000,
-  other: 300,
-  contingencyPercent: 10,
-  distanceKm: 0,
-  truckAxles: 2,
-};
 
 // Every figure the FAQ and the table quote comes from the calculator or the ANTT's portaria.
-const DEFAULT_RESULT = calculateMovingCost(DEFAULTS);
+const DEFAULT_RESULT = calculateMovingCost(MOVING_DEFAULTS);
 const FREIGHT_DISTANCES = [100, 300, 500, 1_000, 2_000, 3_000];
 const FREIGHT_TABLE = buildFreightFloorTable(FREIGHT_DISTANCES, [2, 3]);
 const COEFFICIENTS_FROM = formatLongDate(ANTT_COEFFICIENTS_IN_FORCE_FROM);
@@ -98,7 +77,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Quanto gasto comprando móveis e eletrodomésticos?",
-    answer: `Depende do que você já tem. Liste o essencial para a primeira semana e deixe o resto para depois. O exemplo da calculadora reserva ${formatBRL(DEFAULTS.furniture)} para móveis e ${formatBRL(DEFAULTS.appliances)} para eletrodomésticos.`,
+    answer: `Depende do que você já tem. Liste o essencial para a primeira semana e deixe o resto para depois. O exemplo da calculadora reserva ${formatBRL(MOVING_DEFAULTS.furniture)} para móveis e ${formatBRL(MOVING_DEFAULTS.appliances)} para eletrodomésticos.`,
   },
   {
     question: "Quanto custa a embalagem para mudança?",
@@ -147,7 +126,7 @@ export const Route = createFileRoute("/calculadora-custo-mudanca")({
 });
 
 function MovingPage() {
-  const [input, setInput] = useState(DEFAULTS);
+  const [input, setInput] = useState(MOVING_DEFAULTS);
   const result = useMemo(() => calculateMovingCost(input), [input]);
   const update = <K extends keyof MovingCostInput>(key: K, value: MovingCostInput[K]) =>
     setInput((current) => ({ ...current, [key]: value }));
@@ -155,88 +134,103 @@ function MovingPage() {
     <CurrencyInput label={label} value={input[key]} onChange={(value) => update(key, value)} />
   );
   const shareText = `Custo estimado da mudança: ${formatBRL(result.total)}, incluindo ${formatBRL(result.contingency)} de reserva.`;
-  const form = (
-    <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
-      <FormSection title="Transporte e operação">
-        {money("truckAndLabor", "Caminhão e equipe")}
-        {money("packingMaterials", "Materiais de embalagem")}
-        {money("insurance", "Seguro da mudança")}
-        {money("buildingFees", "Taxas de condomínio")}
-        {money("cleaning", "Limpeza")}
-        {money("assembly", "Montagem e instalação")}
-      </FormSection>
-      <FormSection title="Entrada no novo imóvel">
-        {money("deposit", "Caução ou garantia")}
-        {money("firstRent", "Primeiro aluguel")}
-        {money("utilitySetup", "Ligações e instalações")}
-      </FormSection>
-      <FormSection title="Compras iniciais">
-        {money("furniture", "Móveis")}
-        {money("appliances", "Eletrodomésticos")}
-        {money("other", "Outros itens")}
-        <PercentageInput
-          label="Reserva para imprevistos"
-          value={input.contingencyPercent}
-          onChange={(value) => update("contingencyPercent", value)}
-          hint="Aplicada ao transporte, às instalações e às compras; caução e aluguel são valores de contrato."
-        />
-      </FormSection>
-      <FormSection title="Mudança para outra cidade (opcional)">
-        <NumberInput
-          label="Distância da viagem"
-          value={input.distanceKm}
-          onChange={(value) => update("distanceKm", value)}
-          suffix="km"
-          hint="Para ver o piso mínimo de frete da ANTT. Deixe 0 numa mudança na mesma cidade."
-        />
-        <SelectField
-          label="Tamanho do caminhão"
-          value={String(input.truckAxles)}
-          onChange={(value) => update("truckAxles", Number(value) as TruckAxles)}
-          options={TRUCKS.map(({ value, label }) => ({ value: String(value), label }))}
-        />
-      </FormSection>
-      <DisclaimerBox>
-        Informe orçamentos reais sempre que possível. A calculadora não consulta fretes, mapas ou
-        preços externos.
-      </DisclaimerBox>
-      <ResetButton onReset={() => setInput(DEFAULTS)} />
-    </form>
-  );
-  const resultBlock = (
-    <div className="space-y-3">
-      <ResultSummaryCard title="Total necessário" value={formatBRL(result.total)} tone="primary" />
-      <ResultSummaryCard title="Subtotal planejado" value={formatBRL(result.subtotal)} />
-      <ResultSummaryCard title="Reserva para imprevistos" value={formatBRL(result.contingency)} />
-      <div className="grid grid-cols-2 gap-3">
-        <ResultSummaryCard
-          title="Caução que volta"
-          value={formatBRL(result.refundableDeposit)}
-          description="Depositada em poupança, com rendimento"
-        />
-        <ResultSummaryCard title="Custo que fica" value={formatBRL(result.nonRefundableTotal)} />
-      </div>
-      {result.freightFloor > 0 ? (
-        <ResultSummaryCard
-          title="Piso mínimo de frete (ANTT)"
-          value={formatBRL(result.freightFloor)}
-          description={`${km(input.distanceKm)}, caminhão de ${input.truckAxles} eixos. Referência para o orçamento do caminhão.`}
-        />
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton text={shareText} />
-        <ShareResultButton title={PAGE_TITLE} text={shareText} />
-      </div>
-    </div>
-  );
   return (
-    <CalculatorLayout title={PAGE_TITLE} description={DESCRIPTION} form={form} result={resultBlock}>
-      <section className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SimpleBarChart rows={result.breakdown} title="Composição do custo" />
-          <BreakdownTable rows={result.breakdown} caption="Custos da mudança" />
-        </div>
-      </section>
+    <CalculatorLayout
+      title={PAGE_TITLE}
+      description={DESCRIPTION}
+      result={{
+        title: "Total necessário",
+        value: formatBRL(result.total),
+        secondaryLabel: "Custo que fica",
+        secondaryValue: formatBRL(result.nonRefundableTotal),
+      }}
+      form={
+        <>
+          <FormSection title="Transporte e operação">
+            {money("truckAndLabor", "Caminhão e equipe")}
+            {money("packingMaterials", "Materiais de embalagem")}
+            {money("insurance", "Seguro da mudança")}
+            {money("buildingFees", "Taxas de condomínio")}
+            {money("cleaning", "Limpeza")}
+            {money("assembly", "Montagem e instalação")}
+          </FormSection>
+          <FormSection title="Entrada no novo imóvel">
+            {money("deposit", "Caução ou garantia")}
+            {money("firstRent", "Primeiro aluguel")}
+            {money("utilitySetup", "Ligações e instalações")}
+          </FormSection>
+          <FormSection title="Compras iniciais">
+            {money("furniture", "Móveis")}
+            {money("appliances", "Eletrodomésticos")}
+            {money("other", "Outros itens")}
+            <PercentageInput
+              label="Reserva para imprevistos"
+              value={input.contingencyPercent}
+              onChange={(value) => update("contingencyPercent", value)}
+              hint="Aplicada ao transporte, às instalações e às compras; caução e aluguel são valores de contrato."
+            />
+          </FormSection>
+          <FormSection title="Mudança para outra cidade (opcional)">
+            <NumberInput
+              label="Distância da viagem"
+              value={input.distanceKm}
+              onChange={(value) => update("distanceKm", value)}
+              suffix="km"
+              hint="Para ver o piso mínimo de frete da ANTT. Deixe 0 numa mudança na mesma cidade."
+            />
+            <SelectField
+              label="Tamanho do caminhão"
+              value={String(input.truckAxles)}
+              onChange={(value) => update("truckAxles", Number(value) as TruckAxles)}
+              options={TRUCKS.map(({ value, label }) => ({ value: String(value), label }))}
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(MOVING_DEFAULTS)}>
+            <DisclaimerBox>
+              Informe orçamentos reais sempre que possível. A calculadora não consulta fretes, mapas
+              ou preços externos.
+            </DisclaimerBox>
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Custo da mudança",
+              rows: [
+                { label: "Subtotal planejado", value: formatBRL(result.subtotal) },
+                { label: "Reserva para imprevistos", value: formatBRL(result.contingency) },
+                { label: "Total necessário", value: formatBRL(result.total), isFinal: true },
+                {
+                  label: "Caução que volta",
+                  value: formatBRL(result.refundableDeposit),
+                  subtext: "Depositada em poupança, com rendimento",
+                },
+                { label: "Custo que fica", value: formatBRL(result.nonRefundableTotal) },
+                ...(result.freightFloor > 0
+                  ? [
+                      {
+                        label: "Piso mínimo de frete (ANTT)",
+                        value: formatBRL(result.freightFloor),
+                        subtext: `${km(input.distanceKm)}, caminhão de ${input.truckAxles} eixos. Referência para o orçamento do caminhão.`,
+                      },
+                    ]
+                  : []),
+              ],
+            },
+          ]}
+          copyText={shareText}
+          share={{ title: PAGE_TITLE, text: shareText }}
+        />
+      }
+      side={
+        <>
+          <CompositionChart rows={result.breakdown} title="Composição do custo" isOneOff />
+          <BreakdownTable rows={result.breakdown} caption="Custos da mudança" isOneOff />
+        </>
+      }
+    >
       <Prose collapsibleTitle="Saiba mais sobre o custo de mudança">
         <h2>O que considerar em uma mudança</h2>
         <p>
@@ -263,11 +257,9 @@ function MovingPage() {
         </p>
       </Prose>
       <FreightFloorSection />
-      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
-        <FAQSection items={FAQ} />
-        <RelatedCalculators slugs={["morar-sozinho", "assinaturas", "conta-de-luz"]} />
-        <RelatedPosts slugs={relatedPostsFor("custo-mudanca")} />
-      </div>
+      <FAQSection items={FAQ} />
+      <RelatedCalculators slugs={["morar-sozinho", "assinaturas", "conta-de-luz"]} />
+      <RelatedPosts slugs={relatedPostsFor("custo-mudanca")} />
     </CalculatorLayout>
   );
 }
@@ -285,47 +277,37 @@ function FreightFloorSection() {
         22/2026, em vigor desde {COEFFICIENTS_FROM}. É o piso do caminhão: o orçamento de uma
         mudança soma embalagem, carregamento, montagem e seguro.
       </p>
-      <ScrollRegion
-        labelledBy="custo-mudanca-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[560px] text-sm">
+      <ScrollRegion labelledBy="custo-mudanca-table-caption">
+        <table>
           <caption id="custo-mudanca-table-caption" className="sr-only">
             Piso mínimo de frete da ANTT para carga geral por distância e tamanho do caminhão
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Distância
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Distância</th>
+              <th scope="col" className="text-right">
                 2 eixos
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Por km
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 3 eixos
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Por km
               </th>
             </tr>
           </thead>
           <tbody>
             {FREIGHT_TABLE.map((row) => (
-              <tr key={row.distanceKm} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {km(row.distanceKm)}
-                </th>
+              <tr key={row.distanceKm}>
+                <th scope="row">{km(row.distanceKm)}</th>
                 {row.floors.map((cell) => [
-                  <td
-                    key={`${cell.axles}-floor`}
-                    className="px-3 py-2 text-right font-semibold text-foreground"
-                  >
+                  <td key={`${cell.axles}-floor`} className="text-right font-semibold">
                     {formatBRL(cell.floor)}
                   </td>,
-                  <td key={`${cell.axles}-km`} className="px-3 py-2 text-right">
+                  <td key={`${cell.axles}-km`} className="text-right">
                     {formatBRL(cell.perKm)}
                   </td>,
                 ])}

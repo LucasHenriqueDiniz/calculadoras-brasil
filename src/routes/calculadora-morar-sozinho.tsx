@@ -1,21 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput } from "@/components/calculator/fields";
-import {
-  BreakdownTable,
-  DisclaimerBox,
-  ResultSummaryCard,
-  SimpleBarChart,
-  WarningList,
-} from "@/components/calculator/results";
+import { BreakdownTable, CompositionChart, DisclaimerBox } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { CAPITAL_LIVING_COSTS } from "@/data/capital-living-costs";
+import { LIVING_ALONE_DEFAULTS } from "@/data/calculator-defaults";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { formatBRL } from "@/lib/format";
 import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
@@ -36,31 +31,8 @@ const PAGE_TITLE = "Calculadora de Custo para Morar Sozinho";
 const PAGE_DESCRIPTION =
   "Calcule uma estimativa de gastos mensais para morar sozinho, com aluguel, contas, alimentação, transporte, lazer e reserva.";
 
-const DEFAULTS: LivingAloneInput = {
-  rent: 1200,
-  condoFee: 250,
-  iptuMonthly: 80,
-  electricity: 180,
-  water: 80,
-  gas: 80,
-  internet: 120,
-  phone: 60,
-  groceries: 700,
-  deliveryAndRestaurants: 250,
-  transportation: 250,
-  cleaningAndHygiene: 120,
-  laundry: 0,
-  furnitureInstallments: 200,
-  subscriptions: 80,
-  healthAndMedicine: 100,
-  leisure: 250,
-  emergencyReserve: 300,
-  otherCosts: 100,
-  netIncome: 3500,
-};
-
 // Every figure the FAQ and the table quote comes from the calculator or a cited report.
-const DEFAULT_RESULT = calculateLivingAloneCost(DEFAULTS);
+const DEFAULT_RESULT = calculateLivingAloneCost(LIVING_ALONE_DEFAULTS);
 
 /** The flat the capitals table prices: the page's scenario, not a source's figure. */
 const RENT_AREA_M2 = 40;
@@ -154,7 +126,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "Quanto guardar por mês como reserva de emergência?",
-    answer: `Não há percentual oficial. O exemplo da calculadora guarda ${formatBRL(DEFAULTS.emergencyReserve)} por mês; o que importa é o total guardado cobrir alguns meses de custos fixos se a renda parar.`,
+    answer: `Não há percentual oficial. O exemplo da calculadora guarda ${formatBRL(LIVING_ALONE_DEFAULTS.emergencyReserve)} por mês; o que importa é o total guardado cobrir alguns meses de custos fixos se a renda parar.`,
   },
 ];
 
@@ -180,14 +152,6 @@ export const Route = createFileRoute("/calculadora-morar-sozinho")({
   component: LivingAlonePage,
 });
 
-const STATUS_TONE: Record<string, "primary" | "neutral"> = {
-  comfortable: "primary",
-  attention: "neutral",
-  tight: "neutral",
-  critical: "neutral",
-  unknown: "neutral",
-};
-
 function LivingAloneForm({
   input,
   update,
@@ -198,7 +162,7 @@ function LivingAloneForm({
   onReset: () => void;
 }) {
   return (
-    <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
+    <>
       <FormSection title="Moradia">
         <CurrencyInput label="Aluguel" value={input.rent} onChange={(v) => update("rent", v)} />
         <CurrencyInput
@@ -300,73 +264,64 @@ function LivingAloneForm({
         />
       </FormSection>
 
-      <DisclaimerBox>
-        Os valores padrão acima são apenas exemplos editáveis. O custo real varia muito por cidade,
-        bairro, contrato de aluguel, estilo de vida e renda. Substitua pelos seus próprios números.
-      </DisclaimerBox>
-
-      <div className="flex flex-wrap gap-2">
-        <ResetButton onReset={onReset} />
-      </div>
-    </form>
+      <FormEnd onReset={onReset}>
+        <DisclaimerBox>
+          Os valores padrão acima são apenas exemplos editáveis. O custo real varia muito por
+          cidade, bairro, contrato de aluguel, estilo de vida e renda. Substitua pelos seus próprios
+          números.
+        </DisclaimerBox>
+      </FormEnd>
+    </>
   );
 }
 
-function LivingAloneResults({
-  result,
-  shareText,
-}: {
-  result: LivingAloneResult;
-  shareText: string;
-}) {
+function LivingAloneTape({ result, shareText }: { result: LivingAloneResult; shareText: string }) {
   return (
-    <div className="space-y-3">
-      <ResultSummaryCard
-        title="Custo mensal total"
-        value={formatBRL(result.monthlyTotal)}
-        description={`Status: ${result.financialStatusLabel}`}
-        tone={STATUS_TONE[result.financialStatus] ?? "primary"}
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <ResultSummaryCard title="Custo anual" value={formatBRL(result.annualTotal)} />
-        <ResultSummaryCard
-          title="% da renda"
-          value={
-            result.incomePercentage !== null
-              ? `${result.incomePercentage.toFixed(1).replace(".", ",")}%`
-              : "—"
-          }
-          description={result.incomePercentage === null ? "Informe a renda líquida" : undefined}
-        />
-      </div>
-      <ResultSummaryCard
-        title="Sobra mensal"
-        value={result.remainingIncome !== null ? formatBRL(result.remainingIncome) : "—"}
-        description={
-          result.remainingIncome === null
-            ? "Informe a renda líquida"
-            : result.remainingIncome < 0
-              ? "Cenário negativo — gastos acima da renda"
-              : undefined
-        }
-        tone={result.remainingIncome !== null && result.remainingIncome < 0 ? "neutral" : "neutral"}
-      />
-
+    <ResultTape
+      sections={[
+        {
+          title: "Custo para morar sozinho",
+          rows: [
+            { label: "Custo anual", value: formatBRL(result.annualTotal) },
+            {
+              label: "% da renda",
+              value:
+                result.incomePercentage !== null
+                  ? `${result.incomePercentage.toFixed(1).replace(".", ",")}%`
+                  : "—",
+              subtext: result.incomePercentage === null ? "Informe a renda líquida" : undefined,
+            },
+            {
+              label: "Sobra mensal",
+              value: result.remainingIncome !== null ? formatBRL(result.remainingIncome) : "—",
+              subtext:
+                result.remainingIncome === null
+                  ? "Informe a renda líquida"
+                  : result.remainingIncome < 0
+                    ? "Cenário negativo — gastos acima da renda"
+                    : undefined,
+            },
+            {
+              label: "Custo mensal total",
+              value: formatBRL(result.monthlyTotal),
+              subtext: `Status: ${result.financialStatusLabel}`,
+              isFinal: true,
+            },
+          ],
+        },
+      ]}
+      warnings={result.warnings}
+      copyText={shareText}
+      share={{ title: PAGE_TITLE, text: shareText }}
+    >
       {result.highlights.length > 0 ? (
-        <ul className="space-y-2 rounded-xl border border-border bg-surface p-4 text-sm text-foreground/85">
+        <ul className="grid list-disc gap-2 pl-5">
           {result.highlights.map((h) => (
-            <li key={h}>• {h}</li>
+            <li key={h}>{h}</li>
           ))}
         </ul>
       ) : null}
-
-      <WarningList warnings={result.warnings} />
-
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton text={shareText} />
-        <ShareResultButton title={PAGE_TITLE} text={shareText} />
-      </div>
-    </div>
+    </ResultTape>
   );
 }
 
@@ -383,45 +338,38 @@ function CapitalCostSection() {
         um piso, não o custo total.
       </p>
       <ReferenceYearNotice scope="minimumWageColumn" />
-      <ScrollRegion
-        labelledBy="morar-sozinho-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[600px] text-sm">
+      <ScrollRegion labelledBy="morar-sozinho-table-caption">
+        <table>
           <caption id="morar-sozinho-table-caption" className="sr-only">
             Aluguel de {RENT_AREA_M2} m² e cesta básica por capital, setembro de 2026
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Capital
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Capital</th>
+              <th scope="col" className="text-right">
                 Aluguel de {RENT_AREA_M2} m²
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Cesta básica
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Aluguel + cesta
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Em salários mínimos
               </th>
             </tr>
           </thead>
           <tbody>
             {CAPITAL_TABLE.map((row) => (
-              <tr key={row.city} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
+              <tr key={row.city}>
+                <th scope="row">
                   {row.city} ({row.uf})
                 </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.rent)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.basicBasket)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.monthlyTotal)}
-                </td>
-                <td className="px-3 py-2 text-right">{minimumWages(row.minimumWages)}</td>
+                <td className="text-right">{formatBRL(row.rent)}</td>
+                <td className="text-right">{formatBRL(row.basicBasket)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.monthlyTotal)}</td>
+                <td className="text-right">{minimumWages(row.minimumWages)}</td>
               </tr>
             ))}
           </tbody>
@@ -569,7 +517,7 @@ function LivingAloneArticle() {
 function LivingAlonePage() {
   const [input, setInput] = usePersistedState<LivingAloneInput>(
     "calculadoras-brasil:morar-sozinho:v1",
-    DEFAULTS,
+    LIVING_ALONE_DEFAULTS,
   );
   const result = useMemo(() => calculateLivingAloneCost(input), [input]);
 
@@ -581,37 +529,43 @@ function LivingAlonePage() {
     result.incomePercentage !== null && result.remainingIncome !== null
       ? `Meu custo estimado para morar sozinho é de ${formatBRL(result.monthlyTotal)} por mês, ou ${formatBRL(result.annualTotal)} por ano. Isso representa ${result.incomePercentage.toFixed(1).replace(".", ",")}% da minha renda líquida informada, com sobra estimada de ${formatBRL(result.remainingIncome)}.`
       : `Meu custo estimado para morar sozinho é de ${formatBRL(result.monthlyTotal)} por mês, ou ${formatBRL(result.annualTotal)} por ano.`;
-  const form = <LivingAloneForm input={input} update={update} onReset={() => setInput(DEFAULTS)} />;
-  const resultBlock = <LivingAloneResults result={result} shareText={shareText} />;
 
   return (
     <CalculatorLayout
       title="Calculadora de custo para morar sozinho"
       description={PAGE_DESCRIPTION}
-      form={form}
-      result={resultBlock}
-    >
-      <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <SimpleBarChart rows={result.breakdown} title="Composição do custo mensal" />
+      result={{
+        title: "Custo mensal total",
+        value: formatBRL(result.monthlyTotal),
+        description: `Status: ${result.financialStatusLabel}`,
+      }}
+      form={
+        <LivingAloneForm
+          input={input}
+          update={update}
+          onReset={() => setInput(LIVING_ALONE_DEFAULTS)}
+        />
+      }
+      tape={<LivingAloneTape result={result} shareText={shareText} />}
+      side={
+        <>
+          <CompositionChart rows={result.breakdown} title="Composição do custo mensal" />
           <BreakdownTable
             rows={result.breakdown}
             caption="Breakdown de custos mensais e anuais por categoria"
           />
-        </div>
-      </section>
-
+        </>
+      }
+    >
       <CapitalCostSection />
 
       <LivingAloneArticle />
 
-      <div className="mx-auto max-w-6xl space-y-10 px-4 pb-16 sm:px-6">
-        <FAQSection items={FAQ} />
-        <RelatedCalculators
-          slugs={["custo-carro", "conta-de-luz", "assinaturas", "custo-mudanca", "custo-pet"]}
-        />
-        <RelatedPosts slugs={relatedPostsFor("morar-sozinho")} />
-      </div>
+      <FAQSection items={FAQ} />
+      <RelatedCalculators
+        slugs={["custo-carro", "conta-de-luz", "assinaturas", "custo-mudanca", "custo-pet"]}
+      />
+      <RelatedPosts slugs={relatedPostsFor("morar-sozinho")} />
     </CalculatorLayout>
   );
 }

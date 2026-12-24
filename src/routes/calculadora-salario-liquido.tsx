@@ -1,20 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
-import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
-import {
-  BreakdownTable,
-  DisclaimerBox,
-  ResultSummaryCard,
-  WarningList,
-} from "@/components/calculator/results";
-import { CopyResultButton, ResetButton, ShareResultButton } from "@/components/calculator/actions";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CheckboxField, CurrencyInput, NumberInput } from "@/components/calculator/fields";
+import { OutOfHundred, type Part } from "@/components/calculator/HundredSquares";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { SALARY_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
-import { Prose } from "@/components/layout/PageShell";
+import { Band, Prose } from "@/components/layout/Prose";
 import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
 import { INSS_REFERENCE_YEAR, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import {
@@ -23,6 +20,7 @@ import {
   simplifiedRouteCeiling,
   type NetSalaryInput,
 } from "@/lib/calculators/salarioLiquido";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
@@ -31,15 +29,6 @@ import { ScrollRegion } from "@/components/layout/ScrollRegion";
 const PAGE_TITLE = `Calculadora de Salário Líquido ${INSS_REFERENCE_YEAR}`;
 const PAGE_DESCRIPTION =
   "Descubra quanto você realmente recebe. Calcule seu salário líquido descontando IRPF, INSS, sindicato e outros descontos automáticos.";
-
-const DEFAULTS: NetSalaryInput = {
-  monthlyGrossSalary: 5000,
-  dependants: 0,
-  monthlyPrivatePension: 0,
-  monthlyMealAllowance: 0,
-  monthlyTransportCost: 0,
-  hasUnionDue: false,
-};
 
 const SIMPLIFIED_CEILING = simplifiedRouteCeiling(0);
 
@@ -121,62 +110,59 @@ const EXAMPLE = calculateNetSalary({
 });
 const AT_EXEMPTION_LIMIT = TABLE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
 
-function SalaryTableSection() {
+function SalaryTableSection({ monthlyGrossSalary }: { monthlyGrossSalary: number }) {
+  const nearest = nearestLevel(TABLE_GROSS_SALARIES, monthlyGrossSalary);
   return (
-    <section aria-labelledby="tabela-salario-liquido" className="space-y-5">
-      <h2 id="tabela-salario-liquido" className="font-display text-2xl text-foreground">
-        {`Quanto sobra do salário em ${INSS_REFERENCE_YEAR}, faixa a faixa`}
-      </h2>
-      <p className="leading-relaxed text-foreground/85">
+    <Band
+      id="tabela-salario-liquido"
+      title={`Quanto sobra do salário em ${INSS_REFERENCE_YEAR}, faixa a faixa`}
+    >
+      <p>
         A tabela abaixo foi calculada pela própria calculadora desta página, para quem não tem
         dependentes, previdência complementar, vale-transporte nem contribuição sindical. Cada linha
         é exatamente o que você veria digitando aquele salário bruto no formulário acima.
       </p>
 
-      <ScrollRegion
-        labelledBy="salario-liquido-table-caption"
-        className="rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[720px] text-sm">
+      <ScrollRegion labelledBy="salario-liquido-table-caption">
+        <table>
           <caption id="salario-liquido-table-caption" className="sr-only">
             Salário líquido mensal em {INSS_REFERENCE_YEAR} por salário bruto, sem dependentes
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Salário bruto
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Salário bruto</th>
+              <th scope="col" className="text-right">
                 INSS
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Abatimento na base
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 IR pela tabela
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Redução 2026
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 IR retido
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Salário líquido
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Fica com você
               </th>
             </tr>
           </thead>
           <tbody>
             {TABLE_ROWS.map((row) => (
-              <tr key={row.monthlyGrossSalary} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.monthlyGrossSalary)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.inssWithheld)}</td>
-                <td className="px-3 py-2 text-right">
+              <tr
+                key={row.monthlyGrossSalary}
+                data-yours={row.monthlyGrossSalary === nearest || undefined}
+              >
+                <th scope="row">{formatBRL(row.monthlyGrossSalary)}</th>
+                <td className="text-right">{formatBRL(row.inssWithheld)}</td>
+                <td className="text-right">
                   {formatBRL(row.baseDeduction)}{" "}
                   <abbr
                     title={
@@ -184,89 +170,83 @@ function SalaryTableSection() {
                         ? "desconto simplificado"
                         : "deduções legais"
                     }
-                    className="text-xs text-muted-foreground no-underline"
                   >
                     {row.deductionApplied === "simplified" ? "S" : "L"}
                   </abbr>
                 </td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.taxFromTable)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.reductionLei15270)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.estimatedIrpfWithheld)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.monthlyNetSalary)}
-                </td>
-                <td className="px-3 py-2 text-right">{formatPercent(row.netShare * 100)}</td>
+                <td className="text-right">{formatBRL(row.taxFromTable)}</td>
+                <td className="text-right">{formatBRL(row.reductionLei15270)}</td>
+                <td className="text-right">{formatBRL(row.estimatedIrpfWithheld)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.monthlyNetSalary)}</td>
+                <td className="text-right">{formatPercent(row.netShare * 100)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
-      <p className="text-xs text-muted-foreground">
+      <YourRowNote />
+      <p className="text-muted-foreground">
         Valores mensais. S: desconto simplificado de R$ 607,20. L: deduções legais (INSS,
         dependentes e previdência). Em cada linha vale o que for mais vantajoso.
       </p>
 
-      <Prose>
-        <h3>O que a tabela mostra</h3>
-        <p>
-          <strong>Até R$ 5.000, o imposto retido é zero.</strong> Não porque a tabela progressiva
-          mudou: ela continua cobrando a partir de R$ 2.428,80 de base. É a redução mensal criada
-          pela Lei 15.270/2025, de até R$ 312,89, que anula o imposto de quem ganha até R$ 5.000.
-          {AT_EXEMPTION_LIMIT && (
-            <>
-              {" "}
-              Na linha de R$ 5.000, a tabela produz {formatBRL(AT_EXEMPTION_LIMIT.taxFromTable)} e a
-              redução tira exatamente {formatBRL(AT_EXEMPTION_LIMIT.reductionLei15270)}.
-            </>
-          )}
-        </p>
-        <p>
-          <strong>Entre R$ 5.000 e R$ 7.350, a redução diminui aos poucos.</strong> Ela é calculada
-          sobre o salário bruto, não sobre a base, e chega a zero em R$ 7.350. É por isso que a
-          coluna "Fica com você" cai mais depressa nessa faixa do que acima dela: a cada aumento, a
-          alíquota sobe e a redução encolhe ao mesmo tempo. Acima de R$ 7.350, vale só a tabela
-          progressiva.
-        </p>
-        <p>
-          <strong>
-            Sem dependentes, o desconto simplificado vence até {formatBRL(SIMPLIFIED_CEILING)}.
-          </strong>{" "}
-          A lei deixa abater da base mensal as deduções legais (INSS, dependentes e previdência
-          complementar) ou um desconto fixo de R$ 607,20, o que for mais vantajoso para você (Lei
-          9.250/1995, art. 4º, § 2º). Sem dependentes, o INSS só passa de R$ 607,20 a partir de{" "}
-          {formatBRL(SIMPLIFIED_CEILING)}; abaixo disso, o desconto simplificado retém menos
-          imposto. Em R$ 5.000, é essa escolha que zera o imposto: só com o INSS como dedução, ainda
-          sobraria imposto a reter. Com um dependente ou mais, as deduções legais já passam de R$
-          607,20 em toda a faixa em que há imposto a pagar.
-        </p>
+      <h3>O que a tabela mostra</h3>
+      <p>
+        <strong>Até R$ 5.000, o imposto retido é zero.</strong> Não porque a tabela progressiva
+        mudou: ela continua cobrando a partir de R$ 2.428,80 de base. É a redução mensal criada pela
+        Lei 15.270/2025, de até R$ 312,89, que anula o imposto de quem ganha até R$ 5.000.
+        {AT_EXEMPTION_LIMIT && (
+          <>
+            {" "}
+            Na linha de R$ 5.000, a tabela produz {formatBRL(AT_EXEMPTION_LIMIT.taxFromTable)} e a
+            redução tira exatamente {formatBRL(AT_EXEMPTION_LIMIT.reductionLei15270)}.
+          </>
+        )}
+      </p>
+      <p>
+        <strong>Entre R$ 5.000 e R$ 7.350, a redução diminui aos poucos.</strong> Ela é calculada
+        sobre o salário bruto, não sobre a base, e chega a zero em R$ 7.350. É por isso que a coluna
+        "Fica com você" cai mais depressa nessa faixa do que acima dela: a cada aumento, a alíquota
+        sobe e a redução encolhe ao mesmo tempo. Acima de R$ 7.350, vale só a tabela progressiva.
+      </p>
+      <p>
+        <strong>
+          Sem dependentes, o desconto simplificado vence até {formatBRL(SIMPLIFIED_CEILING)}.
+        </strong>{" "}
+        A lei deixa abater da base mensal as deduções legais (INSS, dependentes e previdência
+        complementar) ou um desconto fixo de R$ 607,20, o que for mais vantajoso para você (Lei
+        9.250/1995, art. 4º, § 2º). Sem dependentes, o INSS só passa de R$ 607,20 a partir de{" "}
+        {formatBRL(SIMPLIFIED_CEILING)}; abaixo disso, o desconto simplificado retém menos imposto.
+        Em R$ 5.000, é essa escolha que zera o imposto: só com o INSS como dedução, ainda sobraria
+        imposto a reter. Com um dependente ou mais, as deduções legais já passam de R$ 607,20 em
+        toda a faixa em que há imposto a pagar.
+      </p>
 
-        <h3>Exemplo: R$ 6.000 de salário bruto, sem dependentes</h3>
-        <ol>
-          <li>
-            INSS: {formatBRL(EXAMPLE.inssWithheld)}, com cada alíquota aplicada só sobre a parte do
-            salário dentro da sua faixa.
-          </li>
-          <li>
-            Abatimento na base: o INSS ({formatBRL(EXAMPLE.legalDeductions)}) já é maior que o
-            desconto simplificado de R$ 607,20, então valem as deduções legais. Base do imposto:{" "}
-            {formatBRL(EXAMPLE.monthlyAssessableBase)}.
-          </li>
-          <li>
-            Imposto pela tabela progressiva: {formatBRL(EXAMPLE.taxFromTable)} (alíquota de 27,5%
-            menos a parcela de R$ 908,73).
-          </li>
-          <li>
-            Redução de 2026: R$ 978,62 − 0,133145 × R$ 6.000 ={" "}
-            {formatBRL(EXAMPLE.reductionLei15270)}.
-          </li>
-          <li>
-            Imposto retido: {formatBRL(EXAMPLE.estimatedIrpfWithheld)}. Salário líquido:{" "}
-            {formatBRL(EXAMPLE.monthlyNetSalary)}, ou{" "}
-            {formatPercent((EXAMPLE.monthlyNetSalary / 6000) * 100)} do bruto.
-          </li>
-        </ol>
-      </Prose>
-    </section>
+      <h3>Exemplo: R$ 6.000 de salário bruto, sem dependentes</h3>
+      <ol>
+        <li>
+          INSS: {formatBRL(EXAMPLE.inssWithheld)}, com cada alíquota aplicada só sobre a parte do
+          salário dentro da sua faixa.
+        </li>
+        <li>
+          Abatimento na base: o INSS ({formatBRL(EXAMPLE.legalDeductions)}) já é maior que o
+          desconto simplificado de R$ 607,20, então valem as deduções legais. Base do imposto:{" "}
+          {formatBRL(EXAMPLE.monthlyAssessableBase)}.
+        </li>
+        <li>
+          Imposto pela tabela progressiva: {formatBRL(EXAMPLE.taxFromTable)} (alíquota de 27,5%
+          menos a parcela de R$ 908,73).
+        </li>
+        <li>
+          Redução de 2026: R$ 978,62 − 0,133145 × R$ 6.000 = {formatBRL(EXAMPLE.reductionLei15270)}.
+        </li>
+        <li>
+          Imposto retido: {formatBRL(EXAMPLE.estimatedIrpfWithheld)}. Salário líquido:{" "}
+          {formatBRL(EXAMPLE.monthlyNetSalary)}, ou{" "}
+          {formatPercent((EXAMPLE.monthlyNetSalary / 6000) * 100)} do bruto.
+        </li>
+      </ol>
+    </Band>
   );
 }
 
@@ -293,225 +273,256 @@ export const Route = createFileRoute("/calculadora-salario-liquido")({
 });
 
 function SalarioLiquidoCalculator() {
-  const [input, setInput] = usePersistedState<NetSalaryInput>("salario-liquido-input-v4", DEFAULTS);
+  const [input, setInput] = usePersistedState<NetSalaryInput>(
+    "salario-liquido-input-v4",
+    SALARY_DEFAULTS,
+  );
   const result = useMemo(() => calculateNetSalary(input), [input]);
 
-  const handleReset = () => setInput(DEFAULTS);
+  const parts: Part[] = [
+    {
+      key: "net",
+      label: "para você",
+      value: result.monthlyNetSalary,
+      color: "var(--color-chart-1)",
+    },
+    { key: "inss", label: "INSS", value: result.inssWithheld, color: "var(--color-chart-2)" },
+    {
+      key: "irpf",
+      label: "imposto de renda",
+      value: result.estimatedIrpfWithheld,
+      color: "var(--color-chart-3)",
+    },
+    {
+      key: "transport",
+      label: "vale-transporte",
+      value: result.transportAllowanceDeduction,
+      color: "var(--color-chart-4)",
+    },
+    {
+      key: "pension",
+      label: "previdência",
+      value: result.privatePensionDeduction,
+      color: "var(--color-chart-5)",
+    },
+  ];
 
   return (
     <CalculatorLayout
       title="Calculadora de Salário Líquido"
       description="Descubra quanto você realmente recebe após todos os descontos"
-    >
-      <FormSection
-        title="Dados salariais"
-        description="Informe seu salário bruto e situação pessoal"
-      >
-        <CurrencyInput
-          label="Salário bruto mensal"
-          placeholder="Ex: 5000"
-          value={input.monthlyGrossSalary}
-          onChange={(value) => setInput({ ...input, monthlyGrossSalary: value })}
-          hint="Valor antes de qualquer desconto"
-        />
-        <NumberInput
-          label="Número de dependentes"
-          placeholder="0"
-          value={input.dependants}
-          onChange={(value) => setInput({ ...input, dependants: value })}
-          min={0}
-          max={10}
-          hint="Filhos até 21 anos (ou 24 se estudante), cônjuge, pais"
-        />
-      </FormSection>
-
-      <FormSection
-        title="Deduções da retenção mensal (opcional)"
-        description="O que a lei deixa abater da base do imposto retido na folha"
-      >
-        <CurrencyInput
-          label="Previdência complementar mensal (PGBL)"
-          placeholder="0"
-          value={input.monthlyPrivatePension}
-          onChange={(value) => setInput({ ...input, monthlyPrivatePension: value })}
-          hint="Sai do líquido e vai para o plano. Pode reduzir o imposto do mês; o VGBL não reduz."
-        />
-        <p className="text-sm text-muted-foreground">
-          Gastos com saúde e educação não entram no desconto mensal da folha: eles reduzem o imposto
-          no ajuste anual. Para simular esse efeito, use a{" "}
-          <a href="/calculadora-irpf-2026" className="text-primary underline underline-offset-2">
-            calculadora de IRPF
-          </a>
-          .
-        </p>
-      </FormSection>
-
-      <FormSection
-        title="Benefícios e descontos"
-        description="Vale refeição, transporte, sindicato"
-      >
-        <CurrencyInput
-          label="Vale-refeição ou alimentação por mês"
-          value={input.monthlyMealAllowance}
-          onChange={(value) => setInput({ ...input, monthlyMealAllowance: value })}
-          hint="O valor creditado. Não sai do salário e não entra no imposto."
-        />
-        <CurrencyInput
-          label="Custo mensal do transporte (vale-transporte)"
-          value={input.monthlyTransportCost}
-          onChange={(value) => setInput({ ...input, monthlyTransportCost: value })}
-          hint="O desconto é de até 6% do salário, sem passar desse custo (Lei 7.418/1985). Deixe 0 se não recebe."
-        />
-        <label className="flex items-center gap-2 sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={input.hasUnionDue}
-            onChange={(e) => setInput({ ...input, hasUnionDue: e.target.checked })}
-            className="h-4 w-4"
-          />
-          <span>Autorizei a contribuição sindical (um dia de salário, descontado só em março)</span>
-        </label>
-      </FormSection>
-
-      <ReferenceYearNotice />
-
-      {result.privatePensionExceedsSalary && (
-        <WarningList
-          items={[
-            "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
-          ]}
-        />
-      )}
-
-      <ResultSummaryCard
-        title="Seu Salário Líquido"
-        mainValue={formatBRL(result.monthlyNetSalary)}
-        mainLabel="Salário líquido mensal"
-        secondaryValue={
-          result.nonTaxableBenefits > 0
-            ? formatBRL(result.totalMonthlyIncome)
-            : formatPercent(result.effectiveIrpfRate, 2)
-        }
-        secondaryLabel={
+      result={{
+        title: "Seu Salário Líquido",
+        value: formatBRL(result.monthlyNetSalary),
+        description: "Salário líquido mensal",
+        secondaryLabel:
           result.nonTaxableBenefits > 0
             ? "Total com benefícios não tributáveis"
-            : "Alíquota efetiva de IRPF"
-        }
-        resultColor="positive"
-      />
+            : "Alíquota efetiva de IRPF",
+        secondaryValue:
+          result.nonTaxableBenefits > 0
+            ? formatBRL(result.totalMonthlyIncome)
+            : formatPercent(result.effectiveIrpfRate, 2),
+      }}
+      form={
+        <>
+          <FormSection
+            title="Dados salariais"
+            description="Informe seu salário bruto e situação pessoal"
+          >
+            <CurrencyInput
+              label="Salário bruto mensal"
+              placeholder="Ex: 5000"
+              value={input.monthlyGrossSalary}
+              onChange={(value) => setInput({ ...input, monthlyGrossSalary: value })}
+              hint="Valor antes de qualquer desconto"
+            />
+            <NumberInput
+              label="Número de dependentes"
+              placeholder="0"
+              value={input.dependants}
+              onChange={(value) => setInput({ ...input, dependants: value })}
+              min={0}
+              max={10}
+              hasStepper
+              hint="Filhos até 21 anos (ou 24 se estudante), cônjuge, pais"
+            />
+          </FormSection>
 
-      <BreakdownTable
-        title="Detalhamento mensal"
-        items={[
-          {
-            label: "Salário bruto",
-            value: formatBRL(result.monthlyGrossSalary),
-          },
-          {
-            label: "Desconto INSS (7,5% a 14%)",
-            value: `- ${formatBRL(result.inssWithheld)}`,
-            subtext: "Contribuição para seguridade social",
-          },
-          {
-            label: "Abatimento na base do IR",
-            value: formatBRL(
-              result.deductionApplied === "simplified"
-                ? result.simplifiedDeduction
-                : result.legalDeductions,
-            ),
-            subtext:
-              result.deductionApplied === "simplified"
-                ? `Desconto simplificado, mais vantajoso que as deduções legais (${formatBRL(result.legalDeductions)}). Reduz só a base do imposto, não sai do salário.`
-                : `Deduções legais (INSS, dependentes e previdência), mais vantajosas que o desconto simplificado (${formatBRL(result.simplifiedDeduction)}). Esta linha mostra só o que sai da base do imposto.`,
-          },
-          {
-            label: "Desconto IRPF (retenção)",
-            value: `- ${formatBRL(result.estimatedIrpfWithheld)}`,
-            subtext: `Alíquota efetiva: ${formatPercent(result.effectiveIrpfRate)}`,
-          },
-          {
-            label: "Desconto vale transporte",
-            value:
-              result.transportAllowanceDeduction > 0
-                ? `- ${formatBRL(result.transportAllowanceDeduction)}`
-                : "R$ 0",
-          },
-          ...(result.privatePensionDeduction > 0
-            ? [
+          <FormSection
+            title="Deduções da retenção mensal (opcional)"
+            description="O que a lei deixa abater da base do imposto retido na folha"
+          >
+            <CurrencyInput
+              label="Previdência complementar mensal (PGBL)"
+              placeholder="0"
+              value={input.monthlyPrivatePension}
+              onChange={(value) => setInput({ ...input, monthlyPrivatePension: value })}
+              hint="Sai do líquido e vai para o plano. Pode reduzir o imposto do mês; o VGBL não reduz."
+            />
+            <p className="field-hint !mt-0 sm:self-center">
+              Gastos com saúde e educação não entram no desconto mensal da folha: eles reduzem o
+              imposto no ajuste anual. Para simular esse efeito, use a{" "}
+              <a href="/calculadora-irpf-2026" className="link">
+                calculadora de IRPF
+              </a>
+              .
+            </p>
+          </FormSection>
+
+          <FormSection
+            title="Benefícios e descontos"
+            description="Vale refeição, transporte, sindicato"
+          >
+            <CurrencyInput
+              label="Vale-refeição ou alimentação por mês"
+              value={input.monthlyMealAllowance}
+              onChange={(value) => setInput({ ...input, monthlyMealAllowance: value })}
+              hint="O valor creditado. Não sai do salário e não entra no imposto."
+            />
+            <CurrencyInput
+              label="Custo mensal do transporte (vale-transporte)"
+              value={input.monthlyTransportCost}
+              onChange={(value) => setInput({ ...input, monthlyTransportCost: value })}
+              hint="O desconto é de até 6% do salário, sem passar desse custo (Lei 7.418/1985). Deixe 0 se não recebe."
+            />
+            <div className="sm:col-span-2">
+              <CheckboxField
+                label="Autorizei a contribuição sindical (um dia de salário, descontado só em março)"
+                checked={input.hasUnionDue}
+                onChange={(checked) => setInput({ ...input, hasUnionDue: checked })}
+              />
+            </div>
+          </FormSection>
+
+          <FormEnd onReset={() => setInput(SALARY_DEFAULTS)}>
+            <ReferenceYearNotice />
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Detalhamento mensal",
+              rows: [
                 {
-                  label: "Previdência complementar (PGBL)",
-                  value: `- ${formatBRL(result.privatePensionDeduction)}`,
-                  subtext:
-                    result.privatePensionTaxSaving > 0
-                      ? `Vai para o seu plano e reduz o imposto do mês em ${formatBRL(result.privatePensionTaxSaving)}.`
-                      : "Vai para o seu plano. Neste salário, não reduz o imposto do mês.",
+                  label: "Salário bruto",
+                  value: formatBRL(result.monthlyGrossSalary),
                 },
-              ]
-            : []),
-          {
-            label: "Salário líquido",
-            value: formatBRL(result.monthlyNetSalary),
-            isFinal: true,
-          },
-          ...(result.unionDueInMarch > 0
-            ? [
                 {
-                  label: "Contribuição sindical (só em março)",
-                  value: `- ${formatBRL(result.unionDueInMarch)}`,
-                  subtext:
-                    "Um dia de salário, descontado uma vez por ano da folha de março (CLT, arts. 580 e 582).",
+                  label: "Desconto INSS (7,5% a 14%)",
+                  value: `- ${formatBRL(result.inssWithheld)}`,
+                  subtext: "Contribuição para seguridade social",
                 },
-              ]
-            : []),
-          {
-            label: "Benefícios não tributáveis (vale refeição)",
-            value: formatBRL(result.nonTaxableBenefits),
-            subtext: "Não entra no imposto de renda",
-          },
-          {
-            label: "Ganho total mensal",
-            value: formatBRL(result.totalMonthlyIncome),
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        <Prose>
-          <p>
-            Esta calculadora estima seu salário líquido baseado nas tabelas de {INSS_REFERENCE_YEAR}
-            . Seu valor real pode variar conforme:
-          </p>
-          <ul>
-            <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
-            <li>Vale transporte individual (varia por cidade)</li>
-            <li>Contribuições adicionais (Vale Refeição, Convênios)</li>
-            <li>Bônus e complementos salariais</li>
-          </ul>
-          <p>
-            Esta página calcula a <strong>retenção mensal na folha</strong>, com a tabela mensal e a
-            redução mensal da Lei 15.270/2025. A{" "}
-            <a href="/calculadora-irpf-2026">calculadora de IRPF</a> faz a conta anual, que tem
-            tabela e redução próprias — por isso os dois resultados não batem exatamente para a
-            mesma pessoa. A diferença é acertada no ajuste da declaração.
-          </p>
-          <p>Use como referência. Verifique seu contracheque para valores exatos.</p>
-        </Prose>
-      </DisclaimerBox>
-
-      <div className="flex flex-wrap gap-2">
-        <CopyResultButton value={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`} />
-        <ShareResultButton
-          title={`Meu salário líquido ${INSS_REFERENCE_YEAR}`}
-          text={`Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossSalary)})`}
+                {
+                  label: "Abatimento na base do IR",
+                  value: formatBRL(
+                    result.deductionApplied === "simplified"
+                      ? result.simplifiedDeduction
+                      : result.legalDeductions,
+                  ),
+                  subtext:
+                    result.deductionApplied === "simplified"
+                      ? `Desconto simplificado, mais vantajoso que as deduções legais (${formatBRL(result.legalDeductions)}). Reduz só a base do imposto, não sai do salário.`
+                      : `Deduções legais (INSS, dependentes e previdência), mais vantajosas que o desconto simplificado (${formatBRL(result.simplifiedDeduction)}). Esta linha mostra só o que sai da base do imposto.`,
+                },
+                {
+                  label: "Desconto IRPF (retenção)",
+                  value: `- ${formatBRL(result.estimatedIrpfWithheld)}`,
+                  subtext: `Alíquota efetiva: ${formatPercent(result.effectiveIrpfRate)}`,
+                },
+                {
+                  label: "Desconto vale transporte",
+                  value:
+                    result.transportAllowanceDeduction > 0
+                      ? `- ${formatBRL(result.transportAllowanceDeduction)}`
+                      : "R$ 0",
+                },
+                ...(result.privatePensionDeduction > 0
+                  ? [
+                      {
+                        label: "Previdência complementar (PGBL)",
+                        value: `- ${formatBRL(result.privatePensionDeduction)}`,
+                        subtext:
+                          result.privatePensionTaxSaving > 0
+                            ? `Vai para o seu plano e reduz o imposto do mês em ${formatBRL(result.privatePensionTaxSaving)}.`
+                            : "Vai para o seu plano. Neste salário, não reduz o imposto do mês.",
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Salário líquido",
+                  value: formatBRL(result.monthlyNetSalary),
+                  isFinal: true,
+                },
+                ...(result.unionDueInMarch > 0
+                  ? [
+                      {
+                        label: "Contribuição sindical (só em março)",
+                        value: `- ${formatBRL(result.unionDueInMarch)}`,
+                        subtext:
+                          "Um dia de salário, descontado uma vez por ano da folha de março (CLT, arts. 580 e 582).",
+                      },
+                    ]
+                  : []),
+                {
+                  label: "Benefícios não tributáveis (vale refeição)",
+                  value: formatBRL(result.nonTaxableBenefits),
+                  subtext: "Não entra no imposto de renda",
+                },
+                {
+                  label: "Ganho total mensal",
+                  value: formatBRL(result.totalMonthlyIncome),
+                  isFinal: true,
+                },
+              ],
+            },
+          ]}
+          warnings={
+            result.privatePensionExceedsSalary
+              ? [
+                  "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
+                ]
+              : []
+          }
+          copyText={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`}
+          share={{
+            title: `Meu salário líquido ${INSS_REFERENCE_YEAR}`,
+            text: `Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossSalary)})`,
+          }}
         />
-        <ResetButton onClick={handleReset} />
-      </div>
-
-      <SalaryTableSection />
-
+      }
+      side={
+        <>
+          <OutOfHundred parts={parts} />
+          <DisclaimerBox>
+            <Prose>
+              <p>
+                Esta calculadora estima seu salário líquido baseado nas tabelas de{" "}
+                {INSS_REFERENCE_YEAR}. Seu valor real pode variar conforme:
+              </p>
+              <ul>
+                <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
+                <li>Vale transporte individual (varia por cidade)</li>
+                <li>Contribuições adicionais (Vale Refeição, Convênios)</li>
+                <li>Bônus e complementos salariais</li>
+              </ul>
+              <p>
+                Esta página calcula a <strong>retenção mensal na folha</strong>, com a tabela mensal
+                e a redução mensal da Lei 15.270/2025. A{" "}
+                <a href="/calculadora-irpf-2026">calculadora de IRPF</a> faz a conta anual, que tem
+                tabela e redução próprias — por isso os dois resultados não batem exatamente para a
+                mesma pessoa. A diferença é acertada no ajuste da declaração.
+              </p>
+              <p>Use como referência. Verifique seu contracheque para valores exatos.</p>
+            </Prose>
+          </DisclaimerBox>
+        </>
+      }
+    >
+      <SalaryTableSection monthlyGrossSalary={input.monthlyGrossSalary} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="salario-liquido" />
       <RelatedPosts slugs={relatedPostsFor("salario-liquido")} />
     </CalculatorLayout>

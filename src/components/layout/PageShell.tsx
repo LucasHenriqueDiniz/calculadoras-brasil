@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { Machine } from "./Machine";
 
 interface PageShellProps {
   children: ReactNode;
+  /** On a phone, the header scrolls away with the page. See Header. */
+  isHeaderStatic?: boolean;
 }
 
-export function PageShell({ children }: PageShellProps) {
+export function PageShell({ children, isHeaderStatic }: PageShellProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <Header />
+    <div className="flex min-h-screen flex-col">
+      <Header isStatic={isHeaderStatic} />
       <main id="conteudo" className="flex-1">
         {children}
       </main>
@@ -19,64 +22,41 @@ export function PageShell({ children }: PageShellProps) {
 }
 
 interface PageHeaderProps {
+  /** Engraved on the machine, above the display. */
   eyebrow?: string;
   title: string;
   description?: string;
+  /** Dates and authorship, on the display under the description. */
+  meta?: ReactNode;
+  /** Keys under the display. */
+  keys?: ReactNode;
+  /** A <Sheet>, printed out of the machine. */
+  children?: ReactNode;
 }
 
-export function PageHeader({ eyebrow, title, description }: PageHeaderProps) {
+/** The top of a page that is read: the title on the machine's display, the text on paper below. */
+export function PageHeader({
+  eyebrow = "Calcule Brasil",
+  title,
+  description,
+  meta,
+  keys,
+  children,
+}: PageHeaderProps) {
   return (
-    <section className="border-b border-border bg-surface">
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 sm:py-16">
-        {eyebrow ? (
-          <p className="mb-3 inline-flex items-center rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-            {eyebrow}
-          </p>
-        ) : null}
-        <h1 className="text-balance font-display text-3xl text-foreground sm:text-4xl">{title}</h1>
-        {description ? (
-          <p className="mt-4 text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            {description}
-          </p>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-const PROSE_TYPOGRAPHY =
-  "[&_h2]:font-display [&_h2]:text-2xl [&_h2]:text-foreground [&_h2]:mt-10 [&_h2]:mb-3 [&_h2:first-child]:mt-0 [&_h3]:font-display [&_h3]:text-lg [&_h3]:text-foreground [&_h3]:mt-6 [&_h3]:mb-2 [&_p]:text-foreground/85 [&_p]:leading-relaxed [&_p+p]:mt-4 [&_ul]:mt-3 [&_ul]:space-y-2 [&_ul]:text-foreground/85 [&_ul]:list-disc [&_ul]:pl-6 [&_p_a]:text-primary [&_p_a]:underline [&_p_a]:underline-offset-2 [&_li_a]:text-primary [&_li_a]:underline [&_li_a]:underline-offset-2";
-
-interface ProseProps {
-  children: ReactNode;
-  /** When set, collapses the content into an accordion carrying this label. */
-  collapsibleTitle?: string;
-}
-
-export function Prose({ children, collapsibleTitle }: ProseProps) {
-  if (collapsibleTitle) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-        <details className="group overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-display text-lg font-semibold text-foreground transition-colors marker:hidden hover:bg-muted/40">
-            <span>{collapsibleTitle}</span>
-            <span
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-lg leading-none text-primary transition group-open:rotate-45"
-              aria-hidden
-            >
-              +
-            </span>
-          </summary>
-          <div className={`border-t border-border/70 px-5 py-5 ${PROSE_TYPOGRAPHY}`}>
-            {children}
-          </div>
-        </details>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 ${PROSE_TYPOGRAPHY}`}>
+    <div className="page isolate pt-2">
+      <Machine plate={eyebrow}>
+        <div className="lcd">
+          <h1 className="max-w-[26ch]">{title}</h1>
+          {description ? (
+            <p className="lcd-soft mt-3 max-w-[64ch] text-[1.08rem] leading-normal">
+              {description}
+            </p>
+          ) : null}
+          {meta ? <div className="lcd-rule lcd-soft mt-5 pt-3">{meta}</div> : null}
+        </div>
+        {keys ? <div className="flex flex-wrap gap-x-3 gap-y-4 pt-4">{keys}</div> : null}
+      </Machine>
       {children}
     </div>
   );

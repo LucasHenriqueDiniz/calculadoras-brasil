@@ -1,17 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { CalculatorLayout, FormSection } from "@/components/calculator/CalculatorLayout";
+import { CompareBars } from "@/components/calculator/CompareBars";
+import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput, SelectField } from "@/components/calculator/fields";
-import {
-  ResultSummaryCard,
-  BreakdownTable,
-  DisclaimerBox,
-  WarningList,
-} from "@/components/calculator/results";
+import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
+import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
+import { INSS_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL } from "@/lib/format";
 import {
@@ -19,25 +17,17 @@ import {
   calculateInssAutonomo,
   type InssAutonomoInput,
 } from "@/lib/calculators/inssAutonomo";
-import { Prose } from "@/components/layout/PageShell";
+import { Prose } from "@/components/layout/Prose";
 import { MINIMUM_WAGE, INSS_CEILING } from "@/lib/calculators/inss-constants";
+import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /** The plan table: a man affiliated before the reform, with 30 years of contribution. */
-const TABLE_YEARS = 30;
+const TABLE_YEARS = INSS_DEFAULTS.contributedMonths / 12;
 
-// The page opens on the table's own case, so its first render is an estimate. It used to open
-// on 0 months, which renders "a estimativa de benefício aparece zerada" to every visitor with
-// nothing saved, Googlebot included, and Google classed the page as a Soft 404 on 2026-11-05.
-const DEFAULTS: InssAutonomoInput = {
-  grossMonthlyIncome: 3000,
-  contributedMonths: TABLE_YEARS * 12,
-  contributorSex: "masculino",
-  affiliatedBeforeReform: true,
-};
 const PLAN_ROWS = buildPlanComparisonTable(
   [MINIMUM_WAGE, 2500, 3500, 5000, INSS_CEILING],
   TABLE_YEARS,
@@ -110,7 +100,7 @@ export const Route = createFileRoute("/calculadora-inss-autonomo")({
 function Calculator() {
   const [input, setInput] = usePersistedState<InssAutonomoInput>(
     "inss-autonomo-input-v3",
-    DEFAULTS,
+    INSS_DEFAULTS,
   );
   const result = useMemo(() => calculateInssAutonomo(input), [input]);
 
@@ -131,151 +121,184 @@ function Calculator() {
     );
   }
 
+  const summary = `INSS do autônomo com renda de ${formatBRL(result.grossMonthlyIncome)}: ${formatBRL(result.standardPlan.monthlyContribution)} por mês no plano normal (20%) e ${formatBRL(result.simplifiedPlan.monthlyContribution)} no simplificado (11%).`;
+
   return (
     <CalculatorLayout
       title="Calculadora INSS Autônomo"
       description="Compare o plano de 20% e o simplificado de 11% e veja o que cada um garante"
+      result={{
+        title: "Plano normal (20%)",
+        value: formatBRL(result.standardPlan.monthlyContribution),
+        description: `Por mês sobre um salário de contribuição de ${formatBRL(result.contributionBase)}`,
+        secondaryLabel: "Plano simplificado (11% sobre o salário mínimo)",
+        secondaryValue: formatBRL(result.simplifiedPlan.monthlyContribution),
+      }}
+      form={
+        <>
+          <FormSection
+            title="Seus dados"
+            description="A renda declarada define o salário de contribuição do plano normal"
+          >
+            <CurrencyInput
+              label="Renda mensal bruta"
+              value={input.grossMonthlyIncome}
+              onChange={(v) => setInput({ ...input, grossMonthlyIncome: v })}
+              hint={`Limitada entre ${formatBRL(MINIMUM_WAGE)} e ${formatBRL(INSS_CEILING)} para fins de contribuição`}
+            />
+            <NumberInput
+              label="Meses já contribuídos"
+              value={input.contributedMonths}
+              onChange={(v) => setInput({ ...input, contributedMonths: v })}
+              min={0}
+              hint="Consulte o total no seu extrato do CNIS, no Meu INSS"
+            />
+            <SelectField
+              label="Sexo"
+              value={input.contributorSex}
+              onChange={(v) =>
+                setInput({ ...input, contributorSex: v as InssAutonomoInput["contributorSex"] })
+              }
+              options={[
+                { value: "masculino", label: "Masculino" },
+                { value: "feminino", label: "Feminino" },
+              ]}
+              hint="Define a idade mínima e, para quem começou depois de 2019, o tempo mínimo"
+            />
+            <SelectField
+              label="Já contribuía para o INSS antes de 13/11/2019?"
+              value={input.affiliatedBeforeReform ? "sim" : "nao"}
+              onChange={(v) => setInput({ ...input, affiliatedBeforeReform: v === "sim" })}
+              options={[
+                { value: "sim", label: "Sim: 15 anos de contribuição bastam" },
+                { value: "nao", label: "Não: 15 anos para mulheres, 20 para homens" },
+              ]}
+              hint="A data em que a reforma da previdência entrou em vigor"
+            />
+          </FormSection>
+          <FormEnd onReset={() => setInput(INSS_DEFAULTS)}>
+            <ReferenceYearNotice />
+          </FormEnd>
+        </>
+      }
+      tape={
+        <ResultTape
+          sections={[
+            {
+              title: "Custo dos dois planos",
+              rows: [
+                {
+                  label: "Renda mensal informada",
+                  value: formatBRL(result.grossMonthlyIncome),
+                },
+                {
+                  label: "Salário de contribuição (plano normal)",
+                  value: formatBRL(result.contributionBase),
+                  subtext: "Renda limitada ao piso do salário mínimo e ao teto do INSS",
+                },
+                {
+                  label: "Plano normal — 20% ao mês",
+                  value: formatBRL(result.standardPlan.monthlyContribution),
+                  subtext: `${formatBRL(result.standardPlan.annualContribution)} por ano · conta tempo de contribuição`,
+                },
+                {
+                  label: "Plano simplificado — 11% ao mês",
+                  value: formatBRL(result.simplifiedPlan.monthlyContribution),
+                  subtext: `${formatBRL(result.simplifiedPlan.annualContribution)} por ano · sempre sobre o salário mínimo`,
+                },
+                {
+                  label: "Diferença de custo por ano",
+                  value: formatBRL(result.annualCostDifference),
+                  isFinal: true,
+                },
+              ],
+            },
+            {
+              title: "O que cada plano garante",
+              rows: [
+                {
+                  label: "Teto do benefício — plano normal",
+                  value: formatBRL(INSS_CEILING),
+                  subtext: "Benefícios proporcionais à média das contribuições, até o teto do INSS",
+                },
+                {
+                  label: "Teto do benefício — plano simplificado",
+                  value: formatBRL(result.simplifiedPlanBenefitEstimate),
+                  subtext: "Benefícios limitados a um salário mínimo, qualquer que seja sua renda",
+                },
+                {
+                  label: "Estimativa de benefício no plano normal",
+                  value: result.minimumTimeReached
+                    ? formatBRL(result.standardPlanBenefitEstimate)
+                    : "Tempo mínimo não atingido",
+                  subtext: result.minimumTimeReached
+                    ? `${result.appliedAveragePercentage}% da média, pela regra da EC 103/2019`
+                    : `Faltam ${(result.minimumContributionYears - result.contributedYears).toFixed(1).replace(".", ",")} ano(s) de contribuição`,
+                  isFinal: true,
+                },
+              ],
+            },
+          ]}
+          warnings={avisos}
+          copyText={summary}
+          share={{ title: "Calculadora INSS Autônomo", text: summary }}
+        />
+      }
+      side={
+        <>
+          <CompareBars
+            title="Quanto você paga por mês"
+            bars={[
+              {
+                label: "Plano normal",
+                value: result.standardPlan.monthlyContribution,
+                isMain: true,
+              },
+              { label: "Plano simplificado", value: result.simplifiedPlan.monthlyContribution },
+            ]}
+          />
+          <CompareBars
+            title="Até quanto o benefício pode chegar"
+            bars={[
+              { label: "Plano normal", value: INSS_CEILING, isMain: true },
+              { label: "Plano simplificado", value: result.simplifiedPlanBenefitEstimate },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              <strong>Como ler estes números.</strong> A comparação de custo é direta: 20% sobre o
+              salário de contribuição contra 11% sobre o salário mínimo. Já a estimativa de
+              benefício é uma simplificação — a regra oficial usa a média de <em>todos</em> os seus
+              salários de contribuição desde julho de 1994, e aqui usamos a renda atual no lugar
+              dessa média porque não temos seu histórico. O tempo mínimo segue a EC 103/2019: 15
+              anos para quem já contribuía antes de 13/11/2019, e 20 anos para homens que começaram
+              depois. As demais regras de transição (pontos, pedágio), tempo rural, contribuições em
+              atraso e atividades concomitantes não são consideradas.
+            </p>
+            <p>
+              O plano mais barato não é automaticamente o melhor: o simplificado limita seus
+              benefícios a um salário mínimo e não conta tempo para a aposentadoria por tempo de
+              contribuição. Confirme sua situação no extrato do CNIS, no Meu INSS, e consulte um
+              profissional de previdência antes de decidir. Valores de referência do ano-base{" "}
+              {result.referenceYear}.
+            </p>
+          </DisclaimerBox>
+        </>
+      }
     >
-      <FormSection
-        title="Seus dados"
-        description="A renda declarada define o salário de contribuição do plano normal"
-      >
-        <CurrencyInput
-          label="Renda mensal bruta"
-          value={input.grossMonthlyIncome}
-          onChange={(v) => setInput({ ...input, grossMonthlyIncome: v })}
-          hint={`Limitada entre ${formatBRL(MINIMUM_WAGE)} e ${formatBRL(INSS_CEILING)} para fins de contribuição`}
-        />
-        <NumberInput
-          label="Meses já contribuídos"
-          value={input.contributedMonths}
-          onChange={(v) => setInput({ ...input, contributedMonths: v })}
-          min={0}
-          hint="Consulte o total no seu extrato do CNIS, no Meu INSS"
-        />
-        <SelectField
-          label="Sexo"
-          value={input.contributorSex}
-          onChange={(v) =>
-            setInput({ ...input, contributorSex: v as InssAutonomoInput["contributorSex"] })
-          }
-          options={[
-            { value: "masculino", label: "Masculino" },
-            { value: "feminino", label: "Feminino" },
-          ]}
-          hint="Define a idade mínima e, para quem começou depois de 2019, o tempo mínimo"
-        />
-        <SelectField
-          label="Já contribuía para o INSS antes de 13/11/2019?"
-          value={input.affiliatedBeforeReform ? "sim" : "nao"}
-          onChange={(v) => setInput({ ...input, affiliatedBeforeReform: v === "sim" })}
-          options={[
-            { value: "sim", label: "Sim: 15 anos de contribuição bastam" },
-            { value: "nao", label: "Não: 15 anos para mulheres, 20 para homens" },
-          ]}
-          hint="A data em que a reforma da previdência entrou em vigor"
-        />
-      </FormSection>
-
-      <ReferenceYearNotice />
-
-      <ResultSummaryCard
-        title="Plano normal (20%)"
-        mainValue={formatBRL(result.standardPlan.monthlyContribution)}
-        mainLabel={`Por mês sobre um salário de contribuição de ${formatBRL(result.contributionBase)}`}
-        secondaryValue={formatBRL(result.simplifiedPlan.monthlyContribution)}
-        secondaryLabel="Plano simplificado (11% sobre o salário mínimo)"
-        resultColor="neutral"
-      />
-
-      <WarningList warnings={avisos} />
-
-      <BreakdownTable
-        title="Custo dos dois planos"
-        items={[
-          {
-            label: "Renda mensal informada",
-            value: formatBRL(result.grossMonthlyIncome),
-          },
-          {
-            label: "Salário de contribuição (plano normal)",
-            value: formatBRL(result.contributionBase),
-            subtext: "Renda limitada ao piso do salário mínimo e ao teto do INSS",
-          },
-          {
-            label: "Plano normal — 20% ao mês",
-            value: formatBRL(result.standardPlan.monthlyContribution),
-            subtext: `${formatBRL(result.standardPlan.annualContribution)} por ano · conta tempo de contribuição`,
-          },
-          {
-            label: "Plano simplificado — 11% ao mês",
-            value: formatBRL(result.simplifiedPlan.monthlyContribution),
-            subtext: `${formatBRL(result.simplifiedPlan.annualContribution)} por ano · sempre sobre o salário mínimo`,
-          },
-          {
-            label: "Diferença de custo por ano",
-            value: formatBRL(result.annualCostDifference),
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <BreakdownTable
-        title="O que cada plano garante"
-        items={[
-          {
-            label: "Teto do benefício — plano normal",
-            value: formatBRL(INSS_CEILING),
-            subtext: "Benefícios proporcionais à média das contribuições, até o teto do INSS",
-          },
-          {
-            label: "Teto do benefício — plano simplificado",
-            value: formatBRL(result.simplifiedPlanBenefitEstimate),
-            subtext: "Benefícios limitados a um salário mínimo, qualquer que seja sua renda",
-          },
-          {
-            label: "Estimativa de benefício no plano normal",
-            value: result.minimumTimeReached
-              ? formatBRL(result.standardPlanBenefitEstimate)
-              : "Tempo mínimo não atingido",
-            subtext: result.minimumTimeReached
-              ? `${result.appliedAveragePercentage}% da média, pela regra da EC 103/2019`
-              : `Faltam ${(result.minimumContributionYears - result.contributedYears).toFixed(1).replace(".", ",")} ano(s) de contribuição`,
-            isFinal: true,
-          },
-        ]}
-      />
-
-      <DisclaimerBox>
-        <p>
-          <strong>Como ler estes números.</strong> A comparação de custo é direta: 20% sobre o
-          salário de contribuição contra 11% sobre o salário mínimo. Já a estimativa de benefício é
-          uma simplificação — a regra oficial usa a média de <em>todos</em> os seus salários de
-          contribuição desde julho de 1994, e aqui usamos a renda atual no lugar dessa média porque
-          não temos seu histórico. O tempo mínimo segue a EC 103/2019: 15 anos para quem já
-          contribuía antes de 13/11/2019, e 20 anos para homens que começaram depois. As demais
-          regras de transição (pontos, pedágio), tempo rural, contribuições em atraso e atividades
-          concomitantes não são consideradas.
-        </p>
-        <p className="mt-3">
-          O plano mais barato não é automaticamente o melhor: o simplificado limita seus benefícios
-          a um salário mínimo e não conta tempo para a aposentadoria por tempo de contribuição.
-          Confirme sua situação no extrato do CNIS, no Meu INSS, e consulte um profissional de
-          previdência antes de decidir. Valores de referência do ano-base {result.referenceYear}.
-        </p>
-      </DisclaimerBox>
-
-      <PlanTableSection />
-
+      <PlanTableSection grossMonthlyIncome={input.grossMonthlyIncome} />
       <FAQSection items={FAQ} />
-
       <RelatedCalculators excludeSlug="inss-autonomo" />
       <RelatedPosts slugs={relatedPostsFor("inss-autonomo")} />
     </CalculatorLayout>
   );
 }
 
-function PlanTableSection() {
+function PlanTableSection({ grossMonthlyIncome }: { grossMonthlyIncome: number }) {
+  const nearest = nearestLevel(
+    PLAN_ROWS.map((row) => row.grossMonthlyIncome),
+    grossMonthlyIncome,
+  );
   return (
     <Prose>
       <h2>Quanto custa a mais o plano de 20%, e quanto ele paga a mais</h2>
@@ -284,54 +307,49 @@ function PlanTableSection() {
         antes da reforma e chega a {TABLE_YEARS} anos de contribuição. Ela compara o custo mensal
         dos dois planos com o benefício estimado de cada um.
       </p>
-      <ScrollRegion
-        labelledBy="inss-autonomo-table-caption"
-        className="not-prose rounded-2xl border border-border bg-surface shadow-[var(--shadow-card)]"
-      >
-        <table className="w-full min-w-[640px] text-sm">
+      <ScrollRegion labelledBy="inss-autonomo-table-caption">
+        <table>
           <caption id="inss-autonomo-table-caption" className="sr-only">
             Contribuição mensal e benefício estimado nos planos de 20% e 11%, em 2026
           </caption>
-          <thead className="bg-muted/60 text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2.5">
-                Renda mensal
-              </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col">Renda mensal</th>
+              <th scope="col" className="text-right">
                 Plano de 20%
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Plano de 11%
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Custa a mais por mês
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Benefício estimado (20%)
               </th>
-              <th scope="col" className="px-3 py-2.5 text-right">
+              <th scope="col" className="text-right">
                 Benefício (11%)
               </th>
             </tr>
           </thead>
           <tbody>
             {PLAN_ROWS.map((row) => (
-              <tr key={row.grossMonthlyIncome} className="border-t border-border/70">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-foreground">
-                  {formatBRL(row.grossMonthlyIncome)}
-                </th>
-                <td className="px-3 py-2 text-right">{formatBRL(row.standardMonthly)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.simplifiedMonthly)}</td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.extraMonthlyCost)}</td>
-                <td className="px-3 py-2 text-right font-semibold text-foreground">
-                  {formatBRL(row.standardBenefit)}
-                </td>
-                <td className="px-3 py-2 text-right">{formatBRL(row.simplifiedBenefit)}</td>
+              <tr
+                key={row.grossMonthlyIncome}
+                data-yours={row.grossMonthlyIncome === nearest || undefined}
+              >
+                <th scope="row">{formatBRL(row.grossMonthlyIncome)}</th>
+                <td className="text-right">{formatBRL(row.standardMonthly)}</td>
+                <td className="text-right">{formatBRL(row.simplifiedMonthly)}</td>
+                <td className="text-right">{formatBRL(row.extraMonthlyCost)}</td>
+                <td className="text-right font-semibold">{formatBRL(row.standardBenefit)}</td>
+                <td className="text-right">{formatBRL(row.simplifiedBenefit)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </ScrollRegion>
+      <YourRowNote />
       <p>
         Na linha do salário mínimo, os dois planos dão o mesmo benefício, e o de 20% só custa mais.
         A partir daí, o plano de 20% passa a comprar uma aposentadoria maior que um salário mínimo,

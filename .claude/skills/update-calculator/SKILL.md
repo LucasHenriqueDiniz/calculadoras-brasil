@@ -43,6 +43,7 @@ Check decisions D5 and D8 in `docs/architecture/ARCHITECTURE.md` first: D5 rules
 Besides the formula, its tests and the route in `src/routes/` (editorial content, FAQ, and JSON-LD through `calculatorStructuredData`), a new calculator is registered in:
 
 - `src/data/calculators.ts`: the metadata and the `path` union;
+- `src/data/calculator-defaults.ts` and `src/data/calculator-examples.ts`: the example it opens with, which the home page's display also shows. A unit test requires one for each calculator;
 - `src/data/calculator-guide.ts`: at least one situation, which a unit test requires;
 - `src/lib/seo-pages.ts`, and `PUBLIC_ROUTES` in `tests/seo-smoke.mjs` in the same order;
 - `/metodologia`: a section, and its title in the list the smoke test checks;

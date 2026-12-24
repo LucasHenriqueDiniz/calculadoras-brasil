@@ -1,12 +1,9 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
+import { Minus, Plus } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import {
-  readNumber,
-  textInProgress,
-  useDecimalField,
-  type TypedNumber,
-} from "@/lib/useDecimalField";
+import { useKeypadField } from "./keypad/context";
+import { printDecimal, useDecimalField } from "@/lib/useDecimalField";
 
 interface BaseProps {
   label: string;
@@ -20,10 +17,10 @@ interface NumberFieldProps extends BaseProps {
   min?: number;
   max?: number;
   step?: number;
-  suffix?: ReactNode;
-  prefix?: ReactNode;
-  decimals?: number;
+  suffix?: string;
   placeholder?: string;
+  /** What the machine's display calls the field, when its label only makes sense beside others. */
+  displayLabel?: string;
 }
 
 function FieldWrap({
@@ -38,103 +35,167 @@ function FieldWrap({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
-        {label}
-      </Label>
+    <div className="field">
+      <Label htmlFor={htmlFor}>{label}</Label>
       {children}
-      {hint ? <p className="text-xs leading-relaxed text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="field-hint">{hint}</p> : null}
     </div>
   );
 }
 
-const FIELD_CLASS =
-  "h-11 bg-background transition-shadow focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:border-ring";
+interface DecimalInputProps extends Omit<NumberFieldProps, "hint" | "id"> {
+  id: string;
+  prefix?: string;
+  isLoading?: boolean;
+  describedBy?: string;
+  /** Buttons to go one step down and up, for a small count such as dependants. */
+  hasStepper?: boolean;
+  children?: ReactNode;
+}
+
+/** The box of every numeric field: the number, its unit, and the keypad of the page behind it. */
+export function DecimalInput({
+  id,
+  label,
+  value,
+  onChange,
+  min = 0,
+  max,
+  step,
+  prefix,
+  suffix,
+  placeholder,
+  isLoading = false,
+  describedBy,
+  hasStepper = false,
+  displayLabel = label,
+  children,
+}: DecimalInputProps) {
+  const field = useDecimalField(value, onChange, { min, max });
+  const keypad = useKeypadField({
+    id,
+    label: displayLabel,
+    prefix,
+    suffix,
+    text: field.text,
+    isWritten: field.isWritten,
+    isDisabled: isLoading,
+    enter: field.enter,
+    leave: field.leave,
+  });
+
+  function move(direction: 1 | -1) {
+    // Six decimals: enough for any step here, and it drops the tail 9.7 + 0.1 leaves in binary.
+    field.enter(printDecimal(Number(Math.max(0, value + direction * (step ?? 1)).toFixed(6))));
+    field.leave();
+  }
+  function onKeyDown(event: KeyboardEvent) {
+    if (step === undefined || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+    event.preventDefault();
+    move(event.key === "ArrowUp" ? 1 : -1);
+  }
+
+  return (
+    <div className="field-box" data-loading={isLoading || undefined}>
+      {prefix ? (
+        <span className="field-unit" aria-hidden>
+          {prefix}
+        </span>
+      ) : null}
+      <input
+        id={id}
+        type="text"
+        autoComplete="off"
+        placeholder={placeholder}
+        disabled={isLoading}
+        aria-describedby={describedBy}
+        aria-busy={isLoading || undefined}
+        {...keypad}
+        value={field.input.value}
+        onChange={field.input.onChange}
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          field.input.onFocus();
+          keypad.onFocus(event);
+        }}
+        onBlur={field.input.onBlur}
+      />
+      {suffix ? (
+        <span className="field-unit" aria-hidden>
+          {suffix}
+        </span>
+      ) : null}
+      {hasStepper ? (
+        <span className="field-stepper">
+          <button
+            type="button"
+            className="key"
+            aria-label={`Diminuir: ${label}`}
+            disabled={value <= min}
+            onClick={() => move(-1)}
+          >
+            <Minus aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="key"
+            aria-label={`Aumentar: ${label}`}
+            disabled={max !== undefined && value >= max}
+            onClick={() => move(1)}
+          >
+            <Plus aria-hidden />
+          </button>
+        </span>
+      ) : null}
+      {children}
+    </div>
+  );
+}
 
 export function NumberInput({
   label,
   hint,
   id,
-  value,
-  onChange,
-  min = 0,
-  max,
   step = 1,
-  suffix,
-  placeholder,
-}: NumberFieldProps) {
+  hasStepper,
+  ...input
+}: NumberFieldProps & Pick<DecimalInputProps, "hasStepper">) {
   const reactId = useId();
   const inputId = id ?? reactId;
-  const [typed, setTyped] = useState<TypedNumber | null>(null);
   return (
     <FieldWrap htmlFor={inputId} label={label} hint={hint}>
-      <div className="relative">
-        <Input
-          id={inputId}
-          type="number"
-          inputMode="decimal"
-          min={min}
-          max={max}
-          step={step}
-          placeholder={placeholder}
-          value={textInProgress(typed, value) ?? (Number.isFinite(value) ? value : 0)}
-          onChange={(e) => {
-            // Text the browser cannot read yet, such as "9." where the separator is a comma, has an
-            // empty value. Keep the last number, and write nothing over what is being typed.
-            if (e.target.validity.badInput) {
-              setTyped({ text: "", value });
-              return;
-            }
-            const next = readNumber(e.target.value, min, max);
-            setTyped(next);
-            onChange(next.value);
-          }}
-          onBlur={() => setTyped(null)}
-          className={`${FIELD_CLASS} ${suffix ? "pr-14" : ""}`}
-        />
-        {suffix ? (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs font-medium text-muted-foreground">
-            {suffix}
-          </span>
-        ) : null}
-      </div>
+      <DecimalInput {...input} id={inputId} label={label} step={step} hasStepper={hasStepper} />
     </FieldWrap>
   );
 }
 
-export function CurrencyInput({
-  label,
-  hint,
-  id,
-  value,
-  onChange,
-  min = 0,
-  placeholder,
-}: NumberFieldProps) {
+export function CurrencyInput({ label, hint, id, ...input }: NumberFieldProps) {
   const reactId = useId();
   const inputId = id ?? reactId;
-  const field = useDecimalField(value, onChange, min);
   return (
     <FieldWrap htmlFor={inputId} label={label} hint={hint}>
-      <div className="relative">
-        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-medium text-muted-foreground">
-          R$
-        </span>
-        <Input
-          id={inputId}
-          type="text"
-          inputMode="decimal"
-          placeholder={placeholder}
-          {...field}
-          className={`${FIELD_CLASS} pl-9`}
-        />
-      </div>
+      <DecimalInput {...input} id={inputId} label={label} prefix="R$" />
     </FieldWrap>
   );
 }
 
 export function PercentageInput(props: NumberFieldProps) {
   return <NumberInput {...props} min={props.min ?? 0} max={props.max ?? 100} suffix="%" />;
+}
+
+interface TextFieldProps extends BaseProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+
+export function TextField({ label, hint, id, value, onChange }: TextFieldProps) {
+  const reactId = useId();
+  const inputId = id ?? reactId;
+  return (
+    <FieldWrap htmlFor={inputId} label={label} hint={hint}>
+      <Input id={inputId} value={value} onChange={(event) => onChange(event.target.value)} />
+    </FieldWrap>
+  );
 }
 
 interface SelectFieldProps extends BaseProps {
@@ -152,7 +213,7 @@ export function SelectField({ label, hint, id, value, onChange, options }: Selec
         id={inputId}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="flex h-11 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-shadow focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+        className="field-select"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -164,23 +225,21 @@ export function SelectField({ label, hint, id, value, onChange, options }: Selec
   );
 }
 
-interface CheckboxFieldProps extends BaseProps {
+interface CheckboxFieldProps {
+  label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }
 
-export function CheckboxField({ label, hint, id, checked, onChange }: CheckboxFieldProps) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+export function CheckboxField({ label, checked, onChange }: CheckboxFieldProps) {
   return (
-    <FieldWrap htmlFor={inputId} label={label} hint={hint}>
-      <Input
-        id={inputId}
+    <label className="field-check">
+      <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4"
       />
-    </FieldWrap>
+      <span>{label}</span>
+    </label>
   );
 }

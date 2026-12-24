@@ -1,12 +1,18 @@
 import {
   Car,
-  Home as HomeIcon,
-  Zap,
   CreditCard,
-  Truck,
-  PawPrint,
-  Wallet,
   HeartPulse,
+  Home as HomeIcon,
+  Landmark,
+  PawPrint,
+  PiggyBank,
+  Repeat,
+  Scale,
+  Truck,
+  UserRound,
+  Utensils,
+  Wallet,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -170,7 +176,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Veja o custo total das suas assinaturas",
     description:
       "Liste streaming, apps, academia e cursos para ver o impacto mensal, anual e por ano de uso.",
-    icon: CreditCard,
+    icon: Repeat,
     intro:
       "Pequenas assinaturas de R$ 20, R$ 30 e R$ 50 somadas viram um custo expressivo no fim do ano. Esta calculadora reúne todas as suas assinaturas em um lugar e mostra o total mensal, anual e o quanto você pagaria em 3 ou 5 anos mantendo tudo.",
     whatItDoes: [
@@ -247,7 +253,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Calcule seu imposto de renda e alíquota efetiva",
     description:
       "Simule sua declaração de IRPF 2026. Inclua dependentes, deduções com educação e saúde, e veja quanto você deve ao leão.",
-    icon: CreditCard,
+    icon: Landmark,
     intro:
       "O Imposto de Renda Pessoa Física (IRPF) afeta ~50 milhões de brasileiros, mas poucos entendem como funciona. Esta calculadora segue as regras progressivas da Receita Federal para 2026, considerando dependentes, deduções permitidas (educação, saúde, previdência) e regime tributário (completo ou simplificado).",
     whatItDoes: [
@@ -277,7 +283,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Descubra quanto você realmente recebe",
     description:
       "Converta seu salário bruto em líquido. Desconte IRPF, INSS, sindicato e veja quanto fica para você.",
-    icon: CreditCard,
+    icon: Wallet,
     intro:
       "Salário bruto e salário líquido são bem diferentes. Seu empregador desconta automaticamente IRPF, INSS e sindicato. Esta calculadora mostra exatamente quanto você fica com seu ganho após todos os descontos.",
     whatItDoes: [
@@ -305,7 +311,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Simule sua contribuição INSS como autônomo",
     description:
       "Calcule INSS para autônomo (20% ou 11% simplificado) e veja impacto na aposentadoria.",
-    icon: CreditCard,
+    icon: UserRound,
     intro:
       "Autônomos pagam INSS diretamente. Podem escolher entre 20% de contribuinte individual ou 11% do regime simplificado. Esta calculadora mostra quanto você paga e o impacto na aposentadoria.",
     whatItDoes: [
@@ -330,7 +336,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Compare ganho líquido: CLT vs PJ",
     description:
       "Descubra qual regime é mais vantajoso para você. Compare salário CLT com proposta PJ lado a lado.",
-    icon: CreditCard,
+    icon: Scale,
     intro:
       "Muitos têm oportunidade de virar PJ, mas qual é realmente mais vantajoso? Esta calculadora compara ganho líquido, benefícios e custos de ambos os regimes.",
     whatItDoes: [
@@ -356,7 +362,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Simule economia tributária + aposentadoria",
     description:
       "Contribua para PGBL/VGBL, reduza IRPF agora e acumule para aposentadoria complementar.",
-    icon: CreditCard,
+    icon: PiggyBank,
     intro:
       "Previdência complementar oferece duplo ganho: reduz seu IRPF hoje e constrói poupança para aposentadoria. O limite é 12% do rendimento tributável do ano. Simule seu caso.",
     whatItDoes: [
@@ -382,7 +388,7 @@ export const calculators: CalculatorMeta[] = [
     tagline: "Vale refeição, transporte e outros benefícios",
     description:
       "Simule economia com vale refeição e transporte. Veja impacto fiscal de benefícios não tributáveis.",
-    icon: CreditCard,
+    icon: Utensils,
     intro:
       "Vale refeição e vale transporte são benefícios não tributáveis que reduzem seu IRPF. Esta calculadora mostra quanto você economiza em impostos com esses benefícios.",
     whatItDoes: [

@@ -7,23 +7,23 @@ const CONFIG: Record<
 > = {
   fresh: {
     message: "Sugestão baseada no cache mais recente disponível.",
-    className: "border-success/30 bg-success/10 text-success",
+    className: "text-primary",
     Icon: CheckCircle2,
   },
   stale: {
     message: "Os dados podem estar desatualizados; confira o valor real antes de decidir.",
-    className: "border-warning/40 bg-warning/10 text-warning",
+    className: "text-warning",
     Icon: Clock,
   },
   unavailable: {
     message: "Fonte pública indisponível agora. Preencha manualmente.",
-    className: "border-destructive/30 bg-destructive/10 text-destructive",
+    className: "text-destructive",
     Icon: AlertCircle,
     role: "status",
   },
   manual: {
     message: "Você está usando um valor editado manualmente.",
-    className: "border-border bg-muted text-muted-foreground",
+    className: "",
     Icon: Pencil,
   },
 };
@@ -31,12 +31,9 @@ const CONFIG: Record<
 export function DataFreshnessNotice({ state }: { state: DataFreshness }) {
   const { message, className, Icon, role } = CONFIG[state];
   return (
-    <span
-      className={`inline-flex items-start gap-1.5 rounded-md border px-2 py-1 text-xs leading-snug ${className}`}
-      role={role}
-    >
-      <Icon className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+    <p className={`field-note font-medium ${className}`} role={role}>
+      <Icon aria-hidden />
       <span>{message}</span>
-    </span>
+    </p>
   );
 }

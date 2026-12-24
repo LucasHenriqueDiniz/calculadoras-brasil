@@ -1,6 +1,5 @@
 import { useId, useMemo, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -11,7 +10,6 @@ import {
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
 
 interface SearchableSelectFieldProps {
   label: string;
@@ -48,34 +46,29 @@ export function SearchableSelectField({
   );
 
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-sm font-medium text-foreground">
-        {label}
-      </Label>
+    <div className="field">
+      <Label htmlFor={id}>{label}</Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button
+          <button
             id={id}
             type="button"
-            variant="outline"
             role="combobox"
             aria-expanded={open}
             disabled={disabled}
-            className="h-11 w-full justify-between bg-background font-normal transition-shadow focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="field-trigger"
           >
-            <span className={`truncate ${selected ? "text-foreground" : "text-muted-foreground"}`}>
+            <span className={selected ? "truncate" : "truncate text-muted-foreground"}>
               {selected?.label ?? placeholder}
             </span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
+            <ChevronsUpDown className="size-5 shrink-0" aria-hidden />
+          </button>
         </PopoverTrigger>
         <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
-              <CommandEmpty className="px-3 py-6 text-center text-sm">
-                {error ?? emptyText}
-              </CommandEmpty>
+              <CommandEmpty className="px-3 py-6 text-center">{error ?? emptyText}</CommandEmpty>
               <CommandGroup>
                 {options.map((option) => (
                   <CommandItem
@@ -87,15 +80,10 @@ export function SearchableSelectField({
                       setOpen(false);
                     }}
                   >
-                    <Check
-                      className={cn(
-                        "h-4 w-4",
-                        value === option.value ? "opacity-100" : "opacity-0",
-                      )}
-                    />
+                    <Check className={value === option.value ? undefined : "opacity-0"} />
                     <span className="min-w-0 flex-1 truncate">{option.label}</span>
                     {option.description ? (
-                      <span className="ml-auto text-xs text-muted-foreground">
+                      <span className="ml-auto text-[0.93rem] text-muted-foreground">
                         {option.description}
                       </span>
                     ) : null}
@@ -107,11 +95,11 @@ export function SearchableSelectField({
         </PopoverContent>
       </Popover>
       {error ? (
-        <p className="text-xs leading-relaxed text-destructive" role="status">
+        <p className="field-hint text-destructive" role="status">
           {error}
         </p>
       ) : null}
-      {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="field-hint">{hint}</p> : null}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, FileText } from "lucide-react";
 import { formatShortDate } from "@/lib/format";
 
 interface SourceBadgeProps {
@@ -23,25 +22,18 @@ export function SourceBadge({
 
   const label = `Fonte: ${sourceName}${sourcePeriod ? `, período ${sourcePeriod}` : ""}, dados de ${formattedDate}`;
 
-  const pill =
-    "inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground";
-
   return (
-    <span className="flex flex-wrap gap-2">
+    <p className="field-note flex-wrap !gap-y-0">
       {sourceUrl ? (
-        <a href={sourceUrl} target="_blank" rel="noreferrer" className={pill}>
-          <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <a href={sourceUrl} target="_blank" rel="noreferrer" className="link link-alone">
           {label}
         </a>
       ) : (
-        <span className={pill}>
-          <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden />
-          {label}
-        </span>
+        <span>{label}</span>
       )}
-      <Link to="/metodologia" hash="fontes" className={pill}>
+      <Link to="/metodologia" hash="fontes" className="link link-alone">
         Ver metodologia e limitações
       </Link>
-    </span>
+    </p>
   );
 }

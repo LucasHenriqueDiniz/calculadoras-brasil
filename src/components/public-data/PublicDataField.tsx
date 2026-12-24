@@ -1,7 +1,5 @@
-import { LoaderCircle } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/calculator/fields";
 import { Label } from "@/components/ui/label";
-import { useDecimalField } from "@/lib/useDecimalField";
 import { DataFreshnessNotice } from "./DataFreshnessNotice";
 import { SourceBadge } from "./SourceBadge";
 
@@ -17,6 +15,9 @@ interface PublicDataFieldProps {
   error?: string | null;
   isManual?: boolean;
   helperText?: string;
+  /** Before and after the number, inside the field. */
+  prefix?: string;
+  suffix?: string;
   onManualChange: (value: number) => void;
 }
 
@@ -32,40 +33,33 @@ export function PublicDataField({
   error,
   isManual = false,
   helperText,
+  prefix,
+  suffix,
   onManualChange,
 }: PublicDataFieldProps) {
   const id = `public-data-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
-  const field = useDecimalField(value, onManualChange);
   const state = error ? "unavailable" : isManual ? "manual" : isStale ? "stale" : "fresh";
 
   return (
-    <div className="space-y-2">
+    <div className="field">
       <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Input
-          id={id}
-          type="text"
-          inputMode="decimal"
-          {...field}
-          disabled={isLoading}
-          aria-describedby={`${id}-help`}
-          aria-busy={isLoading}
-          className={`h-11 bg-background transition-shadow focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 ${isLoading ? "pr-10" : ""}`}
-        />
-        {isLoading ? (
-          <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-primary">
-            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden />
-            <span className="sr-only">Carregando dados públicos…</span>
-          </span>
-        ) : null}
-      </div>
-      <div id={`${id}-help`} className="space-y-2">
-        {helperText ? (
-          <p className="text-xs leading-relaxed text-muted-foreground">{helperText}</p>
-        ) : null}
+      <DecimalInput
+        id={id}
+        label={label}
+        value={value}
+        onChange={onManualChange}
+        prefix={prefix}
+        suffix={suffix}
+        isLoading={isLoading}
+        describedBy={`${id}-help`}
+      >
+        {isLoading ? <span className="sr-only">Carregando dados públicos…</span> : null}
+      </DecimalInput>
+      <div id={`${id}-help`} className="mt-2 grid gap-1.5">
+        {helperText ? <p className="field-hint !mt-0">{helperText}</p> : null}
         <DataFreshnessNotice state={state} />
         {error ? (
-          <p className="text-xs leading-relaxed text-destructive" role="status">
+          <p className="field-hint !mt-0 text-destructive" role="status">
             {error}
           </p>
         ) : null}
