@@ -441,7 +441,7 @@ body:has(.keypad-dock[data-open]) {
   -webkit-line-clamp: 2;
 }
 .bench-field-value {
-  max-width: 11.5rem;
+  max-width: 13.5rem;
   overflow: hidden;
   font-size: 1.06rem;
   font-weight: 600;
@@ -530,11 +530,15 @@ body:has(.keypad-dock[data-open]) {
 
 /* ---------------------------------------------------------------- one step at a time */
 
-.guided-title {
-  padding-bottom: 14px;
-}
 .guided {
   gap: 26px;
+}
+.guided-head {
+  margin-bottom: -13px;
+}
+/* On one line of a phone where the title allows it: the machine is what has to be in sight. */
+.guided-head h1 {
+  font-size: clamp(1.3rem, 5.45vw, 1.7rem);
 }
 .guided-paper {
   display: grid;
@@ -605,7 +609,7 @@ body:has(.keypad-dock[data-open]) {
   cursor: text;
 }
 .ask-answer {
-  min-height: 5.2rem;
+  min-height: 4.95rem;
   margin-top: 13px;
   padding-top: 10px;
 }
@@ -664,11 +668,11 @@ body:has(.keypad-dock[data-open]) {
 }
 .ask-move .key {
   flex: 1 1 auto;
+  padding-inline: 12px;
 }
 .ask-move .key-sun {
   min-height: 60px;
   flex-grow: 3;
-  font-size: 1.1875rem;
 }
 .ask-yes-no,
 .ask-pair {
@@ -735,7 +739,13 @@ body:has(.keypad-dock[data-open]) {
   gap: 1px 12px;
   font-weight: 500;
 }
+/* The value stays at the end of the line. It goes under the name only when the text is enlarged. */
+.answer-key > span > span:first-child {
+  min-width: 0;
+  flex: 1 1 8rem;
+}
 .answer-key b {
+  flex: none;
   font-weight: 700;
 }
 .answer-key small {
@@ -774,8 +784,7 @@ details[open] > summary.key > svg:last-child {
 }
 .appliance-tile > span {
   max-width: 100%;
-  hyphens: auto;
-  text-wrap: balance;
+  letter-spacing: -0.02em;
 }
 .key svg.appliance-drawing {
   width: 44px;
@@ -804,6 +813,7 @@ details[open] > summary.key > svg:last-child {
 }
 .appliance-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 13px;
   margin: -4px 7px 4px;
   border-radius: 0 0 20px 20px;
@@ -821,11 +831,12 @@ details[open] > summary.key > svg:last-child {
 }
 .appliance-count {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
 .appliance-count p {
-  flex: 1;
+  flex: 1 1 6rem;
 }
 .appliance-count .key {
   width: 58px;
@@ -848,17 +859,17 @@ details[open] > summary.key > svg:last-child {
 summary.key::-webkit-details-marker {
   display: none;
 }
-.fold {
+.guide-fold {
   scroll-margin-top: 10px;
 }
-.fold > summary {
+.guide-fold > summary {
   width: 100%;
   min-height: 60px;
   justify-content: space-between;
   border-radius: 20px;
   text-align: left;
 }
-.fold-body {
+.guide-fold-body {
   padding-top: 26px;
 }
 
@@ -915,6 +926,7 @@ summary.key::-webkit-details-marker {
 
 .form-sections {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .form-section {
   min-width: 0;
@@ -939,6 +951,7 @@ summary.key::-webkit-details-marker {
 }
 .form-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px 20px;
   margin-top: 18px;
 }
@@ -1032,15 +1045,15 @@ summary.key::-webkit-details-marker {
 }
 .field-stepper .key {
   --depth: 4px;
-  width: 44px;
-  min-height: 38px;
+  width: 48px;
+  min-height: 44px;
   border-radius: 12px;
   padding: 0;
 }
-/* The touch target reaches the 44px the face leaves out. */
+/* The touch target takes the edge of the key and what is left of 48px. */
 .field-stepper .key::after {
   position: absolute;
-  inset: -4px -3px -6px;
+  inset: -2px 0 -4px;
   content: "";
 }
 .field-check {
@@ -1900,8 +1913,11 @@ summary.key::-webkit-details-marker {
   .home-note {
     margin-block: 6px 0;
   }
+  .home-display h1 {
+    font-size: 3rem;
+  }
   .home-display .lcd-value {
-    --lcd-size: 3rem;
+    --lcd-size: 3.4rem;
   }
   .home-example {
     padding-top: 26px;
@@ -1926,7 +1942,7 @@ summary.key::-webkit-details-marker {
     white-space: nowrap;
   }
   .tool-key {
-    min-height: 124px;
+    min-height: 112px;
   }
   .tool-key small {
     display: block;
@@ -1965,17 +1981,26 @@ summary.key::-webkit-details-marker {
   .result-bar {
     display: none;
   }
-  .guided-title {
-    padding-bottom: 24px;
-  }
+  /* The machine starts level with the title, so the key that goes on fits a laptop's screen. */
   .bench.guided {
-    grid-template-columns: 27rem minmax(0, 1fr);
+    grid-template: auto 1fr / 27rem minmax(0, 1fr);
+    gap: 20px 56px;
+    padding-top: 6px;
+  }
+  .guided > .bench-rail {
+    grid-area: 1 / 1 / span 2;
+  }
+  .guided-head {
+    margin-bottom: 0;
+  }
+  .guided-head h1 {
+    font-size: 2.3rem;
   }
   .guided-paper {
     max-width: 38rem;
     gap: 32px;
   }
-  .fold {
+  .guide-fold {
     scroll-margin-top: 5.6rem;
   }
 
@@ -2026,6 +2051,19 @@ summary.key::-webkit-details-marker {
   }
   .desk-thing-far {
     display: inline;
+  }
+}
+
+/* A short phone still shows the key that goes on, under the digits. */
+@media (max-width: 40rem) and (max-height: 45rem) {
+  .ask {
+    padding-block: 10px 12px;
+  }
+  .ask-digits {
+    gap: 9px 9px;
+  }
+  .ask-digits .keypad-key {
+    min-height: 48px;
   }
 }
 

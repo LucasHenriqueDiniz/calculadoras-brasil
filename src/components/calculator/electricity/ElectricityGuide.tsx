@@ -50,14 +50,17 @@ const EXAMPLE = calculateElectricityBill({
   appliances: APPLIANCE_DEFAULTS.map((appliance) => ({ ...appliance, id: appliance.name })),
 });
 
-export function BillFinder() {
+/** Marks what the step on the display asks for: the amount, or the company that sends the bill. */
+export function BillFinder({ step }: { step: ElectricityStep }) {
+  const isAmount = step === "bill";
   return (
     <Finder
       title="Onde achar na conta de luz"
       document="Conta de luz"
       rows={[
+        { label: "Distribuidora", value: "Nome da empresa", isMarked: !isAmount },
         { label: "Consumo do mês", value: kwh(EXAMPLE.totalKwhPerMonth) },
-        { label: "Total a pagar", value: formatBRL(EXAMPLE.totalCostPerMonth), isMarked: true },
+        { label: "Total a pagar", value: formatBRL(EXAMPLE.totalCostPerMonth), isMarked: isAmount },
       ]}
     />
   );

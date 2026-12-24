@@ -784,10 +784,8 @@ function ElectricityPage() {
       }
       moves={guide.moves}
       fields={fields}
-      finder={<BillFinder />}
-      isTapeOut={
-        fields.isOpen || guide.isAnswered("appliances") || (isOwn && guide.step === "done")
-      }
+      finder={<BillFinder step={guide.step} />}
+      isTapeOut={fields.isOpen || (isOwn && guide.step !== "bill")}
       tapeSummary={isOwn ? "Ver a conta inteira" : "Ver o exemplo de uma casa"}
       result={{
         title: isOwn ? "Custo mensal estimado" : "Exemplo: custo mensal estimado",

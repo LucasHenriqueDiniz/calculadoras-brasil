@@ -36,7 +36,7 @@ const EXAMPLE = calculateNetSalary(SALARY_DEFAULTS);
 function ExampleAnswer() {
   return (
     <p className="ask-example">
-      <b>Exemplo:</b> salário bruto de {formatBRL(EXAMPLE.monthlyGrossSalary)}, salário líquido de{" "}
+      <b>Exemplo:</b> bruto de {formatBRL(EXAMPLE.monthlyGrossSalary)}, líquido de{" "}
       {formatBRL(EXAMPLE.monthlyNetSalary)}.
     </p>
   );
@@ -348,7 +348,7 @@ export function SalaryGuide({
           key="salary"
           place={placeOf("salary")}
           title="Salário bruto mensal"
-          help="Quanto você ganha, sem os descontos. No holerite, é o salário base."
+          help="O valor antes dos descontos. No holerite, é o salário base."
           prefix="R$"
           value={input.monthlyGrossSalary}
           isBlank={!isOwn}

@@ -233,15 +233,16 @@ export function isUseOf(option: UseOption, row: ApplianceInput): boolean {
   );
 }
 
-/** How much a row is used, on one line: "2 × 15 minutos". */
+/** How much a row is used, on one line: "2 aparelhos, 5 horas por dia". */
 export function useInWords(row: ApplianceInput): string {
   const appliance = homeApplianceOf(row);
   const option = appliance?.uses.find((use) => isUseOf(use, row));
   if (option?.quantity !== undefined) {
     return row.quantity === 1 ? "1 acesa" : `${row.quantity} acesas`;
   }
+  const isPerDay = appliance?.useQuestion?.startsWith("Tempo") && option?.hoursPerDay !== 24;
   const time =
-    option?.label ??
+    (option && isPerDay ? `${option.label} por dia` : option?.label) ??
     (row.hoursPerDay === 24 && row.daysPerMonth >= 30
       ? "O dia todo"
       : `${formatPlain(row.hoursPerDay)} h por dia, ${row.daysPerMonth} dias`);

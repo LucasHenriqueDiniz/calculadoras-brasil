@@ -52,10 +52,12 @@ describe("the appliances a visitor chooses by their drawing", () => {
   });
 
   it("says the use of a row in a few words", () => {
-    expect(useInWords(rowOf("shower"))).toBe("15 minutos");
+    expect(useInWords(rowOf("shower"))).toBe("15 minutos por dia");
     expect(useInWords(rowOf("fridge"))).toBe("O dia todo");
+    expect(useInWords({ ...rowOf("fan"), hoursPerDay: 24 })).toBe("O dia todo");
+    expect(useInWords(rowOf("washer"))).toBe("3x por semana");
     expect(useInWords(rowOf("lamp"))).toBe("6 acesas");
-    expect(useInWords({ ...rowOf("tv"), quantity: 2 })).toBe("2 aparelhos, 5 horas");
+    expect(useInWords({ ...rowOf("tv"), quantity: 2 })).toBe("2 aparelhos, 5 horas por dia");
     expect(useInWords({ ...rowOf("tv"), hoursPerDay: 2.5 })).toBe("2,5 h por dia, 30 dias");
   });
 });

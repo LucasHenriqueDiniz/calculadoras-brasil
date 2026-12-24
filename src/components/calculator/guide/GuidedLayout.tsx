@@ -72,13 +72,15 @@ export function GuidedLayout({
           <ResultBar result={result} displayRef={displayRef} formRef={formRef} />
         ) : null}
         <div className="page">
-          {/* On a phone the logo already leads home, and the line it takes is the next key's. */}
-          <div className="hidden sm:block">
-            <Breadcrumbs items={[{ label: title }]} />
-          </div>
-          <h1 className="guided-title">{title}</h1>
-
           <div className="bench guided">
+            <div className="guided-head">
+              {/* On a phone the logo already leads home, and the line it takes is the next key's. */}
+              <div className="hidden sm:block">
+                <Breadcrumbs items={[{ label: title }]} />
+              </div>
+              <h1>{title}</h1>
+            </div>
+
             <div ref={railRef} className="bench-rail">
               <Machine plate="Calculadora" className="bench-machine">
                 {fields.isOpen ? (
@@ -164,14 +166,14 @@ function Fold({
   return (
     <details
       id={id}
-      className="fold"
+      className="guide-fold"
       open={isOpen}
       onToggle={(event) => onToggle?.(event.currentTarget.open)}
     >
       <summary className="key">
         {summary} <ChevronDown aria-hidden />
       </summary>
-      <div className="fold-body">{children}</div>
+      <div className="guide-fold-body">{children}</div>
     </details>
   );
 }
