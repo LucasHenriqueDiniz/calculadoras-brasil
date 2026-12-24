@@ -1553,6 +1553,9 @@ body:has(.keypad-dock[data-open]) {
     gap: 40px 56px;
     align-items: start;
   }
+  .bench-rail {
+    align-self: stretch;
+  }
   .bench-machine {
     position: sticky;
     top: 5.6rem;

@@ -58,10 +58,13 @@ export function CalculatorLayout({
           <h1 className="pb-4 lg:pb-7">{title}</h1>
 
           <div className="bench">
-            <Machine plate={eyebrow} className="bench-machine">
-              <ResultDisplay ref={displayRef} result={result} />
-              <Keypad />
-            </Machine>
+            {/* The machine follows the form inside this box, and stays behind when the tape begins. */}
+            <div className="bench-rail">
+              <Machine plate={eyebrow} className="bench-machine">
+                <ResultDisplay ref={displayRef} result={result} />
+                <Keypad />
+              </Machine>
+            </div>
 
             <div ref={formRef}>
               <div className="pb-7">
