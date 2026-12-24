@@ -119,7 +119,7 @@ export function GuidedLayout({
                 <>
                   {finder}
                   <Fold summary={tapeSummary}>
-                    <div id={RESULT_ID} className="grid gap-6">
+                    <div id={RESULT_ID} className="grid grid-cols-[minmax(0,1fr)] gap-6">
                       {tape}
                       {side}
                     </div>

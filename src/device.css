@@ -1124,6 +1124,7 @@ summary.key::-webkit-details-marker {
 .helper {
   grid-column: 1 / -1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   border-radius: 22px;
   background: var(--desk-shade);
