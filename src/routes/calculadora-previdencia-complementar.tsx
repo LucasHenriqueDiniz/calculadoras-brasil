@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { CompareBars } from "@/components/calculator/CompareBars";
 import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
@@ -210,22 +211,32 @@ function Calculator() {
         />
       }
       side={
-        <DisclaimerBox>
-          <p>
-            <strong>Como ler a projeção.</strong> Cada contribuição entra no fim do mês e rende a
-            taxa mensal que equivale à anual que você informou. Os saldos futuros assumem uma taxa
-            de retorno constante e aportes ininterruptos, o que não acontece na prática:
-            rentabilidade varia ano a ano e resultado passado não garante resultado futuro. A
-            projeção também não desconta a taxa de administração do plano, o imposto devido no
-            resgate nem o efeito da inflação sobre o poder de compra do montante final.
-          </p>
-          <p>
-            A dedução do PGBL é um <strong>diferimento</strong> de imposto, não um desconto
-            definitivo: o valor volta a ser tributado no resgate. Esta calculadora é educativa e não
-            constitui recomendação de investimento. Compare taxas entre instituições e, se possível,
-            consulte um profissional certificado antes de contratar.
-          </p>
-        </DisclaimerBox>
+        <>
+          <CompareBars
+            title="Quanto o saldo cresce"
+            bars={[
+              { label: "Em 10 anos", value: result.balanceAt10Years },
+              { label: "Em 20 anos", value: result.balanceAt20Years },
+              { label: "Em 30 anos", value: result.balanceAt30Years, isMain: true },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              <strong>Como ler a projeção.</strong> Cada contribuição entra no fim do mês e rende a
+              taxa mensal que equivale à anual que você informou. Os saldos futuros assumem uma taxa
+              de retorno constante e aportes ininterruptos, o que não acontece na prática:
+              rentabilidade varia ano a ano e resultado passado não garante resultado futuro. A
+              projeção também não desconta a taxa de administração do plano, o imposto devido no
+              resgate nem o efeito da inflação sobre o poder de compra do montante final.
+            </p>
+            <p>
+              A dedução do PGBL é um <strong>diferimento</strong> de imposto, não um desconto
+              definitivo: o valor volta a ser tributado no resgate. Esta calculadora é educativa e
+              não constitui recomendação de investimento. Compare taxas entre instituições e, se
+              possível, consulte um profissional certificado antes de contratar.
+            </p>
+          </DisclaimerBox>
+        </>
       }
     >
       <PgblSavingSection grossAnnualIncome={input.grossAnnualIncome} />

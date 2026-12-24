@@ -52,20 +52,25 @@ export function OutOfHundred({ parts }: { parts: Part[] }) {
   );
   if (shown.length === 0) return null;
   return (
-    <>
-      <p className="mb-2.5 font-medium">De cada R$ 100:</p>
-      <HundredSquares
-        parts={shown}
-        label={shown.map((part) => `R$ ${part.count} ${part.label}`).join(", ")}
-      />
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.93rem]" aria-hidden>
-        {shown.map((part) => (
-          <li key={part.key} className="flex items-center gap-2">
-            <span className="swatch" style={{ backgroundColor: part.color }} />
-            {part.count} {part.label}
-          </li>
-        ))}
-      </ul>
-    </>
+    <div className="chart">
+      <p className="text-[1.12rem] font-bold leading-tight">De cada R$ 100:</p>
+      <div className="mt-4 grid items-center gap-x-9 gap-y-5 sm:grid-cols-2">
+        <HundredSquares
+          parts={shown}
+          label={shown.map((part) => `R$ ${part.count} ${part.label}`).join(", ")}
+        />
+        <ul className="grid gap-3" aria-hidden>
+          {shown.map((part) => (
+            <li key={part.key} className="flex items-center gap-3">
+              <span className="swatch" style={{ backgroundColor: part.color }} />
+              <span className="figure min-w-[2ch] text-[1.5rem] font-bold leading-none">
+                {part.count}
+              </span>
+              {part.label}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }

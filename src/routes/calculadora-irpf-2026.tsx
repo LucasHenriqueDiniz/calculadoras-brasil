@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { CompareBars } from "@/components/calculator/CompareBars";
 import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
@@ -349,32 +350,49 @@ function IrpfCalculator() {
         />
       }
       side={
-        <DisclaimerBox>
-          <Prose>
-            <p>
-              Esta calculadora segue as alíquotas e valores do IRPF do ano-calendário 2026. O
-              resultado é uma estimativa educativa. Seu imposto real pode variar se você tiver:
-            </p>
-            <ul>
-              <li>Ganho de capital (venda de ações, imóveis)</li>
-              <li>Atividade profissional autônoma ou PJ</li>
-              <li>Bens e direitos no exterior</li>
-              <li>Isenções específicas (ex: aposentado com 65 anos ou mais)</li>
-            </ul>
-            <p>
-              Esta página faz a <strong>conta anual</strong> — a do ajuste da declaração. A{" "}
-              <a href="/calculadora-salario-liquido">calculadora de salário líquido</a> calcula a
-              retenção mensal na folha, que segue tabela e redução próprias. Os dois resultados não
-              batem exatamente para a mesma pessoa, e é justamente essa diferença que a declaração
-              acerta.
-            </p>
-            <p>
-              A comparação entre {formatBRL(comparison.legal.calculatedTax)} na completa e{" "}
-              {formatBRL(comparison.simplified.calculatedTax)} na simplificada usa as mesmas regras
-              do programa da Receita. A declaração oficial é sempre a do programa.
-            </p>
-          </Prose>
-        </DisclaimerBox>
+        <>
+          <CompareBars
+            title="Quanto você paga em cada declaração"
+            bars={[
+              {
+                label: "Completa",
+                value: comparison.legal.calculatedTax,
+                isMain: !isSimplified,
+              },
+              {
+                label: "Simplificada",
+                value: comparison.simplified.calculatedTax,
+                isMain: isSimplified,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            <Prose>
+              <p>
+                Esta calculadora segue as alíquotas e valores do IRPF do ano-calendário 2026. O
+                resultado é uma estimativa educativa. Seu imposto real pode variar se você tiver:
+              </p>
+              <ul>
+                <li>Ganho de capital (venda de ações, imóveis)</li>
+                <li>Atividade profissional autônoma ou PJ</li>
+                <li>Bens e direitos no exterior</li>
+                <li>Isenções específicas (ex: aposentado com 65 anos ou mais)</li>
+              </ul>
+              <p>
+                Esta página faz a <strong>conta anual</strong> — a do ajuste da declaração. A{" "}
+                <a href="/calculadora-salario-liquido">calculadora de salário líquido</a> calcula a
+                retenção mensal na folha, que segue tabela e redução próprias. Os dois resultados
+                não batem exatamente para a mesma pessoa, e é justamente essa diferença que a
+                declaração acerta.
+              </p>
+              <p>
+                A comparação entre {formatBRL(comparison.legal.calculatedTax)} na completa e{" "}
+                {formatBRL(comparison.simplified.calculatedTax)} na simplificada usa as mesmas
+                regras do programa da Receita. A declaração oficial é sempre a do programa.
+              </p>
+            </Prose>
+          </DisclaimerBox>
+        </>
       }
     >
       <RegimeThresholdSection grossAnnualIncome={input.grossAnnualIncome} />

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { CompareBars } from "@/components/calculator/CompareBars";
 import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
@@ -176,17 +177,30 @@ function Calculator() {
         />
       }
       side={
-        <DisclaimerBox>
-          <p>
-            A estimativa considera que os benefícios são concedidos nas condições que afastam INSS e
-            imposto de renda: o vale-refeição dentro do Programa de Alimentação do Trabalhador (Lei
-            6.321/1976) e o vale-transporte pela Lei 7.418/1985. O aumento equivalente é calculado
-            pela calculadora de salário líquido, sem dependentes. Regras específicas de convenção
-            coletiva, benefícios pagos em dinheiro e situações em que a verba é considerada de
-            natureza salarial podem mudar o resultado. Trata-se de conteúdo educativo, não de
-            orientação tributária individual.
-          </p>
-        </DisclaimerBox>
+        <>
+          <CompareBars
+            title="O mesmo dinheiro no bolso"
+            bars={[
+              { label: "Benefícios por mês", value: result.monthlyBenefitTotal },
+              {
+                label: "Aumento bruto equivalente",
+                value: result.equivalentGrossRaise,
+                isMain: true,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              A estimativa considera que os benefícios são concedidos nas condições que afastam INSS
+              e imposto de renda: o vale-refeição dentro do Programa de Alimentação do Trabalhador
+              (Lei 6.321/1976) e o vale-transporte pela Lei 7.418/1985. O aumento equivalente é
+              calculado pela calculadora de salário líquido, sem dependentes. Regras específicas de
+              convenção coletiva, benefícios pagos em dinheiro e situações em que a verba é
+              considerada de natureza salarial podem mudar o resultado. Trata-se de conteúdo
+              educativo, não de orientação tributária individual.
+            </p>
+          </DisclaimerBox>
+        </>
       }
     >
       <EquivalenceSection monthlyGrossSalary={input.monthlyGrossSalary} />

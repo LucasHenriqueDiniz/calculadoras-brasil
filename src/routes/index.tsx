@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { CalculatorKey } from "@/components/calculator/CalculatorKey";
@@ -52,9 +52,48 @@ export const Route = createFileRoute("/")({
 const isCalculator = (calculator?: CalculatorMeta): calculator is CalculatorMeta =>
   calculator !== undefined;
 
+const DEMO_KEYS = ["salario-liquido", "conta-de-luz", "custo-carro"];
+const DEMO_STEP_MS = 1200;
+
+/**
+ * On arrival three keys press themselves, so a visitor on a phone, who has no pointer to hover
+ * with, sees that a key changes the display. It ends within five seconds, and at the first touch.
+ */
+function useKeyDemo(show: (calculator: CalculatorMeta) => void) {
+  const [pressed, setPressed] = useState<string>();
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const demo = DEMO_KEYS.map(getCalculator).filter(isCalculator);
+    const timers = demo.flatMap((calculator, i) => {
+      const at = DEMO_STEP_MS * (i + 1);
+      return [
+        setTimeout(() => {
+          setPressed(calculator.slug);
+          show(calculator);
+        }, at),
+        setTimeout(() => setPressed(undefined), at + 260),
+      ];
+    });
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      setPressed(undefined);
+    };
+    const takeover = ["pointerdown", "pointermove", "keydown", "wheel"] as const;
+    takeover.forEach((type) => addEventListener(type, stop, { once: true, passive: true }));
+    return () => {
+      timers.forEach(clearTimeout);
+      takeover.forEach((type) => removeEventListener(type, stop));
+    };
+  }, [show]);
+
+  return pressed;
+}
+
 /** The home page is the machine: one key for each calculator, and the display runs their examples. */
 function HomeMachine({ examples }: { examples: Record<string, CalculatorExample> }) {
   const [shown, setShown] = useState(calculators[0]);
+  const pressed = useKeyDemo(setShown);
   const example = examples[shown.slug];
 
   return (
@@ -96,7 +135,7 @@ function HomeMachine({ examples }: { examples: Record<string, CalculatorExample>
               <li key={c.slug}>
                 <Link
                   to={c.path}
-                  className={`key tool-key ${keyTone(c)}`}
+                  className={`key tool-key ${keyTone(c)} ${pressed === c.slug ? "is-pressed" : ""}`}
                   onPointerEnter={show}
                   onPointerDown={show}
                   onFocus={show}

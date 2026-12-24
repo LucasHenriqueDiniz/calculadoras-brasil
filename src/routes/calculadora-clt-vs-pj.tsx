@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { CompareBars } from "@/components/calculator/CompareBars";
 import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
@@ -245,27 +246,46 @@ function Calculator() {
         />
       }
       side={
-        <DisclaimerBox>
-          {!pj.withinModel && (
+        <>
+          <CompareBars
+            title="Quanto fica com você por mês"
+            bars={[
+              {
+                label: "CLT",
+                note: "com 13º, férias e FGTS",
+                value: result.cltWithBenefits,
+                isMain: result.cltWithBenefits >= result.pjNet,
+              },
+              {
+                label: "PJ",
+                note: "já sem impostos e custos",
+                value: result.pjNet,
+                isMain: result.pjNet >= result.cltWithBenefits,
+              },
+            ]}
+          />
+          <DisclaimerBox>
+            {!pj.withinModel && (
+              <p>
+                <strong>Atenção:</strong> acima de R$ 300 mil por mês (R$ 3,6 milhões por ano), o
+                ISS deixa de ser recolhido dentro do DAS, e esta simulação não o calcula. O líquido
+                PJ mostrado está acima do real.
+              </p>
+            )}
             <p>
-              <strong>Atenção:</strong> acima de R$ 300 mil por mês (R$ 3,6 milhões por ano), o ISS
-              deixa de ser recolhido dentro do DAS, e esta simulação não o calcula. O líquido PJ
-              mostrado está acima do real.
+              Para o seu cenário, seria preciso faturar cerca de{" "}
+              <strong>{formatBRL(result.breakEvenPjOffer)}</strong> por mês como PJ para chegar ao
+              mesmo ganho de <strong>{formatBRL(result.cltWithBenefits)}</strong> por mês em CLT, já
+              somados FGTS, 13º e férias.
             </p>
-          )}
-          <p>
-            Para o seu cenário, seria preciso faturar cerca de{" "}
-            <strong>{formatBRL(result.breakEvenPjOffer)}</strong> por mês como PJ para chegar ao
-            mesmo ganho de <strong>{formatBRL(result.cltWithBenefits)}</strong> por mês em CLT, já
-            somados FGTS, 13º e férias.
-          </p>
-          <p>
-            É uma estimativa educativa para uma empresa de serviços de um sócio no Simples Nacional,
-            com o faturamento estável ao longo de doze meses. Ela não cobre Lucro Presumido, MEI,
-            exportação de serviços nem o risco de reconhecimento de vínculo quando a relação mantém
-            as características de emprego. Consulte um contador antes de decidir.
-          </p>
-        </DisclaimerBox>
+            <p>
+              É uma estimativa educativa para uma empresa de serviços de um sócio no Simples
+              Nacional, com o faturamento estável ao longo de doze meses. Ela não cobre Lucro
+              Presumido, MEI, exportação de serviços nem o risco de reconhecimento de vínculo quando
+              a relação mantém as características de emprego. Consulte um contador antes de decidir.
+            </p>
+          </DisclaimerBox>
+        </>
       }
     >
       <BreakEvenSection cltGrossSalary={input.cltGrossSalary} />

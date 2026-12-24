@@ -182,7 +182,9 @@ nothing that said "calculator" or told one page from another.
 2. **Keys** (`.key`) are the only things to press. Cream is about spending, mint about a salary and its
    taxes, sun is the next step. Nothing that cannot be pressed looks like a key.
 3. **Paper** is what gets read: the result as a tape, a table on fanfold paper, a long text on a sheet.
-4. **The desk** is the page itself. Sections on it are divided by a dashed line, not boxed.
+4. **The desk** is the page itself. Sections on it are divided by a dashed line, not boxed. What the
+   calculators are about stands on the footer's edge (`DeskScene`): decoration, hidden from screen
+   readers, moved only by the scroll.
 
 Figures are set in Martian Mono, everything else in Rubik. On a touch screen the machine's keypad
 replaces the phone's keyboard in numeric fields, with a key that gives the phone's own back.
@@ -191,7 +193,10 @@ replaces the phone's keyboard in numeric fields, with a key that gives the phone
 
 - A card around a section, or one surface nested in another.
 - A second colour for "press here", or a decorative key.
-- A new visual component with its own colours: `src/styles.css` holds every colour of the site.
+- A new visual component with its own colours: `src/styles.css` holds every colour of the site, save
+  for the cardboard, the brick and the pig of `DeskScene`.
+- Motion that starts by itself, with one exception: on the home page three keys press themselves, once,
+  in under five seconds, and stop at the first touch. None of it runs under reduced motion.
 - Figures on the home page's display that a calculator does not produce. They come from
   `calculator-examples.ts`, which runs each calculator with the values it opens with.
 

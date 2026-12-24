@@ -491,33 +491,34 @@ function SalarioLiquidoCalculator() {
             title: `Meu salário líquido ${INSS_REFERENCE_YEAR}`,
             text: `Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossSalary)})`,
           }}
-        >
-          <OutOfHundred parts={parts} />
-        </ResultTape>
+        />
       }
       side={
-        <DisclaimerBox>
-          <Prose>
-            <p>
-              Esta calculadora estima seu salário líquido baseado nas tabelas de{" "}
-              {INSS_REFERENCE_YEAR}. Seu valor real pode variar conforme:
-            </p>
-            <ul>
-              <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
-              <li>Vale transporte individual (varia por cidade)</li>
-              <li>Contribuições adicionais (Vale Refeição, Convênios)</li>
-              <li>Bônus e complementos salariais</li>
-            </ul>
-            <p>
-              Esta página calcula a <strong>retenção mensal na folha</strong>, com a tabela mensal e
-              a redução mensal da Lei 15.270/2025. A{" "}
-              <a href="/calculadora-irpf-2026">calculadora de IRPF</a> faz a conta anual, que tem
-              tabela e redução próprias — por isso os dois resultados não batem exatamente para a
-              mesma pessoa. A diferença é acertada no ajuste da declaração.
-            </p>
-            <p>Use como referência. Verifique seu contracheque para valores exatos.</p>
-          </Prose>
-        </DisclaimerBox>
+        <>
+          <OutOfHundred parts={parts} />
+          <DisclaimerBox>
+            <Prose>
+              <p>
+                Esta calculadora estima seu salário líquido baseado nas tabelas de{" "}
+                {INSS_REFERENCE_YEAR}. Seu valor real pode variar conforme:
+              </p>
+              <ul>
+                <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
+                <li>Vale transporte individual (varia por cidade)</li>
+                <li>Contribuições adicionais (Vale Refeição, Convênios)</li>
+                <li>Bônus e complementos salariais</li>
+              </ul>
+              <p>
+                Esta página calcula a <strong>retenção mensal na folha</strong>, com a tabela mensal
+                e a redução mensal da Lei 15.270/2025. A{" "}
+                <a href="/calculadora-irpf-2026">calculadora de IRPF</a> faz a conta anual, que tem
+                tabela e redução próprias — por isso os dois resultados não batem exatamente para a
+                mesma pessoa. A diferença é acertada no ajuste da declaração.
+              </p>
+              <p>Use como referência. Verifique seu contracheque para valores exatos.</p>
+            </Prose>
+          </DisclaimerBox>
+        </>
       }
     >
       <SalaryTableSection monthlyGrossSalary={input.monthlyGrossSalary} />

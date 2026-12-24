@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { CompareBars } from "@/components/calculator/CompareBars";
 import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CurrencyInput, NumberInput, SelectField } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
@@ -244,25 +245,45 @@ function Calculator() {
         />
       }
       side={
-        <DisclaimerBox>
-          <p>
-            <strong>Como ler estes números.</strong> A comparação de custo é direta: 20% sobre o
-            salário de contribuição contra 11% sobre o salário mínimo. Já a estimativa de benefício
-            é uma simplificação — a regra oficial usa a média de <em>todos</em> os seus salários de
-            contribuição desde julho de 1994, e aqui usamos a renda atual no lugar dessa média
-            porque não temos seu histórico. O tempo mínimo segue a EC 103/2019: 15 anos para quem já
-            contribuía antes de 13/11/2019, e 20 anos para homens que começaram depois. As demais
-            regras de transição (pontos, pedágio), tempo rural, contribuições em atraso e atividades
-            concomitantes não são consideradas.
-          </p>
-          <p>
-            O plano mais barato não é automaticamente o melhor: o simplificado limita seus
-            benefícios a um salário mínimo e não conta tempo para a aposentadoria por tempo de
-            contribuição. Confirme sua situação no extrato do CNIS, no Meu INSS, e consulte um
-            profissional de previdência antes de decidir. Valores de referência do ano-base{" "}
-            {result.referenceYear}.
-          </p>
-        </DisclaimerBox>
+        <>
+          <CompareBars
+            title="Quanto você paga por mês"
+            bars={[
+              {
+                label: "Plano normal",
+                value: result.standardPlan.monthlyContribution,
+                isMain: true,
+              },
+              { label: "Plano simplificado", value: result.simplifiedPlan.monthlyContribution },
+            ]}
+          />
+          <CompareBars
+            title="Até quanto o benefício pode chegar"
+            bars={[
+              { label: "Plano normal", value: INSS_CEILING, isMain: true },
+              { label: "Plano simplificado", value: result.simplifiedPlanBenefitEstimate },
+            ]}
+          />
+          <DisclaimerBox>
+            <p>
+              <strong>Como ler estes números.</strong> A comparação de custo é direta: 20% sobre o
+              salário de contribuição contra 11% sobre o salário mínimo. Já a estimativa de
+              benefício é uma simplificação — a regra oficial usa a média de <em>todos</em> os seus
+              salários de contribuição desde julho de 1994, e aqui usamos a renda atual no lugar
+              dessa média porque não temos seu histórico. O tempo mínimo segue a EC 103/2019: 15
+              anos para quem já contribuía antes de 13/11/2019, e 20 anos para homens que começaram
+              depois. As demais regras de transição (pontos, pedágio), tempo rural, contribuições em
+              atraso e atividades concomitantes não são consideradas.
+            </p>
+            <p>
+              O plano mais barato não é automaticamente o melhor: o simplificado limita seus
+              benefícios a um salário mínimo e não conta tempo para a aposentadoria por tempo de
+              contribuição. Confirme sua situação no extrato do CNIS, no Meu INSS, e consulte um
+              profissional de previdência antes de decidir. Valores de referência do ano-base{" "}
+              {result.referenceYear}.
+            </p>
+          </DisclaimerBox>
+        </>
       }
     >
       <PlanTableSection grossMonthlyIncome={input.grossMonthlyIncome} />
