@@ -197,6 +197,13 @@ function MetodologiaPage() {
           sindical, quando autorizada, é um dia de salário descontado só em março (CLT, art. 582). O
           vale-refeição não sai do salário nem é tributado.
         </p>
+        <p>
+          Hora extra, adicional noturno e insalubridade somam ao salário antes do INSS e do imposto.
+          A hora é o salário dividido por 210 na semana de 42 horas, em vigor desde 16 de dezembro
+          de 2026 (Decreto 13.173/2026, art. 5º). A insalubridade entra no valor da hora, e o
+          reflexo no descanso semanal é de um sexto (Portaria MTE 2.041/2026, art. 11, § 7º). Na
+          escala 12x36, o salário do mês já cobre o descanso e os feriados (CLT, art. 59-A).
+        </p>
       </DocumentSection>
 
       <DocumentSection section={section("irpf")}>

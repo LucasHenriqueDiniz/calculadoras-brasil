@@ -95,18 +95,19 @@ export function CalculatorLayout({
 }
 
 interface FormSectionProps {
+  id?: string;
   title: string;
   description?: string;
   children: ReactNode;
 }
 
-export function FormSection({ title, description, children }: FormSectionProps) {
+export function FormSection({ id, title, description, children }: FormSectionProps) {
   // A <legend> names its fieldset only as the fieldset's first child, and there the browser draws
   // it across the top border. The title is a paragraph instead, and the fieldset takes its
   // accessible name from it by id.
   const titleId = useId();
   return (
-    <fieldset aria-labelledby={titleId} className="form-section">
+    <fieldset id={id} aria-labelledby={titleId} className="form-section">
       <p id={titleId} className="form-section-title">
         {title}
       </p>
