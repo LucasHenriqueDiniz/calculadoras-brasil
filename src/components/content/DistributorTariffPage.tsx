@@ -256,7 +256,7 @@ function HistoryChart({ entries, name }: { entries: HistoryEntry[]; name: string
   const last = periods[periods.length - 1];
   return (
     <div className="chart wide">
-      <p className="figure mb-2 text-[0.86rem] text-muted-foreground" aria-hidden>
+      <p className="figure mb-2 text-base text-muted-foreground" aria-hidden>
         {kwh(max)}/kWh
       </p>
       <svg
@@ -275,7 +275,7 @@ function HistoryChart({ entries, name }: { entries: HistoryEntry[]; name: string
         />
       </svg>
       <p
-        className="figure mt-1 flex justify-between border-t-2 border-dashed pt-2 text-[0.86rem] text-muted-foreground"
+        className="figure mt-1 flex justify-between border-t-2 border-dashed pt-2 text-base text-muted-foreground"
         aria-hidden
       >
         <span>{periods[0].start.slice(0, 4)}</span>

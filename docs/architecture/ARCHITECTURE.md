@@ -166,6 +166,37 @@ port contract here: both adapters return it, the client consumes it, and the dis
 
 _Context, decision, and what it rules out. Newest first. A superseded entry stays, marked._
 
+### D12 — A calculator asks for one thing at a time
+
+**Status: proposed on 2026-12-24.** Tried on the net salary and the electricity pages. Binding when the
+owner merges the PR that adds it.
+
+**Context.** Who uses these calculators knows what a gross salary or a light bill is, and is often old,
+on a phone, with the text enlarged. On the live site the field of the turn was the smallest text on the
+display, at 15px. The page opened on a result that was not the visitor's and did not say so. The same
+number could be typed in two places, and the electricity page showed 35 fields at once.
+
+**Decision.**
+
+1. The machine asks for one field at a time (`Ask`), by the name it has on the payslip or on the bill.
+   The name and the number are the largest things on the display. The key that goes on says where to.
+2. Until something is typed, the only figures are marked as an example, and the tape stays folded.
+3. There is one place to type. The full form is in the page's HTML, folded under "Ver todos os campos".
+   While it is open the machine works as D10 describes, and the steps wait.
+4. Both write in the same state (`useGuide` keeps only which step is on the display), so no result
+   depends on the way it was filled in.
+5. What is optional can be skipped, and every answer is a key on the last step, which opens it again.
+6. An appliance is one line that opens. Its drawing chooses it, keys set how long it is on, and the
+   watts and the tariff come filled in with the catalogue's and ANEEL's.
+7. No text is under 16px and the main text is 18px, on every page. What is pressed is at least 48px
+   high. Sizes are in `rem`, and a layout that depends on width reads it from its container, so that
+   text at 200% wraps and nothing is cut.
+
+**Rules out.**
+
+- Replacing a term by a looser one. IRPF, PGBL and CLT vs PJ stay, with a short sentence beside them.
+- A step that moves on by itself, or one that hides what an answer changed.
+
 ### D11 — Overtime, night work, hazard pay and 12x36 live inside the net salary page
 
 **Status: accepted by the owner on 2026-12-24, live since that day.** Google's numbers are read on

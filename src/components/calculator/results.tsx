@@ -144,7 +144,7 @@ export function CompositionChart({ rows, title, isOneOff = false }: CompositionC
                 >
                   <span className="swatch" style={{ backgroundColor: part.color }} aria-hidden />
                   <span className="min-w-0 truncate">{part.label}</span>
-                  <span className="figure text-right text-[0.84rem]">
+                  <span className="figure text-right text-base">
                     <span className="block font-semibold">{formatBRL(part.value)}</span>
                     <span className="block text-muted-foreground">{share(part.value)}</span>
                   </span>
@@ -154,7 +154,7 @@ export function CompositionChart({ rows, title, isOneOff = false }: CompositionC
           </ul>
         </div>
       )}
-      <p className="chart-hint mt-3 border-t-2 border-dashed pt-3 text-[0.93rem] text-muted-foreground">
+      <p className="chart-hint mt-3 border-t-2 border-dashed pt-3 text-base text-muted-foreground">
         Passe o mouse sobre o gráfico ou a legenda para destacar cada categoria.
       </p>
     </div>

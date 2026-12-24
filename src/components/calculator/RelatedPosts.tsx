@@ -21,7 +21,7 @@ export function PostRow({
     <a href={`/blog/${post.slug}`} className="post-row">
       <Title className="post-row-title">{post.title}</Title>
       <span className="mt-1.5 block max-w-[68ch] text-muted-foreground">{post.description}</span>
-      <span className="mt-1.5 block text-[0.93rem] text-muted-foreground">
+      <span className="mt-1.5 block text-base text-muted-foreground">
         {post.readingTime} min de leitura
       </span>
     </a>

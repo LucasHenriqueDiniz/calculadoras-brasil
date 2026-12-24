@@ -37,7 +37,7 @@
   gap: 1rem;
   padding: 0 8px 11px;
   color: #d3e8d9;
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 500;
   line-height: 1.2;
 }
@@ -188,29 +188,28 @@
 }
 
 /* The twelve calculators, as the keys of the home page's machine. */
+/* Two in a row on a phone, and one when its text is set much larger. */
 .tool-keys {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: 14px 10px;
 }
 .tool-keys > li {
   display: grid;
 }
 .tool-key {
-  --depth: 8px;
-  min-height: 88px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
+  --depth: 7px;
+  min-height: 72px;
+  justify-content: flex-start;
+  gap: 10px;
   border-radius: 20px;
-  padding: 11px 9px 12px 11px;
-  font-size: 0.9rem;
+  padding: 8px 10px 9px 12px;
+  font-size: 1.0625rem;
   line-height: 1.15;
 }
 .tool-key svg {
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
   stroke-width: 1.9;
 }
 .tool-key small {
@@ -223,7 +222,6 @@
   line-height: 1.15;
   letter-spacing: -0.015em;
   text-wrap: wrap;
-  /* Only "Complementar" is too long for a third of a phone. */
   hyphens: auto;
   hyphenate-limit-chars: 12 5 4;
 }
@@ -235,7 +233,7 @@
   padding-bottom: 0;
 }
 .home-display h1 {
-  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.4rem);
+  font-size: clamp(1.4rem, 1.05rem + 1.5vw, 2.4rem);
 }
 .home-example {
   margin-top: auto;
@@ -256,12 +254,12 @@
   gap: 4px 16px;
   margin: 2px 4px 13px;
   color: #d9ecdd;
-  font-size: 0.86rem;
+  font-size: 1rem;
 }
 .home-keys-head h2 {
   flex-basis: 100%;
   color: #ffffff;
-  font-size: 1.12rem;
+  font-size: 1.3rem;
   letter-spacing: -0.01em;
 }
 .home-keys-head p {
@@ -272,7 +270,7 @@
 .home-note {
   margin: 10px 4px 0;
   color: #d9ecdd;
-  font-size: 0.86rem;
+  font-size: 1rem;
   line-height: 1.35;
 }
 
@@ -320,10 +318,13 @@
   padding: 4px;
   font-size: 1.5rem;
 }
+/* The names follow the phone's text size only as far as the key is wide. */
 .keypad-key-named {
   flex-direction: column;
   gap: 1px;
-  font-size: 0.84rem;
+  padding-inline: 0;
+  font-size: min(1rem, 4.6vw);
+  letter-spacing: -0.03em;
 }
 .keypad-key-named svg {
   width: 21px;
@@ -378,7 +379,7 @@
 .keypad-dock-bar p span {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
   -webkit-box-orient: vertical;
@@ -386,15 +387,15 @@
 }
 .keypad-dock-bar small {
   color: #cfe3d5;
-  font-size: 0.82rem;
+  font-size: 1rem;
 }
 .keypad-dock-button {
   --depth: 4px;
   min-width: 48px;
-  min-height: 44px;
+  min-height: 48px;
   border-radius: 14px;
   padding: 4px 13px;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 /* The page can still scroll its last field above the docked keypad. */
 html:has(.keypad-dock[data-open]) {
@@ -430,7 +431,7 @@ body:has(.keypad-dock[data-open]) {
 .bench-field-label {
   overflow: hidden;
   color: var(--lcd-soft);
-  font-size: 0.93rem;
+  font-size: 1rem;
   line-height: 1.2;
 }
 .bench-field-label span {
@@ -485,7 +486,7 @@ body:has(.keypad-dock[data-open]) {
 .bench-result-notes {
   min-height: 1.35rem;
   color: var(--lcd-soft);
-  font-size: 0.93rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 
@@ -525,6 +526,389 @@ body:has(.keypad-dock[data-open]) {
   flex: none;
   font-size: 1.22rem;
   font-weight: 650;
+}
+
+/* ---------------------------------------------------------------- one step at a time */
+
+.guided-title {
+  padding-bottom: 14px;
+}
+.guided {
+  gap: 26px;
+}
+.guided-paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+.guided .bench-machine > .machine-plate {
+  display: none;
+}
+
+.ask {
+  padding: 14px 16px 16px;
+}
+.ask-place {
+  color: var(--lcd-soft);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.ask h2 {
+  font-size: 1.62rem;
+  line-height: 1.12;
+  hyphens: auto;
+  outline: 0;
+}
+.ask-help {
+  margin-top: 5px;
+  line-height: 1.32;
+}
+/* The figures that are seen, over the input that takes a keyboard. */
+.ask-entry {
+  position: relative;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: #ffffff8a;
+  box-shadow: inset 0 0 0 2px #10291c33;
+}
+.ask-entry:focus-within {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+.ask-entry p {
+  display: flex;
+  min-height: 3.35rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.28em;
+  padding: 4px 14px;
+  font-size: min(2.05rem, 11cqi);
+  font-weight: 650;
+  line-height: 1.15;
+}
+.ask-entry p span {
+  font-size: 0.72em;
+  font-weight: 550;
+}
+.ask-entry p i {
+  width: 0.13em;
+  height: 1.05em;
+  margin-left: -0.12em;
+  border-radius: 2px;
+  background: var(--ink);
+  animation: blink 1.1s steps(1) infinite;
+}
+.ask-entry input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.ask-answer {
+  min-height: 5.2rem;
+  margin-top: 13px;
+  padding-top: 10px;
+}
+.ask-answer .lcd-value {
+  --lcd-size: 2.5rem;
+}
+.ask-result-label {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ask-result-notes {
+  display: grid;
+  gap: 5px;
+  margin-top: 6px;
+  line-height: 1.36;
+}
+.ask-example {
+  color: var(--lcd-soft);
+  line-height: 1.36;
+}
+
+.ask-keys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  margin-top: 14px;
+}
+.ask-keys .key {
+  min-height: 56px;
+  font-size: 1.125rem;
+}
+.ask-keys-title {
+  padding-inline: 4px;
+  color: #ffffff;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.ask-digits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px 10px;
+  margin-top: 0;
+}
+.ask-digits .keypad-key {
+  --depth: 6px;
+  min-height: 52px;
+  font-size: min(1.7rem, 9vw);
+}
+.ask-digits .keypad-key-named {
+  font-size: min(1.0625rem, 5vw);
+}
+.ask-move {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px 10px;
+}
+.ask-move .key {
+  flex: 1 1 auto;
+}
+.ask-move .key-sun {
+  min-height: 60px;
+  flex-grow: 3;
+  font-size: 1.1875rem;
+}
+.ask-yes-no,
+.ask-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr));
+  gap: 13px 10px;
+}
+.ask-yes-no .key {
+  --depth: 8px;
+  min-height: 116px;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 24px;
+  font-size: 1.5rem;
+}
+.ask-yes-no .key svg {
+  width: 38px;
+  height: 38px;
+  stroke-width: 2.6;
+}
+.ask-counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.4rem, 1fr));
+  gap: 13px 9px;
+}
+.ask-counts .key {
+  min-height: 62px;
+  padding: 4px;
+  font-size: 1.5rem;
+}
+.ask-select {
+  min-height: 62px;
+  background-color: var(--cream);
+  font-size: 1.25rem;
+}
+.ask-wait {
+  min-height: 62px;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #0000 30%, #ffffff40 50%, #0000 70%) #ffffff1f;
+  background-size: 220% 100%;
+  animation: sweep 1.1s linear infinite;
+}
+/* A key pressed for good is the choice, so it also changes colour. */
+.ask-keys .key[aria-pressed="true"] {
+  --face: var(--sun);
+  --edge: var(--sun-edge);
+}
+
+/* An answer on one line, which opens what is behind it. */
+.answer-key {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 8px 14px 9px;
+  text-align: left;
+}
+.answer-key > span:not(.sr-only) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 12px;
+  font-weight: 500;
+}
+.answer-key b {
+  font-weight: 700;
+}
+.answer-key small {
+  flex-basis: 100%;
+  color: var(--lcd-soft);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.key[aria-expanded="true"] > svg:last-child,
+details[open] > summary.key > svg:last-child {
+  transform: rotate(180deg);
+}
+.guided-return {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 16px;
+}
+
+/* ---------------------------------------------------------------- appliances */
+
+.appliance-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6.1rem), 1fr));
+  gap: 13px 9px;
+}
+.appliance-tile {
+  --depth: 6px;
+  min-height: 112px;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 20px;
+  padding: 9px 5px;
+}
+.ask-keys .appliance-tile {
+  font-size: 1rem;
+}
+.appliance-tile > span {
+  max-width: 100%;
+  hyphens: auto;
+  text-wrap: balance;
+}
+.key svg.appliance-drawing {
+  width: 44px;
+  height: 44px;
+}
+.key.appliance-tile svg.appliance-drawing {
+  width: 54px;
+  height: 54px;
+}
+.key svg.appliance-tile-check {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--machine);
+  padding: 3px;
+  color: #ffffff;
+  stroke-width: 3.4;
+}
+.appliance-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+.appliance-panel {
+  display: grid;
+  gap: 13px;
+  margin: -4px 7px 4px;
+  border-radius: 0 0 20px 20px;
+  background: var(--lcd);
+  padding: 20px 13px 18px;
+}
+.appliance-panel p {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.appliance-panel .key {
+  min-height: 50px;
+  padding-inline: 8px;
+  font-size: 1.0625rem;
+}
+.appliance-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.appliance-count p {
+  flex: 1;
+}
+.appliance-count .key {
+  width: 58px;
+}
+.appliance-count output {
+  min-width: 2.2ch;
+  font-size: 1.4rem;
+  font-weight: 650;
+  text-align: center;
+}
+.appliance-fold-body {
+  margin: -4px 7px 6px;
+  border-radius: 0 0 20px 20px;
+  background: var(--desk-shade);
+  padding: 22px 14px 18px;
+}
+
+/* ---------------------------------------------------------------- folds and the drawn document */
+
+summary.key::-webkit-details-marker {
+  display: none;
+}
+.fold {
+  scroll-margin-top: 10px;
+}
+.fold > summary {
+  width: 100%;
+  min-height: 60px;
+  justify-content: space-between;
+  border-radius: 20px;
+  text-align: left;
+}
+.fold-body {
+  padding-top: 26px;
+}
+
+.finder {
+  display: grid;
+  gap: 12px;
+}
+.finder figcaption {
+  font-size: 1.22rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.finder-paper {
+  max-width: 30rem;
+  border-radius: 6px 6px 18px 18px;
+  background: var(--paper);
+  padding: 16px 14px 18px;
+  box-shadow: 0 14px 30px -12px #10291c33;
+}
+.finder-paper > p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 2px dashed var(--paper-dash);
+  padding: 0 6px 12px;
+  font-weight: 700;
+}
+.finder-paper > p i {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--machine);
+}
+.finder-paper dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 14px;
+  margin-top: 8px;
+  border-radius: 12px;
+  padding: 7px 10px;
+  color: var(--ink-soft);
+}
+.finder-paper dl > div[data-marked] {
+  outline: 3px solid var(--red-ink);
+  outline-offset: 2px;
+  background: var(--sun);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- fields */
@@ -574,7 +958,7 @@ body:has(.keypad-dock[data-open]) {
 .field-hint {
   margin-top: 7px;
   color: var(--ink-soft);
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 .field-box,
@@ -694,7 +1078,7 @@ body:has(.keypad-dock[data-open]) {
   align-items: flex-start;
   gap: 8px;
   color: var(--ink-soft);
-  font-size: 0.94rem;
+  font-size: 1rem;
   line-height: 1.4;
 }
 .field-note svg {
@@ -741,8 +1125,9 @@ body:has(.keypad-dock[data-open]) {
 }
 .tape-paper {
   position: relative;
+  container-type: inline-size;
   background: var(--paper);
-  padding: 26px 18px 18px;
+  padding: 26px 16px 18px;
 }
 .tape-paper.is-printing {
   animation: tape-print 0.55s steps(11) both;
@@ -775,7 +1160,7 @@ body:has(.keypad-dock[data-open]) {
   content: "";
 }
 .tape-brand {
-  font-size: 0.8rem;
+  font-size: 1rem;
   letter-spacing: 0.06em;
   text-align: center;
 }
@@ -805,7 +1190,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .tape-row > dd:first-of-type {
   font-family: var(--font-mono);
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-stretch: 87.5%;
   font-weight: 600;
   letter-spacing: -0.03em;
@@ -815,7 +1200,7 @@ body:has(.keypad-dock[data-open]) {
 .tape-row > dd + dd {
   grid-column: 1 / -1;
   color: var(--ink-soft);
-  font-size: 0.93rem;
+  font-size: 1rem;
 }
 .tape-row[data-total] {
   align-items: baseline;
@@ -831,13 +1216,19 @@ body:has(.keypad-dock[data-open]) {
   font-size: 1.12rem;
   font-weight: 700;
 }
+/* With the phone's text set much larger, a value goes under its name instead of squeezing it. */
+@container (max-width: 13rem) {
+  .tape-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .tape-extra {
   border-top: 2px dashed var(--paper-dash);
   padding-block: 14px;
 }
 .tape-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
   gap: 14px 11px;
   margin: 14px 14px 0;
 }
@@ -923,7 +1314,7 @@ body:has(.keypad-dock[data-open]) {
 .bars small {
   display: block;
   color: var(--ink-soft);
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 400;
 }
 .bar {
@@ -988,7 +1379,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .fanfold thead th {
   padding: 15px 7px 11px;
-  font-size: 0.9rem;
+  font-size: 1rem;
   font-weight: 600;
   text-align: left;
   vertical-align: bottom;
@@ -1002,7 +1393,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .fanfold td.text-right {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 1rem;
   font-stretch: 87.5%;
   letter-spacing: -0.03em;
   white-space: nowrap;
@@ -1011,7 +1402,7 @@ body:has(.keypad-dock[data-open]) {
 .cell-note {
   display: block;
   color: var(--ink-soft);
-  font-size: 0.86rem;
+  font-size: 1rem;
   font-weight: 400;
 }
 .fanfold tbody tr {
@@ -1064,7 +1455,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .sheet-index a {
   display: flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
   border-bottom: 2px dashed var(--dash);
   line-height: 1.25;
@@ -1145,7 +1536,7 @@ body:has(.keypad-dock[data-open]) {
 /* A link on its own, outside a sentence: tall enough for a finger. */
 .link-alone {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
 }
 .link:hover,
@@ -1266,7 +1657,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .site-nav a {
   display: flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
   border-radius: 14px;
   padding: 0 14px;
@@ -1393,7 +1784,7 @@ body:has(.keypad-dock[data-open]) {
 }
 .site-footer a {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 48px;
   align-items: center;
   gap: 8px;
 }
@@ -1456,14 +1847,17 @@ body:has(.keypad-dock[data-open]) {
     width: min(75rem, 100% - 3rem);
   }
   .tool-keys {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 17px 14px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 13px;
   }
   .tool-key {
-    min-height: 118px;
+    min-height: 104px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
     border-radius: 24px;
     padding: 15px;
-    font-size: 1.02rem;
+    font-size: 1.125rem;
   }
   .tool-key svg {
     width: 30px;
@@ -1519,7 +1913,7 @@ body:has(.keypad-dock[data-open]) {
     min-height: 11.2rem;
     margin-top: 14px;
     padding-top: 13px;
-    font-size: 0.93rem;
+    font-size: 1rem;
   }
   .home-example-lines > div {
     display: flex;
@@ -1528,17 +1922,17 @@ body:has(.keypad-dock[data-open]) {
     gap: 14px;
   }
   .home-example-lines dd {
-    font-size: 0.86rem;
+    font-size: 1rem;
     white-space: nowrap;
   }
   .tool-key {
-    min-height: 132px;
+    min-height: 124px;
   }
   .tool-key small {
     display: block;
     margin-top: 4px;
     color: var(--lcd-soft);
-    font-size: 0.86rem;
+    font-size: 1rem;
     font-weight: 400;
     line-height: 1.3;
   }
@@ -1570,6 +1964,19 @@ body:has(.keypad-dock[data-open]) {
   }
   .result-bar {
     display: none;
+  }
+  .guided-title {
+    padding-bottom: 24px;
+  }
+  .bench.guided {
+    grid-template-columns: 27rem minmax(0, 1fr);
+  }
+  .guided-paper {
+    max-width: 38rem;
+    gap: 32px;
+  }
+  .fold {
+    scroll-margin-top: 5.6rem;
   }
 
   .machine + .printout {
@@ -1629,6 +2036,16 @@ body:has(.keypad-dock[data-open]) {
   }
   .bench-machine .keypad-keys {
     gap: 11px 10px;
+  }
+  .guided .bench-machine {
+    top: 4.9rem;
+    padding: 14px 16px 26px;
+  }
+  .ask-digits .keypad-key {
+    min-height: 42px;
+  }
+  .ask-digits {
+    gap: 9px 10px;
   }
 }
 

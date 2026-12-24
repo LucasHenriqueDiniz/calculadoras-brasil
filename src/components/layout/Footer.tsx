@@ -75,7 +75,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="page border-t-2 border-dashed border-[#ffffff2e] pb-8 pt-3 text-[0.93rem] lg:flex lg:items-center lg:justify-between lg:gap-8">
+        <div className="page border-t-2 border-dashed border-[#ffffff2e] pb-8 pt-3 text-base lg:flex lg:items-center lg:justify-between lg:gap-8">
           <ul className="flex flex-wrap gap-x-6" aria-label="Legal">
             {legal.map((l) => (
               <li key={l.to}>

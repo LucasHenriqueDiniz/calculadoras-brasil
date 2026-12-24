@@ -1,13 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo } from "react";
-import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
+import { useMemo, useState } from "react";
+import { FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { CheckboxField, CurrencyInput, NumberInput } from "@/components/calculator/fields";
+import { GuidedLayout } from "@/components/calculator/guide/GuidedLayout";
+import { useFieldsFold } from "@/components/calculator/guide/useFieldsFold";
+import { useGuide } from "@/components/calculator/guide/useGuide";
 import { OutOfHundred, type Part } from "@/components/calculator/HundredSquares";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
-import { ExtraPayKey, ExtraPaySection } from "@/components/calculator/net-salary/ExtraPaySection";
+import {
+  EXTRA_PAY_SECTION_ID,
+  ExtraPayKey,
+  ExtraPaySection,
+} from "@/components/calculator/net-salary/ExtraPaySection";
 import { extraPayRows, extraPayWarnings } from "@/components/calculator/net-salary/extraPayTape";
 import { OvertimeTableSection } from "@/components/calculator/net-salary/OvertimeTableSection";
+import { PayslipFinder, SalaryGuide } from "@/components/calculator/net-salary/SalaryGuide";
+import { SALARY_STEPS, type SalaryStep } from "@/components/calculator/net-salary/salarySteps";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
@@ -130,7 +139,12 @@ const EXAMPLE = calculateNetSalary({
 });
 const AT_EXEMPTION_LIMIT = TABLE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
 
-function SalaryTableSection({ monthlyGrossSalary }: { monthlyGrossSalary: number }) {
+interface TableSectionProps {
+  /** The visitor's salary, or null while the page only has its example. */
+  monthlyGrossSalary: number | null;
+}
+
+function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
   const nearest = nearestLevel(TABLE_GROSS_SALARIES, monthlyGrossSalary);
   return (
     <Band
@@ -322,6 +336,13 @@ interface ExtraPayState {
 const EXTRA_PAY_KEY = "calculadoras-brasil:salario-liquido:adicionais:v1";
 const EXTRA_PAY_CLOSED: ExtraPayState = { isOpen: false, input: EXTRA_PAY_DEFAULTS };
 
+const GUIDE_KEY = "calculadoras-brasil:salario-liquido:passos:v1";
+
+const isExample = (input: NetSalaryInput) =>
+  (Object.keys(SALARY_DEFAULTS) as (keyof NetSalaryInput)[]).every(
+    (field) => input[field] === SALARY_DEFAULTS[field],
+  );
+
 function SalarioLiquidoCalculator() {
   const [input, setInput] = usePersistedState<NetSalaryInput>(
     "salario-liquido-input-v4",
@@ -333,6 +354,24 @@ function SalarioLiquidoCalculator() {
     [input, extra],
   );
   const extraPay = result.extraPay && result.extraPay.total > 0 ? result.extraPay : null;
+
+  const guide = useGuide<SalaryStep>(GUIDE_KEY, {
+    order: SALARY_STEPS,
+    end: "done",
+    hasSavedNumbers: !isExample(input),
+  });
+  const fields = useFieldsFold();
+  const [hasTyped, setHasTyped] = useState(false);
+  // Typing the example's own salary makes it the visitor's too.
+  const isOwn =
+    hasTyped || guide.isAnswered("salary") || !isExample(input) || result.extraPay !== null;
+
+  function restart() {
+    setInput(SALARY_DEFAULTS);
+    setExtra(EXTRA_PAY_CLOSED);
+    setHasTyped(false);
+    guide.restart();
+  }
 
   const parts: Part[] = [
     {
@@ -363,11 +402,45 @@ function SalarioLiquidoCalculator() {
   ];
 
   return (
-    <CalculatorLayout
+    <GuidedLayout
       title="Calculadora de Salário Líquido"
       description="Descubra quanto você realmente recebe após todos os descontos"
+      guide={
+        <SalaryGuide
+          guide={guide}
+          input={input}
+          onChange={(changes) => {
+            setHasTyped(true);
+            setInput({ ...input, ...changes });
+          }}
+          overtimeHours={extra.isOpen ? extra.input.overtimeHours : 0}
+          onOvertimeChange={(overtimeHours) =>
+            setExtra({
+              isOpen: extra.isOpen || overtimeHours > 0,
+              input: { ...extra.input, overtimeHours },
+            })
+          }
+          extraPayTotal={extraPay ? extraPay.total : null}
+          result={result}
+          isOwn={isOwn}
+          onOpenFields={(sectionId) => {
+            if (sectionId === EXTRA_PAY_SECTION_ID) setExtra({ ...extra, isOpen: true });
+            fields.openAt(sectionId);
+          }}
+          onRestart={restart}
+        />
+      }
+      moves={guide.moves}
+      fields={fields}
+      finder={<PayslipFinder />}
+      isTapeOut={fields.isOpen || guide.isAnswered("salary") || guide.step !== "salary"}
+      tapeSummary={
+        isOwn
+          ? "Ver a conta inteira"
+          : `Ver o exemplo de quem ganha ${formatBRL(SALARY_DEFAULTS.monthlyGrossSalary)}`
+      }
       result={{
-        title: "Seu Salário Líquido",
+        title: isOwn ? "Seu Salário Líquido" : "Exemplo: Salário Líquido",
         value: formatBRL(result.monthlyNetSalary),
         description: "Salário líquido mensal",
         ...secondaryResult(result),
@@ -454,18 +527,14 @@ function SalarioLiquidoCalculator() {
             </div>
           </FormSection>
 
-          <FormEnd
-            onReset={() => {
-              setInput(SALARY_DEFAULTS);
-              setExtra(EXTRA_PAY_CLOSED);
-            }}
-          >
+          <FormEnd onReset={restart}>
             <ReferenceYearNotice />
           </FormEnd>
         </>
       }
       tape={
         <ResultTape
+          isFresh={guide.moves > 0}
           sections={[
             {
               title: "Detalhamento mensal",
@@ -605,11 +674,11 @@ function SalarioLiquidoCalculator() {
         </>
       }
     >
-      <SalaryTableSection monthlyGrossSalary={input.monthlyGrossSalary} />
-      <OvertimeTableSection monthlyGrossSalary={input.monthlyGrossSalary} />
+      <SalaryTableSection monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null} />
+      <OvertimeTableSection monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null} />
       <FAQSection items={FAQ} />
       <RelatedCalculators excludeSlug="salario-liquido" />
       <RelatedPosts slugs={relatedPostsFor("salario-liquido")} />
-    </CalculatorLayout>
+    </GuidedLayout>
   );
 }

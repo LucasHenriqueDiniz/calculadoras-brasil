@@ -83,7 +83,7 @@ export function SearchableSelectField({
                     <Check className={value === option.value ? undefined : "opacity-0"} />
                     <span className="min-w-0 flex-1 truncate">{option.label}</span>
                     {option.description ? (
-                      <span className="ml-auto text-[0.93rem] text-muted-foreground">
+                      <span className="ml-auto text-base text-muted-foreground">
                         {option.description}
                       </span>
                     ) : null}

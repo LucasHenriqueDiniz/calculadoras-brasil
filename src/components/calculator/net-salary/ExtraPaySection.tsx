@@ -13,7 +13,7 @@ import {
   type WorkSchedule,
 } from "@/lib/calculators/extra-pay";
 
-const SECTION_ID = "adicionais";
+export const EXTRA_PAY_SECTION_ID = "adicionais";
 
 const SCHEDULES: { value: WorkSchedule; label: string }[] = [
   { value: "42h", label: "42 horas por semana" },
@@ -46,7 +46,7 @@ export function ExtraPayKey({ isOpen, onToggle }: { isOpen: boolean; onToggle: (
       type="button"
       className="key key-mint justify-between text-left sm:col-span-2"
       aria-expanded={isOpen}
-      aria-controls={isOpen ? SECTION_ID : undefined}
+      aria-controls={isOpen ? EXTRA_PAY_SECTION_ID : undefined}
       onClick={onToggle}
     >
       {isOpen
@@ -68,7 +68,7 @@ export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
 
   return (
     <FormSection
-      id={SECTION_ID}
+      id={EXTRA_PAY_SECTION_ID}
       title="Hora extra e adicionais"
       description="Preencha só o que você recebe. As horas são as do mês inteiro."
     >

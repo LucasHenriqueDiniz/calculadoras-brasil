@@ -8,12 +8,12 @@ export interface Crumb {
   to?: string;
 }
 
-const LINK = "inline-flex min-h-11 items-center gap-1.5 rounded-lg hover:text-foreground";
+const LINK = "inline-flex min-h-12 items-center gap-1.5 rounded-lg hover:text-foreground";
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Trilha de navegação" className="min-w-0">
-      <ol className="flex items-center gap-1.5 text-[0.94rem] text-muted-foreground">
+      <ol className="flex items-center gap-1.5 text-base text-muted-foreground">
         <li className="flex shrink-0 items-center">
           <Link to="/" className={`${LINK} max-sm:-mx-3.5 max-sm:px-3.5`}>
             <Home className="size-4" aria-hidden />

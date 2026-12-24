@@ -24,7 +24,7 @@ export function CalculatorKey({
       <span className="min-w-0">
         <span className="block">{calculator.shortTitle}</span>
         {hasTagline ? (
-          <span className="mt-0.5 hidden text-[0.9rem] font-normal leading-snug text-lcd-soft sm:block">
+          <span className="mt-0.5 hidden text-base font-normal leading-snug text-lcd-soft sm:block">
             {calculator.tagline}
           </span>
         ) : null}

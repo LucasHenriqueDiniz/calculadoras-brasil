@@ -140,8 +140,9 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
-    font-size: 1.03125rem;
-    line-height: 1.55;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
   h1,

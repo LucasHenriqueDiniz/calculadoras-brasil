@@ -103,7 +103,7 @@ function HomeMachine({ examples }: { examples: Record<string, CalculatorExample>
           Quanto isso <span>realmente</span> custa por mês?
         </h1>
         <div key={shown.slug} className="home-example">
-          <p className="font-semibold">{shown.shortTitle}</p>
+          <p className="font-semibold">Exemplo: {shown.shortTitle}</p>
           <LcdValue value={example.value} />
           <p className="lcd-soft">{example.unit}, com os valores de exemplo</p>
           <dl className="lcd-rule home-example-lines">

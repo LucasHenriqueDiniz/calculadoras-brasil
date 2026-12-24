@@ -32,7 +32,7 @@ export const SEO_PAGES = [
   },
   {
     path: "/calculadora-conta-de-luz",
-    lastmod: "2026-12-23",
+    lastmod: "2026-12-24",
     changefreq: "monthly",
     priority: 0.9,
   },
