@@ -52,8 +52,19 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 - **The minimum wage as the base of hazard pay.** The STF's Súmula Vinculante 4 forbids it as an index
   and also forbids a court from replacing it, and TST's Súmula 228 is cancelled. CLT, art. 192, stands
   until a law or an agreement sets another base.
-- **One sixth.** Some lawyers argue that two days of rest double it. The Portaria says otherwise, and it
-  is the rule payrolls follow.
+- **One sixth.** With five days of work and two of rest, the old arithmetic (overtime ÷ working days ×
+  days of rest) would give two fifths, and some lawyers argue for it. The Portaria settles it the other
+  way: the two days are worth, together, what one was (art. 11, caput and § 1º), and the share is one
+  sixth (§ 7º). Neither the correction of 2026-11-25 nor the two later ordinances touch those
+  paragraphs. A court may still rule otherwise.
+
+## Is it settled?
+
+- The STF judged ADIs 8041, 8042, 8051 and 8052 on 2026-12-14 and 15, and kept 2026-12-16 as the start of
+  the 42 hours. ADI 8051 is the one against the decree and Portaria 2.041.
+- The STF's own note does not say what became of the two. An employers' association that read the vote
+  says they stand where compatible with the amendment, the one sixth among them. The ruling itself was
+  not read.
 
 ## Left out, and said on the page
 
@@ -75,9 +86,17 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 - `fetches/planalto-ec-141-2026.md`: primary.
 - `fetches/planalto-decreto-13173-2026.md`: primary.
 - `fetches/dou-portaria-mte-2041-2026.md`: primary.
+- `fetches/dou-portarias-mte-2141-2184-2026.md`: primary. What changed in Portaria 2.041 afterwards.
 - `fetches/planalto-clt-59-59a-73-192-193.md`: primary.
 - `fetches/tst-livro-de-sumulas.md`: primary.
 - `fetches/planalto-tax-and-transport-bases.md`: primary.
+- STF, on the ruling of 2026-12-15:
+  <https://noticias.stf.jus.br/postsnoticias/stf-tem-maioria-para-manter-inicio-da-jornada-5x2-nesta-quarta-feira-16/>.
+  On ADI 8051:
+  <https://noticias.stf.jus.br/postsnoticias/stf-requisita-informacoes-do-governo-federal-sobre-regulamentacao-da-escala-5x2/>.
+- Semesp, 2026-12-17, item 7, on the decree and the ordinances after the ruling:
+  <https://www.semesp.org.br/wp-content/uploads/2026/12/17122026-comunicado-stf-conclusao-julgamento-e-confirmacao-inicio-da-jornada-de-42-horas-em-1612-e-regras-de-transicao-da-ec-no-1412026-1.pdf>.
+  Secondary.
 - STF, Súmula Vinculante 4: <https://portal.stf.jus.br/jurisprudencia/sumariosumulas.asp?base=26&sumula=1195>.
 - ConJur, 2026-11-28, on art. 3º of the decree:
   <https://www.conjur.com.br/2026-nov-28/o-que-muda-na-escala-12x36-com-o-artigo-3o-do-decreto-no-13-173-2026/>.

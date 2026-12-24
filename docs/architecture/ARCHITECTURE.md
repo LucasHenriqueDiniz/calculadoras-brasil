@@ -168,7 +168,8 @@ _Context, decision, and what it rules out. Newest first. A superseded entry stay
 
 ### D11 — Overtime, night work, hazard pay and 12x36 live inside the net salary page
 
-**Status: accepted by the owner on 2026-12-24.** Google's numbers are read on 2027-03-31.
+**Status: accepted by the owner on 2026-12-24, live since that day.** Google's numbers are read on
+2027-03-31 (CALC-4).
 
 **Context.** The working week went from 44 to 42 hours on 2026-12-16 (Emenda Constitucional 141/2026),
 and with it the divisor of the hourly pay, from 220 to 210. Of eight overtime calculators opened on

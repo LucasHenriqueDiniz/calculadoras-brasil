@@ -200,9 +200,15 @@ function MetodologiaPage() {
         <p>
           Hora extra, adicional noturno e insalubridade somam ao salário antes do INSS e do imposto.
           A hora é o salário dividido por 210 na semana de 42 horas, em vigor desde 16 de dezembro
-          de 2026 (Decreto 13.173/2026, art. 5º). A insalubridade entra no valor da hora, e o
-          reflexo no descanso semanal é de um sexto (Portaria MTE 2.041/2026, art. 11, § 7º). Na
-          escala 12x36, o salário do mês já cobre o descanso e os feriados (CLT, art. 59-A).
+          de 2026 (Decreto 13.173/2026, art. 5º). A insalubridade é somada ao salário antes dessa
+          divisão: na hora extra, pela OJ 47 da SDI-1 do TST; no adicional noturno, porque ela conta
+          como salário para todos os efeitos (TST, Súmula 139).
+        </p>
+        <p>
+          O reflexo no descanso semanal é de um sexto do que a hora extra e o trabalho noturno
+          renderam. Os dois dias de descanso da lei nova valem, juntos, o que valia um, então a
+          fração não dobrou (Portaria MTE 2.041/2026, art. 11, §§ 1º e 7º). Na escala 12x36, o
+          salário do mês já cobre o descanso e os feriados da escala (CLT, art. 59-A).
         </p>
       </DocumentSection>
 
