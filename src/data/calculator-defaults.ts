@@ -2,6 +2,7 @@ import type { TaxFreeBenefitsInput } from "@/lib/calculators/beneficiosFiscais";
 import { ETHANOL_YIELD_PERCENT, type CarCostInput } from "@/lib/calculators/carCost";
 import type { CltVsPjInput } from "@/lib/calculators/cltVsPj";
 import type { ApplianceInput } from "@/lib/calculators/electricityBill";
+import { FULL_TIME_WEEK, MIN_NIGHT_PREMIUM, type ExtraPayInput } from "@/lib/calculators/extra-pay";
 import type { InssAutonomoInput } from "@/lib/calculators/inssAutonomo";
 import type { IrpfInput } from "@/lib/calculators/irpf";
 import type { LivingAloneInput } from "@/lib/calculators/livingAlone";
@@ -23,6 +24,19 @@ export const SALARY_DEFAULTS: NetSalaryInput = {
   monthlyMealAllowance: 0,
   monthlyTransportCost: 0,
   hasUnionDue: false,
+};
+
+/** What the extra pay section opens with: nothing extra yet, on the longest week the law allows. */
+export const EXTRA_PAY_DEFAULTS: ExtraPayInput = {
+  schedule: FULL_TIME_WEEK,
+  overtimeHours: 0,
+  doubleHours: 0,
+  nightHours: 0,
+  shifts: 15,
+  isNightShift: false,
+  nightPremium: MIN_NIGHT_PREMIUM,
+  hazardGrade: "none",
+  isHabitual: true,
 };
 
 export const PET_DEFAULTS: PetCostInput = {
