@@ -1,6 +1,7 @@
 /**
  * Net salary calculator.
- * Turns a gross salary into a net one, accounting for IRPF, INSS and union dues.
+ * Turns a gross salary into a net one, accounting for IRPF, INSS and union dues,
+ * and for what the month pays on top of the salary (`extra-pay.ts`).
  *
  * This module answers a MONTHLY question — what lands in the bank account this
  * month — so it computes the monthly withholding (IRRF) rather than the annual
@@ -21,6 +22,15 @@
  * The rules themselves live in `irpf-constants.ts`, alongside their sources.
  */
 
+import {
+  DIVISOR_BEFORE_EC_141,
+  FULL_TIME_WEEK,
+  HOURLY_DIVISORS,
+  MIN_NIGHT_PREMIUM,
+  calculateExtraPay,
+  type ExtraPayInput,
+  type ExtraPayResult,
+} from "./extra-pay";
 import { calculateEmployeeInss } from "./inss-constants";
 import { DEDUCTION_PER_DEPENDENT_MONTHLY, SIMPLIFIED_DEDUCTION_MONTHLY } from "./irpf-constants";
 import { monthlyIncomeTax, type MonthlyDeduction } from "./irpf-monthly";
@@ -29,6 +39,7 @@ import { roundToCentavos } from "./money";
 export type { MonthlyDeduction } from "./irpf-monthly";
 
 export interface NetSalaryInput {
+  /** The contract salary, before anything paid on top of it. */
   monthlyGrossSalary: number;
   dependants: number;
   /** Monthly contribution to a PGBL-type private pension plan: art. 4º, V. */
@@ -39,6 +50,8 @@ export interface NetSalaryInput {
   monthlyTransportCost: number;
   /** Whether the worker authorised the contribuição sindical (CLT, art. 579). */
   hasUnionDue: boolean;
+  /** Overtime, night work, hazard pay. Absent when the month has only the salary. */
+  extraPay?: ExtraPayInput;
 }
 
 /** Lei 7.418/1985, art. 4º, parágrafo único: the worker's share of the commute. */
@@ -61,7 +74,12 @@ export function transportEmployeeShare(monthlyGrossSalary: number, monthlyTransp
 
 export interface NetSalaryResult {
   monthlyGrossSalary: number;
-  annualGrossSalary: number;
+  /** What the month pays on top of the salary. Null when the input has none. */
+  extraPay: ExtraPayResult | null;
+  /** Salary plus extra pay: what INSS and income tax are charged on. */
+  monthlyGrossPay: number;
+  /** How much of the extra pay is left after the INSS and the income tax it brings. */
+  extraPayNet: number;
   inssWithheld: number;
   /** Art. 4º, III: R$ 189,59 per dependant. */
   dependantAllowance: number;
@@ -90,6 +108,8 @@ export interface NetSalaryResult {
    */
   unionDueInMarch: number;
   transportAllowanceDeduction: number;
+  /** What is left before the private pension takes its part. */
+  netBeforePension: number;
   monthlyNetSalary: number;
   annualNetSalary: number;
   nonTaxableBenefits: number;
@@ -99,18 +119,22 @@ export interface NetSalaryResult {
 
 export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
   const monthlyGrossSalary = Math.max(input.monthlyGrossSalary, 0);
-  const annualGrossSalary = monthlyGrossSalary * 12;
+
+  // 0. overtime, night and hazard pay are salary: both the INSS (Lei 8.212/1991, art. 28, I) and
+  //    the income tax (Lei 7.713/1988, art. 3º, §§ 1º and 4º) are charged on the sum.
+  const extraPay = input.extraPay ? calculateExtraPay(monthlyGrossSalary, input.extraPay) : null;
+  const monthlyGrossPay = monthlyGrossSalary + (extraPay?.total ?? 0);
 
   // 1. employee INSS: progressive per bracket and capped at the RGPS ceiling.
   //    Each rate applies only to the slice of the salary inside its bracket.
-  const inssWithheld = calculateEmployeeInss(monthlyGrossSalary);
+  const inssWithheld = calculateEmployeeInss(monthlyGrossPay);
 
   // 2. the monthly income tax: art. 4º's more beneficial route, the table, then
   //    the Lei 15.270/2025 reduction. Shared with the CLT vs PJ calculator.
   const dependantAllowance = Math.max(input.dependants, 0) * DEDUCTION_PER_DEPENDENT_MONTHLY;
   const privatePensionDeduction = Math.max(input.monthlyPrivatePension, 0);
   const tax = monthlyIncomeTax(
-    monthlyGrossSalary,
+    monthlyGrossPay,
     inssWithheld + dependantAllowance + privatePensionDeduction,
   );
   const {
@@ -126,7 +150,8 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
   // 3. the contribuição sindical: one day of a monthly salary, in March only
   const unionDueInMarch = input.hasUnionDue ? roundToCentavos(monthlyGrossSalary / 30) : 0;
 
-  // 4. the worker's share of the vale-transporte, deducted from the gross
+  // 4. the worker's share of the vale-transporte, on the contract salary alone: Decreto
+  //    10.854/2021, art. 114, I, leaves out "quaisquer adicionais ou vantagens"
   const transportAllowanceDeduction = transportEmployeeShare(
     monthlyGrossSalary,
     input.monthlyTransportCost,
@@ -134,10 +159,10 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
 
   // 5. net salary. The private pension may lower the tax, and always leaves the salary.
   const netBeforePension =
-    monthlyGrossSalary - inssWithheld - estimatedIrpfWithheld - transportAllowanceDeduction;
+    monthlyGrossPay - inssWithheld - estimatedIrpfWithheld - transportAllowanceDeduction;
   const monthlyNetSalary = Math.max(netBeforePension - privatePensionDeduction, 0);
   const privatePensionTaxSaving = roundToCentavos(
-    monthlyIncomeTax(monthlyGrossSalary, inssWithheld + dependantAllowance).withheld -
+    monthlyIncomeTax(monthlyGrossPay, inssWithheld + dependantAllowance).withheld -
       estimatedIrpfWithheld,
   );
 
@@ -145,11 +170,18 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
   const nonTaxableBenefits = Math.max(input.monthlyMealAllowance, 0);
 
   const effectiveIrpfRate =
-    monthlyGrossSalary > 0 ? (estimatedIrpfWithheld / monthlyGrossSalary) * 100 : 0;
+    monthlyGrossPay > 0 ? (estimatedIrpfWithheld / monthlyGrossPay) * 100 : 0;
+
+  // Before the pension, because the net stops at zero and would hide part of the difference.
+  const extraPayNet = extraPay
+    ? netBeforePension - calculateNetSalary({ ...input, extraPay: undefined }).netBeforePension
+    : 0;
 
   return {
     monthlyGrossSalary,
-    annualGrossSalary,
+    extraPay,
+    monthlyGrossPay,
+    extraPayNet,
     inssWithheld,
     dependantAllowance,
     privatePensionDeduction,
@@ -164,6 +196,7 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
     estimatedIrpfWithheld,
     unionDueInMarch,
     transportAllowanceDeduction,
+    netBeforePension,
     monthlyNetSalary,
     annualNetSalary: monthlyNetSalary * 12,
     nonTaxableBenefits,
@@ -221,6 +254,59 @@ export function buildNetSalaryTable(
       monthlyNetSalary: result.monthlyNetSalary,
       netShare:
         result.monthlyGrossSalary > 0 ? result.monthlyNetSalary / result.monthlyGrossSalary : 0,
+    };
+  });
+}
+
+/** One line of the page's overtime table: what an extra hour is worth at that salary. */
+export interface OvertimeTableRow {
+  monthlyGrossSalary: number;
+  /** The normal hour under the 44-hour week, for comparison. */
+  hourBefore: number;
+  hour: number;
+  overtimeHour: number;
+  doubleHour: number;
+  /** The overtime of the month, with its weekly rest. */
+  overtimeGross: number;
+  /** What is left of it after INSS and income tax. */
+  overtimeNet: number;
+}
+
+/** Built by the calculator, like the table above: `overtimeHours` a month at 50%, all habitual. */
+export function buildOvertimeTable(
+  grossSalaries: readonly number[],
+  overtimeHours: number,
+): OvertimeTableRow[] {
+  return grossSalaries.map((monthlyGrossSalary) => {
+    const { extraPay, extraPayNet } = calculateNetSalary({
+      monthlyGrossSalary,
+      dependants: 0,
+      monthlyPrivatePension: 0,
+      monthlyMealAllowance: 0,
+      monthlyTransportCost: 0,
+      hasUnionDue: false,
+      extraPay: {
+        schedule: FULL_TIME_WEEK,
+        overtimeHours,
+        doubleHours: 0,
+        nightHours: 0,
+        shifts: 0,
+        isNightShift: false,
+        nightPremium: MIN_NIGHT_PREMIUM,
+        hazardGrade: "none",
+        isHabitual: true,
+      },
+    });
+    const hour = monthlyGrossSalary / HOURLY_DIVISORS[FULL_TIME_WEEK];
+
+    return {
+      monthlyGrossSalary,
+      hourBefore: monthlyGrossSalary / DIVISOR_BEFORE_EC_141,
+      hour,
+      overtimeHour: hour * 1.5,
+      doubleHour: hour * 2,
+      overtimeGross: extraPay?.total ?? 0,
+      overtimeNet: extraPayNet,
     };
   });
 }

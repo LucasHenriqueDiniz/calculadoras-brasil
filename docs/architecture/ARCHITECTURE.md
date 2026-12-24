@@ -166,6 +166,32 @@ port contract here: both adapters return it, the client consumes it, and the dis
 
 _Context, decision, and what it rules out. Newest first. A superseded entry stays, marked._
 
+### D11 — Overtime, night work, hazard pay and 12x36 live inside the net salary page
+
+**Status: accepted by the owner on 2026-12-24, live since that day.** Google's numbers are read on
+2027-03-31 (CALC-4).
+
+**Context.** The working week went from 44 to 42 hours on 2026-12-16 (Emenda Constitucional 141/2026),
+and with it the divisor of the hourly pay, from 220 to 210. Of eight overtime calculators opened on
+2026-12-24, four still offered only 220. None of those that work out the night premium reached a net
+salary with hazard pay in it.
+
+**Decision.**
+1. The four go in as fields of `/calculadora-salario-liquido`. There is no page for any of them.
+2. They stay closed behind one key. A visitor who only wants the net salary goes through the same
+   fields as before, on the keypad too.
+3. With nothing extra, every result is the one from before, to the centavo. A test compares the two.
+4. The rules live in `extra-pay.ts`, and their sources in
+   `docs/research/2026-12-24-overtime-night-hazard-pay/research.md`.
+
+**Amends D8.** Its item 4 leaves the net salary page as it is. This is the exception. The head term is
+still not the target: the change aims at the questions about overtime, night shifts and hazard pay.
+
+**Rules out.**
+- A page per profession, per schedule or per kind of pay.
+- Adding money the law leaves to a collective agreement, such as the 12x36 hours above the average. The
+  page says how many they are and the visitor decides.
+
 ### D10 — The site is drawn as one calculator
 
 **Status: accepted by the owner and live since 2026-12-24.** D9 stays reserved for the reading of D8's

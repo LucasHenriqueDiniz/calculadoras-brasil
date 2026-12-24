@@ -315,6 +315,15 @@ try {
   assert.ok(salaryPage.includes("R$ 4.498,49"), "the R$ 5.000 row must show its net salary");
   assert.ok(salaryPage.includes("R$ 385,10"), "the R$ 6.000 row must show its withholding");
 
+  // The overtime table, with the R$ 3.000 row worked out by hand in
+  // tests/calculators/extra-pay.test.ts: R$ 14,29 an hour, and R$ 220,00 left of ten.
+  assert.ok(
+    salaryPage.includes("Quanto vale a hora extra com a semana de 42 horas"),
+    "the overtime table must be prerendered",
+  );
+  assert.ok(salaryPage.includes("R$ 14,29"), "the R$ 3.000 row must show its hour");
+  assert.ok(salaryPage.includes("R$ 220,00"), "the R$ 3.000 row must show what overtime leaves");
+
   // The CLT vs PJ break-even table, prerendered with the R$ 5.000 row the module
   // tests pin through buildBreakEvenTable.
   const cltVsPjPage = textContent(

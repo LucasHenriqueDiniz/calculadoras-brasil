@@ -5,20 +5,25 @@ import { CheckboxField, CurrencyInput, NumberInput } from "@/components/calculat
 import { OutOfHundred, type Part } from "@/components/calculator/HundredSquares";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
+import { ExtraPayKey, ExtraPaySection } from "@/components/calculator/net-salary/ExtraPaySection";
+import { extraPayRows, extraPayWarnings } from "@/components/calculator/net-salary/extraPayTape";
+import { OvertimeTableSection } from "@/components/calculator/net-salary/OvertimeTableSection";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
-import { SALARY_DEFAULTS } from "@/data/calculator-defaults";
+import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { Band, Prose } from "@/components/layout/Prose";
 import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
+import type { ExtraPayInput } from "@/lib/calculators/extra-pay";
 import { INSS_REFERENCE_YEAR, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import {
   buildNetSalaryTable,
   calculateNetSalary,
   simplifiedRouteCeiling,
   type NetSalaryInput,
+  type NetSalaryResult,
 } from "@/lib/calculators/salarioLiquido";
 import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
@@ -26,9 +31,9 @@ import { calculatorStructuredData } from "@/lib/structured-data";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
-const PAGE_TITLE = `Calculadora de Salário Líquido ${INSS_REFERENCE_YEAR}`;
+const PAGE_TITLE = `Calculadora de Salário Líquido ${INSS_REFERENCE_YEAR} com hora extra e noturno`;
 const PAGE_DESCRIPTION =
-  "Descubra quanto você realmente recebe. Calcule seu salário líquido descontando IRPF, INSS, sindicato e outros descontos automáticos.";
+  "Calcule o salário líquido com INSS e imposto de renda. Some hora extra, adicional noturno, insalubridade ou escala 12x36 e veja quanto chega ao bolso.";
 
 const SIMPLIFIED_CEILING = simplifiedRouteCeiling(0);
 
@@ -71,6 +76,21 @@ const FAQ: FAQItem[] = [
   {
     question: "O que é o desconto simplificado mensal?",
     answer: `É um desconto fixo de R$ 607,20 que a fonte pagadora pode usar no lugar das deduções legais (INSS, dependentes, previdência) quando ele for mais vantajoso para você, como prevê o art. 4º, § 2º, da Lei 9.250/1995. Em ${INSS_REFERENCE_YEAR} isso acontece, sem dependentes, para salários até cerca de R$ ${formatNumber(SIMPLIFIED_CEILING, 0)}: abaixo disso o INSS é menor que R$ 607,20. A calculadora aplica sozinha o que for mais vantajoso.`,
+  },
+  {
+    question: "Para a hora extra, o salário é dividido por 220, 210 ou 200?",
+    answer:
+      "Por 210, desde 16 de dezembro de 2026, para quem trabalha 42 horas por semana. Até o dia 15 era por 220. A partir de 16 de dezembro de 2027, com o limite de 40 horas, passa a ser por 200 (Decreto 13.173/2026, art. 5º). Quem já trabalha 40 horas ou menos usa um número menor, e vale o que for melhor para o empregado.",
+  },
+  {
+    question: "Quem trabalha 12x36 recebe adicional noturno depois das 5h?",
+    answer:
+      "Pela lei, não: o art. 59-A da CLT considera essas horas compensadas. Entre 22h e 5h o adicional continua devido. A convenção coletiva da categoria pode garantir mais.",
+  },
+  {
+    question: "A insalubridade é sobre o salário mínimo ou sobre o meu salário?",
+    answer:
+      "Sobre o salário mínimo: 10%, 20% ou 40%, conforme o grau (CLT, art. 192). Uma convenção coletiva pode usar uma base maior.",
   },
   {
     question: "O resultado da calculadora é garantido?",
@@ -119,8 +139,9 @@ function SalaryTableSection({ monthlyGrossSalary }: { monthlyGrossSalary: number
     >
       <p>
         A tabela abaixo foi calculada pela própria calculadora desta página, para quem não tem
-        dependentes, previdência complementar, vale-transporte nem contribuição sindical. Cada linha
-        é exatamente o que você veria digitando aquele salário bruto no formulário acima.
+        dependentes, previdência complementar, vale-transporte nem contribuição sindical, e sem hora
+        extra nem adicionais. Cada linha é exatamente o que você veria digitando aquele salário
+        bruto no formulário acima.
       </p>
 
       <ScrollRegion labelledBy="salario-liquido-table-caption">
@@ -272,12 +293,46 @@ export const Route = createFileRoute("/calculadora-salario-liquido")({
   component: SalarioLiquidoCalculator,
 });
 
+/** The second line of the display: what the visitor added last to the salary says most. */
+function secondaryResult(result: NetSalaryResult) {
+  if (result.extraPay && result.extraPay.total > 0) {
+    return {
+      secondaryLabel: "Parte que veio dos adicionais",
+      secondaryValue: formatBRL(result.extraPayNet),
+    };
+  }
+  if (result.nonTaxableBenefits > 0) {
+    return {
+      secondaryLabel: "Total com benefícios não tributáveis",
+      secondaryValue: formatBRL(result.totalMonthlyIncome),
+    };
+  }
+  return {
+    secondaryLabel: "Alíquota efetiva de IRPF",
+    secondaryValue: formatPercent(result.effectiveIrpfRate, 2),
+  };
+}
+
+interface ExtraPayState {
+  isOpen: boolean;
+  input: ExtraPayInput;
+}
+
+// Under a key of its own, so that the salary saved before this section existed is still read.
+const EXTRA_PAY_KEY = "calculadoras-brasil:salario-liquido:adicionais:v1";
+const EXTRA_PAY_CLOSED: ExtraPayState = { isOpen: false, input: EXTRA_PAY_DEFAULTS };
+
 function SalarioLiquidoCalculator() {
   const [input, setInput] = usePersistedState<NetSalaryInput>(
     "salario-liquido-input-v4",
     SALARY_DEFAULTS,
   );
-  const result = useMemo(() => calculateNetSalary(input), [input]);
+  const [extra, setExtra] = usePersistedState<ExtraPayState>(EXTRA_PAY_KEY, EXTRA_PAY_CLOSED);
+  const result = useMemo(
+    () => calculateNetSalary({ ...input, extraPay: extra.isOpen ? extra.input : undefined }),
+    [input, extra],
+  );
+  const extraPay = result.extraPay && result.extraPay.total > 0 ? result.extraPay : null;
 
   const parts: Part[] = [
     {
@@ -315,14 +370,7 @@ function SalarioLiquidoCalculator() {
         title: "Seu Salário Líquido",
         value: formatBRL(result.monthlyNetSalary),
         description: "Salário líquido mensal",
-        secondaryLabel:
-          result.nonTaxableBenefits > 0
-            ? "Total com benefícios não tributáveis"
-            : "Alíquota efetiva de IRPF",
-        secondaryValue:
-          result.nonTaxableBenefits > 0
-            ? formatBRL(result.totalMonthlyIncome)
-            : formatPercent(result.effectiveIrpfRate, 2),
+        ...secondaryResult(result),
       }}
       form={
         <>
@@ -347,7 +395,18 @@ function SalarioLiquidoCalculator() {
               hasStepper
               hint="Filhos até 21 anos (ou 24 se estudante), cônjuge, pais"
             />
+            <ExtraPayKey
+              isOpen={extra.isOpen}
+              onToggle={() => setExtra({ ...extra, isOpen: !extra.isOpen })}
+            />
           </FormSection>
+
+          {extra.isOpen ? (
+            <ExtraPaySection
+              input={extra.input}
+              onChange={(changed) => setExtra({ ...extra, input: changed })}
+            />
+          ) : null}
 
           <FormSection
             title="Deduções da retenção mensal (opcional)"
@@ -395,7 +454,12 @@ function SalarioLiquidoCalculator() {
             </div>
           </FormSection>
 
-          <FormEnd onReset={() => setInput(SALARY_DEFAULTS)}>
+          <FormEnd
+            onReset={() => {
+              setInput(SALARY_DEFAULTS);
+              setExtra(EXTRA_PAY_CLOSED);
+            }}
+          >
             <ReferenceYearNotice />
           </FormEnd>
         </>
@@ -410,6 +474,16 @@ function SalarioLiquidoCalculator() {
                   label: "Salário bruto",
                   value: formatBRL(result.monthlyGrossSalary),
                 },
+                ...(extraPay
+                  ? [
+                      ...extraPayRows(result.monthlyGrossSalary, extra.input, extraPay),
+                      {
+                        label: "Bruto do mês",
+                        value: formatBRL(result.monthlyGrossPay),
+                        isFinal: true,
+                      },
+                    ]
+                  : []),
                 {
                   label: "Desconto INSS (7,5% a 14%)",
                   value: `- ${formatBRL(result.inssWithheld)}`,
@@ -456,6 +530,15 @@ function SalarioLiquidoCalculator() {
                   value: formatBRL(result.monthlyNetSalary),
                   isFinal: true,
                 },
+                ...(extraPay
+                  ? [
+                      {
+                        label: "Parte que veio dos adicionais",
+                        value: formatBRL(result.extraPayNet),
+                        subtext: `Eles somaram ${formatBRL(extraPay.total)} ao bruto. A diferença foi para INSS e imposto de renda.`,
+                      },
+                    ]
+                  : []),
                 ...(result.unionDueInMarch > 0
                   ? [
                       {
@@ -479,17 +562,18 @@ function SalarioLiquidoCalculator() {
               ],
             },
           ]}
-          warnings={
-            result.privatePensionExceedsSalary
+          warnings={[
+            ...(result.privatePensionExceedsSalary
               ? [
                   "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
                 ]
-              : []
-          }
+              : []),
+            ...(result.extraPay ? extraPayWarnings(extra.input, result.extraPay) : []),
+          ]}
           copyText={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`}
           share={{
             title: `Meu salário líquido ${INSS_REFERENCE_YEAR}`,
-            text: `Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossSalary)})`,
+            text: `Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossPay)})`,
           }}
         />
       }
@@ -522,6 +606,7 @@ function SalarioLiquidoCalculator() {
       }
     >
       <SalaryTableSection monthlyGrossSalary={input.monthlyGrossSalary} />
+      <OvertimeTableSection monthlyGrossSalary={input.monthlyGrossSalary} />
       <FAQSection items={FAQ} />
       <RelatedCalculators excludeSlug="salario-liquido" />
       <RelatedPosts slugs={relatedPostsFor("salario-liquido")} />
