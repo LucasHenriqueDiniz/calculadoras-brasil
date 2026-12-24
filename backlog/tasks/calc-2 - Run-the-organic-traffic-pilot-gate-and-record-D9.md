@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@lucas'
 created_date: '2026-12-18T11:43:04Z'
-updated_date: '2026-12-18T11:43:59Z'
+updated_date: '2026-12-24T13:42:40Z'
 due_date: '2026-12-26'
 labels:
   - search-console
@@ -29,3 +29,9 @@ Day 42 of the tariff pilot is 2026-12-26 (day 0 is slice 4's deploy, 2026-11-14)
 - [ ] #2 D9 is at the top of the decisions in ARCHITECTURE.md, citing its row and indexed N/11, impressions M, clicks K, best position P
 - [ ] #3 The owner approved D9
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The redesign (D10, #86) went live on 2026-12-24, day 40. Read days 14-39 (2026-11-28 to 2026-12-23) as well as 14-42; if they fall in different rows, D9 records both and the owner picks. The bars do not move. Details at the end of the slice-06 plan.
+<!-- SECTION:NOTES:END -->

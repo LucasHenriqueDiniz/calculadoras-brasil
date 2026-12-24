@@ -93,3 +93,23 @@ The third declined URL is `/blog/despesas-dedutiveis-autonomo` (last crawl 2026-
 pilot.
 
 D9 is not written today; it waits for day 42 (2026-12-29 run).
+
+## The redesign landed on day 40 — 2026-12-24
+
+D10 (#86) went live on 2026-12-24, two days before day 42. It changed the look of all 37 pages, the
+ten distributor pages and `/tarifa-de-energia` among them. Titles, descriptions, canonicals, JSON-LD,
+addresses, header and footer links and `lastmod` stayed as they were, with two exceptions: the home
+page gained a section that links the calculators by situation, and `/calculadora-custo-mudanca` had
+its table corrected and its date moved.
+
+The bars above do not move. The reading does one thing more, so that the redesign is neither credited
+nor blamed for the pilot:
+
+- `sitestats gsc` over days 14 to 39 (2026-11-28 to 2026-12-23) as well as 14 to 42. Days 14 to 39 are
+  the pilot alone. If the two windows fall in different rows of the table, D9 records both and
+  the owner picks; the first one is three days shorter.
+- `sitestats inspect` gives the last crawl of each URL. A page whose state changed and that Google
+  read after 2026-12-24 was judged with the new look.
+
+What the redesign itself did to the traffic is a separate question, for a window that starts on
+2026-12-25. Christmas and New Year fall inside it, so it is not compared with the days just before.

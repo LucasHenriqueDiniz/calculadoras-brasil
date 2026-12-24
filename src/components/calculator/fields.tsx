@@ -78,6 +78,7 @@ export function DecimalInput({
     prefix,
     suffix,
     text: field.text,
+    isWritten: field.isWritten,
     isDisabled: isLoading,
     enter: field.enter,
     leave: field.leave,
@@ -86,6 +87,7 @@ export function DecimalInput({
   function move(direction: 1 | -1) {
     // Six decimals: enough for any step here, and it drops the tail 9.7 + 0.1 leaves in binary.
     field.enter(printDecimal(Number(Math.max(0, value + direction * (step ?? 1)).toFixed(6))));
+    field.leave();
   }
   function onKeyDown(event: KeyboardEvent) {
     if (step === undefined || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;

@@ -49,7 +49,7 @@ const LAST_FIELD: KeyFace = {
   tone: "sun",
 };
 
-/** The element the last "next" key scrolls to. */
+/** Where a calculator shows its result. The last "next" key scrolls there. */
 export const RESULT_ID = "resultado";
 
 const PRESS_MS = 110;
@@ -60,7 +60,7 @@ function keyName(pressed: string): string {
   return pressed === "." ? "," : pressed;
 }
 
-function Keys() {
+function Keys({ resultId = RESULT_ID }: { resultId?: string }) {
   const store = useKeypad();
   const { position, count } = useKeypadSnapshot();
   const isLast = count > 0 && position === count;
@@ -70,7 +70,7 @@ function Keys() {
     if (key !== "next") return store.press(key);
     if (store.move(1)) return;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    document.getElementById(RESULT_ID)?.scrollIntoView({ block: "start" });
+    document.getElementById(resultId)?.scrollIntoView({ block: "start" });
   }
 
   return (
@@ -121,7 +121,7 @@ export function Keypad() {
  * The same keys at the bottom of the screen, where the phone's own keyboard would open. Only a touch
  * screen gets them: in the prerendered page they would repeat the machine's sixteen keys.
  */
-function DockedKeypad() {
+function DockedKeypad({ resultId }: { resultId: string }) {
   const store = useKeypad();
   const { active, position, count, isDocked, replacesKeyboard } = useKeypadSnapshot();
 
@@ -162,7 +162,7 @@ function DockedKeypad() {
           Pronto
         </button>
       </div>
-      <Keys />
+      <Keys resultId={resultId} />
     </div>
   );
 }
@@ -171,14 +171,24 @@ function isTouchFirst(): boolean {
   return window.matchMedia("(pointer: coarse)").matches;
 }
 
-const isNumericField = (target: EventTarget | null) =>
-  target instanceof HTMLInputElement && target.dataset.keypadField !== undefined;
+/** A numeric field of this keypad, and not of another one inside it. */
+const isFieldOf = (root: Element | null, target: EventTarget | null): target is HTMLInputElement =>
+  target instanceof HTMLInputElement &&
+  target.dataset.keypadField !== undefined &&
+  target.closest("[data-keypad-root]") === root;
+
+interface KeypadProviderProps {
+  children: ReactNode;
+  /** The element the last "next" key scrolls to. */
+  resultId?: string;
+}
 
 /**
  * Gives the numeric fields inside it one keypad: on the machine for a mouse, and docked at the
  * bottom of a touch screen, where it replaces the phone's keyboard and leaves the result in sight.
+ * One inside another keeps its fields to itself, as the converter on the electricity page does.
  */
-export function KeypadProvider({ children }: { children: ReactNode }) {
+export function KeypadProvider({ children, resultId = RESULT_ID }: KeypadProviderProps) {
   const [store] = useState(createKeypadStore);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -189,7 +199,7 @@ export function KeypadProvider({ children }: { children: ReactNode }) {
     const root = rootRef.current;
     if (!root) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!isNumericField(event.target)) return;
+      if (!isFieldOf(root, event.target)) return;
       const face = root.querySelector(`.keypad [data-key="${CSS.escape(keyName(event.key))}"]`);
       if (!face) return;
       face.classList.add("is-pressed");
@@ -200,7 +210,7 @@ export function KeypadProvider({ children }: { children: ReactNode }) {
   }, []);
 
   function onFocus(event: FocusEvent) {
-    if (!isNumericField(event.target)) return;
+    if (!isFieldOf(rootRef.current, event.target)) return;
     store.dock(true);
     if (store.read().replacesKeyboard) {
       const input = event.target;
@@ -208,14 +218,15 @@ export function KeypadProvider({ children }: { children: ReactNode }) {
     }
   }
   function onBlur(event: FocusEvent) {
-    if (isNumericField(event.target) && !isNumericField(event.relatedTarget)) store.dock(false);
+    const root = rootRef.current;
+    if (isFieldOf(root, event.target) && !isFieldOf(root, event.relatedTarget)) store.dock(false);
   }
 
   return (
     <KeypadContext value={store}>
-      <div ref={rootRef} onFocus={onFocus} onBlur={onBlur}>
+      <div ref={rootRef} data-keypad-root="" onFocus={onFocus} onBlur={onBlur}>
         {children}
-        <DockedKeypad />
+        <DockedKeypad resultId={resultId} />
       </div>
     </KeypadContext>
   );

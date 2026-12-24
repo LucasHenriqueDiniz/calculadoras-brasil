@@ -53,7 +53,8 @@ export function useDecimalField(
 ) {
   const [typed, setTyped] = useState<TypedNumber | null>(null);
   const [isFocused, setIsFocused] = useState(false);
-  const text = textInProgress(typed, value) ?? printDecimal(value);
+  const written = textInProgress(typed, value);
+  const text = written ?? printDecimal(value);
 
   function enter(raw: string) {
     const next = readDecimal(raw, min, max);
@@ -63,6 +64,8 @@ export function useDecimalField(
 
   return {
     text,
+    /** The text is the visitor's, still being written, and not the form's own value. */
+    isWritten: written !== null,
     enter,
     leave: () => setTyped(null),
     input: {

@@ -52,6 +52,5 @@ export function useKeypadField(field: Omit<KeypadField, "input">) {
         if (document.activeElement === input) input.select();
       });
     },
-    onInput: () => store.typed(id),
   };
 }

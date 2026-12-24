@@ -168,8 +168,9 @@ _Context, decision, and what it rules out. Newest first. A superseded entry stay
 
 ### D10 — The site is drawn as one calculator
 
-**Status: proposed 2026-12-23.** Binding when the owner merges the PR that adds it. D9 stays reserved
-for the reading of D8's pilot.
+**Status: accepted by the owner and live since 2026-12-24.** D9 stays reserved for the reading of D8's
+pilot, which has to tell this change apart: see the note in
+`docs/plans/organic-traffic/slice-06-pilot-gate.md`.
 
 **Context.** The owner chose this direction over the current look and one alternative, both drawn for
 this site. The old look was the default of its component library: a white card for each thing, with

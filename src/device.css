@@ -155,10 +155,6 @@
   --edge: var(--sun-edge);
   --shine: #ffffff90;
 }
-.key-red {
-  --face: #ffd9cd;
-  --edge: #d6907c;
-}
 /* No body of its own until it is pressed, for an action that should not compete. */
 .key-flat {
   --edge: transparent;

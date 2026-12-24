@@ -6,6 +6,8 @@ export interface KeypadField {
   label: string;
   /** What the field holds, without separators between thousands. */
   text: string;
+  /** The visitor is writing this text. If not, the next digit starts a new number. */
+  isWritten: boolean;
   prefix?: string;
   suffix?: string;
   isDisabled?: boolean;
@@ -53,15 +55,17 @@ export function createKeypadStore() {
   const listeners = new Set<() => void>();
   let snapshot = EMPTY;
   let activeId: string | null = null;
-  let isFresh = true;
   let isStarted = false;
 
-  /** Fields come and go (a new appliance, the flex mode), so the order is the page's own. */
+  /**
+   * Fields come and go (a new appliance, the flex mode), so the order is the page's own. A field
+   * waiting for a public price keeps its place: the keys would otherwise write in the next one.
+   */
   function inOrder(): KeypadField[] {
     return [...fields.values()]
       .flatMap((field) => {
         const input = field.input();
-        return input && !field.isDisabled ? [{ field, input }] : [];
+        return input ? [{ field, input }] : [];
       })
       .sort((a, b) =>
         a.input.compareDocumentPosition(b.input) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
@@ -97,9 +101,8 @@ export function createKeypadStore() {
   const active = () => (activeId === null ? undefined : fields.get(activeId));
 
   function choose(id: string) {
-    if (id !== activeId) active()?.leave();
+    active()?.leave();
     activeId = id;
-    isFresh = true;
     publish();
   }
 
@@ -126,20 +129,19 @@ export function createKeypadStore() {
     },
 
     choose,
-    /** The visitor typed in the field on another keyboard: the next key adds to that text. */
-    typed(id: string) {
-      if (id === activeId) isFresh = false;
-    },
+    /** Ends the number being written, so that the next digit starts another. */
+    leave: () => active()?.leave(),
     press(key: WritingKey) {
       const field = active();
-      if (!field) return;
-      field.enter(pressKey(field.text, key, isFresh));
-      isFresh = false;
+      if (!field || field.isDisabled) return;
+      field.enter(pressKey(field.text, key, !field.isWritten));
     },
     /** Goes to the next field, or the previous one. False when there is none on that side. */
     move(step: 1 | -1): boolean {
       const list = inOrder();
-      const target = list[list.findIndex(({ id }) => id === activeId) + step];
+      const from = list.findIndex(({ id }) => id === activeId);
+      const ahead = step === 1 ? list.slice(from + 1) : list.slice(0, from).reverse();
+      const target = ahead.find(({ isDisabled }) => !isDisabled);
       if (!target) return false;
       // With the cursor in a field, the cursor moves too, and the focus event does the choosing.
       if (snapshot.isDocked || document.activeElement === active()?.input()) {

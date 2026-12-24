@@ -166,7 +166,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <a
         href="#conteudo"
-        className="key key-sun sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
+        className="key key-sun sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-4 focus:py-1.5"
       >
         Pular para o conteúdo
       </a>

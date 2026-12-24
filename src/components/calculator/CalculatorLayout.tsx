@@ -6,6 +6,7 @@ import { Machine } from "@/components/layout/Machine";
 import { formatLongDate } from "@/lib/format";
 import { lastmodFor } from "@/lib/seo-pages";
 import { ResetButton } from "./actions";
+import { useKeypad } from "./keypad/context";
 import { Keypad, KeypadProvider, RESULT_ID } from "./keypad/Keypad";
 import { ResultBar, ResultDisplay, type MainResult } from "./ResultDisplay";
 
@@ -117,11 +118,16 @@ export function FormSection({ title, description, children }: FormSectionProps) 
 
 /** After the last section: what the form as a whole needs said, and the key that starts it over. */
 export function FormEnd({ onReset, children }: { onReset: () => void; children?: ReactNode }) {
+  const keypad = useKeypad();
+  function reset() {
+    keypad.leave();
+    onReset();
+  }
   return (
     <div className="grid gap-4 pb-1">
       {children}
       <div>
-        <ResetButton onReset={onReset} />
+        <ResetButton onReset={reset} />
       </div>
     </div>
   );

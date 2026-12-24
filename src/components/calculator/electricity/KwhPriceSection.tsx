@@ -18,6 +18,7 @@ import { kwh } from "./typicalUse";
 const MEDIAN_TARIFF = ANEEL_TARIFF_SUMMARY.medianKwh;
 const MEDIAN_DATE = formatLongDate(ANEEL_TARIFF_SUMMARY.referenceDate);
 const DEFAULT_KWH = 100;
+const CONVERTED_ID = "consumo-em-reais";
 
 /** A tariff with the decimals it has, up to ANEEL's five: at R$ 0,80 the rows would not add up. */
 const perKwh = (value: number) =>
@@ -43,7 +44,7 @@ export function KwhPriceSection({ tariff, isBeforeTaxes }: KwhPriceSectionProps)
         {perKwh(EXAMPLE_TARIFF)} por kWh custam {formatBRL(kwhToReais(DEFAULT_KWH, EXAMPLE_TARIFF))}
         .
       </p>
-      <KeypadProvider>
+      <KeypadProvider resultId={CONVERTED_ID}>
         <div className="wide helper items-end sm:grid-cols-2">
           <NumberInput
             label="Consumo"
@@ -53,7 +54,7 @@ export function KwhPriceSection({ tariff, isBeforeTaxes }: KwhPriceSectionProps)
             onChange={setConsumption}
             hint={`Conta com a tarifa do formulário acima, ${perKwh(tariff)} por kWh${isBeforeTaxes ? ", sem impostos" : ""}.`}
           />
-          <output className="lcd [--lcd-size:2rem]">
+          <output id={CONVERTED_ID} className="lcd scroll-mt-4 [--lcd-size:2rem]">
             <span className="lcd-soft">
               {kwh(consumption)} custam{isBeforeTaxes ? ", sem impostos" : ""}
             </span>
