@@ -48,8 +48,8 @@ function net(
 describe("calculateExtraPay — the hour", () => {
   it("divides the salary by 210 in the 42-hour week and by 200 in the 40-hour one", () => {
     // Decreto 13.173/2026, art. 5º. R$ 3.150 is a round R$ 15 an hour at 210.
-    expect(calculateExtraPay(3150, extra({ schedule: "42h" })).salaryHour).toBe(15);
-    expect(calculateExtraPay(3000, extra({ schedule: "40h" })).salaryHour).toBe(15);
+    expect(calculateExtraPay(3150, extra({ schedule: "42h" })).baseHour).toBe(15);
+    expect(calculateExtraPay(3000, extra({ schedule: "40h" })).baseHour).toBe(15);
   });
 
   it("keeps every divisor at five times the weekly hours", () => {

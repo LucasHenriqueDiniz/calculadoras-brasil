@@ -83,8 +83,6 @@ export interface ExtraPayInput {
 
 export interface ExtraPayResult {
   divisor: number;
-  /** The contract salary's hour, before any addition. */
-  salaryHour: number;
   /** The hour that overtime and night work are paid on: salary plus hazard pay. */
   baseHour: number;
   hazardPay: number;
@@ -145,7 +143,6 @@ export function calculateExtraPay(
 
   return {
     divisor,
-    salaryHour: salary / divisor,
     baseHour,
     hazardPay,
     overtimePay,
