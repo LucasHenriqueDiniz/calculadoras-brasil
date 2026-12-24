@@ -27,8 +27,8 @@ describe("discountsInWords", () => {
     plain(discountsInWords(calculateNetSalary({ ...SALARY_DEFAULTS, ...changes })));
 
   it("names only what was taken", () => {
-    // INSS of R$ 2.500: 7,5% of 1.621,00 + 9% of 879,00 = 121,58 + 79,11.
-    expect(say({ monthlyGrossSalary: 2500 })).toBe("De R$ 2.500,00 saem R$ 200,68 de INSS.");
+    // INSS of R$ 2.500: 7,5% of 1.621,00 + 9% of 879,00 = 121,575 + 79,11.
+    expect(say({ monthlyGrossSalary: 2500 })).toBe("De R$ 2.500,00 saem R$ 200,69 de INSS.");
     expect(say({ monthlyGrossSalary: 6000 })).toMatch(
       /^De R\$ 6\.000,00 saem R\$ [\d.,]+ de INSS e R\$ 385,10 de IRPF\.$/,
     );

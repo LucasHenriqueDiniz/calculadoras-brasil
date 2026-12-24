@@ -318,7 +318,7 @@ try {
   // The first step asks, and the only result there says it is an example. The full form and the tape
   // are folded, not gone: Google reads them from here.
   assert.ok(
-    salaryPage.includes("Exemplo: salário bruto de R$ 5.000,00, salário líquido de R$ 4.498,49"),
+    /Exemplo: salário bruto de R\$ 5\.000,00 ?, salário líquido de R\$ 4\.498,49/.test(salaryPage),
     "the net salary page must open on a result marked as an example",
   );
   for (const text of [

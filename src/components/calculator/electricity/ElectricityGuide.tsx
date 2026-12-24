@@ -18,7 +18,7 @@ import {
   type ApplianceInput,
   type ElectricityResult,
 } from "@/lib/calculators/electricityBill";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatBRL, formatNumber, formatPlain } from "@/lib/format";
 import { BRAZILIAN_STATES } from "@/lib/public-data/states";
 import type { EnergyDistributorOption } from "@/lib/public-data/types";
 import { ApplianceDrawing } from "./ApplianceDrawing";
@@ -626,7 +626,7 @@ function ApplianceKeyRow({
             </div>
           )}
           <button type="button" className="key" onClick={onEditWatts}>
-            <Pencil aria-hidden /> Potência: {row.watts.toLocaleString("pt-BR")} W
+            <Pencil aria-hidden /> Potência: {formatPlain(row.watts)} W
           </button>
           <div className="ask-pair">
             <button type="button" className="key" onClick={onRemove}>

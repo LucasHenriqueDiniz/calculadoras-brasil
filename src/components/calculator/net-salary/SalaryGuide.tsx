@@ -19,7 +19,7 @@ import {
   type NetSalaryInput,
   type NetSalaryResult,
 } from "@/lib/calculators/salarioLiquido";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatBRL, formatPlain } from "@/lib/format";
 import { SALARY_STEPS, discountsInWords, type SalaryStep } from "./salarySteps";
 
 const NEXT_KEY: Partial<Record<SalaryStep, string>> = {
@@ -327,7 +327,7 @@ export function SalaryGuide({
           />
           <AnswerKey
             label="Hora extra"
-            value={overtimeHours > 0 ? `${formatNumber(overtimeHours)} horas` : "Não fiz"}
+            value={overtimeHours > 0 ? `${formatPlain(overtimeHours)} horas` : "Não fiz"}
             onChange={() => go("overtime")}
           />
           <SeeTapeKey />

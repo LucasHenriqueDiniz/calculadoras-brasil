@@ -69,3 +69,8 @@ export function parseBRNumber(raw: string): number {
   const n = Number(cleaned);
   return Number.isFinite(n) ? n : 0;
 }
+
+/** 10 as "10", 7.25 as "7,25": a count or a measure as someone would write it. */
+export function formatPlain(value: number): string {
+  return value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+}

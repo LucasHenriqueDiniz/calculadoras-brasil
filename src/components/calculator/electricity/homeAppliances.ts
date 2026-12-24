@@ -1,4 +1,5 @@
 import { APPLIANCE_PRESETS, type ApplianceInput } from "@/lib/calculators/electricityBill";
+import { formatPlain } from "@/lib/format";
 
 /** An answer to "how long is it on", as one key. */
 export interface UseOption {
@@ -243,6 +244,6 @@ export function useInWords(row: ApplianceInput): string {
     option?.label ??
     (row.hoursPerDay === 24 && row.daysPerMonth >= 30
       ? "O dia todo"
-      : `${row.hoursPerDay.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h por dia, ${row.daysPerMonth} dias`);
+      : `${formatPlain(row.hoursPerDay)} h por dia, ${row.daysPerMonth} dias`);
   return row.quantity > 1 ? `${row.quantity} aparelhos, ${time}` : time;
 }

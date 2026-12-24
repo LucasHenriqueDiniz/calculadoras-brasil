@@ -34,7 +34,7 @@ import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { distributorName, distributorOption } from "@/data/distributor-names";
 import { distributorPageByAgent } from "@/data/distributor-pages";
 import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatBRL, formatNumber, formatPlain } from "@/lib/format";
 import {
   APPLIANCE_PRESETS,
   EXAMPLE_TARIFF,
@@ -251,7 +251,7 @@ function ApplianceRow({
             <span>{a.name}</span>
             <b>{formatBRL(kwhPerMonth * tariff)}/mês</b>
             <small>
-              {formatNumber(a.watts)} W, {formatNumber(a.hoursPerDay, 2)} h/dia, {a.daysPerMonth}{" "}
+              {formatPlain(a.watts)} W, {formatPlain(a.hoursPerDay)} h/dia, {a.daysPerMonth}{" "}
               dias/mês{a.quantity > 1 ? `, ${a.quantity} aparelhos` : null}
             </small>
           </span>
