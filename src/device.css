@@ -576,7 +576,7 @@ body:has(.keypad-dock[data-open]) {
   line-height: 1.3;
 }
 .ask h2 {
-  font-size: min(1.62rem, 13cqi);
+  font-size: max(1.25rem, min(1.62rem, 13cqi));
   line-height: 1.12;
   hyphens: auto;
   hyphenate-limit-chars: 12 5 4;
@@ -1641,6 +1641,11 @@ summary.key::-webkit-details-marker {
   font-weight: 700;
   letter-spacing: -0.02em;
   text-wrap: balance;
+}
+.fold > summary > :first-child {
+  min-width: 0;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 4;
 }
 .fold > summary > svg {
   width: 22px;
