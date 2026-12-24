@@ -132,6 +132,17 @@ describe("calculateExtraPay — 12x36", () => {
     expect(result.total).toBe(360);
   });
 
+  it("adds the weekly rest of overtime done outside the schedule, and not of the night", () => {
+    // 20 h × R$ 22,50 = R$ 450,00; ÷ 6 = R$ 75,00. The R$ 360,00 of the night earns none.
+    const result = calculateExtraPay(
+      3150,
+      extra({ schedule: "12x36", isNightShift: true, overtimeHours: 20 }),
+    );
+    expect(result.nightPay).toBe(360);
+    expect(result.weeklyRestPay).toBe(75);
+    expect(result.total).toBe(885);
+  });
+
   it("pays no premium for day shifts", () => {
     expect(calculateExtraPay(3150, extra({ schedule: "12x36" })).total).toBe(0);
   });
@@ -251,6 +262,17 @@ describe("calculateNetSalary — with extra pay (2026)", () => {
     expect(result.inssWithheld).toBeCloseTo(988.0914, 4);
     expect(result.estimatedIrpfWithheld).toBeCloseTo(1284.72, 2);
     expect(result.monthlyNetSalary).toBeCloseTo(6691.4486, 4);
+  });
+
+  it("does not hide part of the extra pay behind a pension the salary could not cover", () => {
+    // The nurse above with R$ 2.400 of PGBL: 581,4188 again, though the salary alone falls short.
+    const result = net(
+      2500,
+      { schedule: "12x36", isNightShift: true, hazardGrade: "medium" },
+      { monthlyPrivatePension: 2400 },
+    );
+    expect(result.monthlyNetSalary).toBeCloseTo(480.7338, 4);
+    expect(result.extraPayNet).toBeCloseTo(581.4188, 4);
   });
 
   it("keeps the vale-transporte and the union due on the contract salary", () => {

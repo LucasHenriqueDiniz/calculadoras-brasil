@@ -109,6 +109,8 @@ export interface NetSalaryResult {
    */
   unionDueInMarch: number;
   transportAllowanceDeduction: number;
+  /** What is left before the private pension takes its part. */
+  netBeforePension: number;
   monthlyNetSalary: number;
   annualNetSalary: number;
   nonTaxableBenefits: number;
@@ -172,8 +174,9 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
   const effectiveIrpfRate =
     monthlyGrossPay > 0 ? (estimatedIrpfWithheld / monthlyGrossPay) * 100 : 0;
 
+  // Before the pension, because the net stops at zero and would hide part of the difference.
   const extraPayNet = extraPay
-    ? monthlyNetSalary - calculateNetSalary({ ...input, extraPay: undefined }).monthlyNetSalary
+    ? netBeforePension - calculateNetSalary({ ...input, extraPay: undefined }).netBeforePension
     : 0;
 
   return {
@@ -196,6 +199,7 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
     estimatedIrpfWithheld,
     unionDueInMarch,
     transportAllowanceDeduction,
+    netBeforePension,
     monthlyNetSalary,
     annualNetSalary: monthlyNetSalary * 12,
     nonTaxableBenefits,

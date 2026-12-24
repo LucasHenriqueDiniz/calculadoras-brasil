@@ -101,7 +101,11 @@ export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
         max={200}
         value={input.doubleHours}
         onChange={(value) => change({ doubleHours: value })}
-        hint="Pagas em dobro. Não conte as que viraram folga."
+        hint={
+          isShiftWork
+            ? "Só fora da sua escala. O feriado dentro dela já está no salário."
+            : "Pagas em dobro. Não conte as que viraram folga."
+        }
       />
       {isShiftWork ? (
         <>
@@ -139,15 +143,17 @@ export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
           hint={`O mínimo é ${MIN_NIGHT_PREMIUM}%. Sua convenção pode pagar mais.`}
         />
       ) : null}
-      {isShiftWork ? null : (
-        <div className="sm:col-span-2">
-          <CheckboxField
-            label="Isso acontece com frequência: somar o reflexo no descanso semanal (DSR)"
-            checked={input.isHabitual}
-            onChange={(isHabitual) => change({ isHabitual })}
-          />
-        </div>
-      )}
+      <div className="sm:col-span-2">
+        <CheckboxField
+          label={
+            isShiftWork
+              ? "Faço hora extra com frequência: somar o reflexo no descanso semanal (DSR)"
+              : "Isso acontece com frequência: somar o reflexo no descanso semanal (DSR)"
+          }
+          checked={input.isHabitual}
+          onChange={(isHabitual) => change({ isHabitual })}
+        />
+      </div>
     </FormSection>
   );
 }

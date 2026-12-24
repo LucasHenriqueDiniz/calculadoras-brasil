@@ -33,7 +33,8 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 | hazard pay in the hour | added to the salary before dividing | TST, OJ 47 (overtime) and Súmula 139 (night) |
 | weekly rest | one sixth of overtime and night pay, when habitual | Portaria 2.041, art. 11, § 7º; Súmulas 60 and 172 |
 | weekly rest on hazard pay | none: it already covers the rest | TST, OJ 103 |
-| 12x36: rest, holidays and hours after 5h | nothing extra: the monthly pay covers them | CLT, art. 59-A, parágrafo único |
+| 12x36: rest, holidays of the schedule and hours after 5h | nothing extra: the monthly pay covers them | CLT, art. 59-A, parágrafo único |
+| 12x36: overtime outside the schedule | earns the weekly rest, when habitual | TST, Súmula 172; art. 59-A covers only the schedule's own hours |
 | INSS and income tax | on the sum | Lei 8.212/1991, art. 28, I; Lei 7.713/1988, art. 3º |
 | vale-transporte | 6% of the contract salary, additions left out | Decreto 10.854/2021, art. 114, I |
 

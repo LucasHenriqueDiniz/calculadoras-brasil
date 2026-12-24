@@ -6,13 +6,12 @@ import {
   type ExtraPayResult,
 } from "@/lib/calculators/extra-pay";
 import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
-import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
+import { formatBRL } from "@/lib/format";
 
-/** 10 as "10 h", 7,5 as "7,5 h". */
-function formatHours(hours: number): string {
-  const rounded = Math.round(hours * 10) / 10;
-  return `${formatNumber(rounded, Number.isInteger(rounded) ? 0 : 1)} h`;
-}
+/** 10 as "10", 7.25 as "7,25": the number the visitor typed, so that the line adds up. */
+const formatTyped = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+const formatHours = (hours: number) => `${formatTyped(hours)} h`;
 
 /** What the tape prints between the salary and the month's gross. Zero lines stay out. */
 export function extraPayRows(
@@ -33,7 +32,7 @@ export function extraPayRows(
       label: "Insalubridade",
       amount: result.hazardPay,
       value: `+ ${formatBRL(result.hazardPay)}`,
-      subtext: `${formatPercent(HAZARD_RATES[input.hazardGrade] * 100, 0)} do salário mínimo de ${formatBRL(MINIMUM_WAGE)}.`,
+      subtext: `${formatTyped(HAZARD_RATES[input.hazardGrade] * 100)}% do salário mínimo de ${formatBRL(MINIMUM_WAGE)}.`,
     },
     {
       label: "Horas extras a 50%",
@@ -51,13 +50,16 @@ export function extraPayRows(
       label: "Adicional noturno",
       amount: result.nightPay,
       value: `+ ${formatBRL(result.nightPay)}`,
-      subtext: `${formatHours(clockNightHours)} no relógio contam como ${formatHours(result.countedNightHours)}. ${formatPercent(input.nightPremium, 0)} sobre a hora normal de ${formatBRL(result.baseHour)}.`,
+      subtext: `${formatHours(clockNightHours)} no relógio contam como ${formatHours(result.countedNightHours)}. ${formatTyped(input.nightPremium)}% sobre a hora normal de ${formatBRL(result.baseHour)}.`,
     },
     {
       label: "Reflexo no descanso semanal (DSR)",
       amount: result.weeklyRestPay,
       value: `+ ${formatBRL(result.weeklyRestPay)}`,
-      subtext: "Um sexto das horas extras e do adicional noturno.",
+      subtext:
+        input.schedule === "12x36"
+          ? "Um sexto das horas extras. O do adicional noturno já está no salário da escala."
+          : "Um sexto das horas extras e do adicional noturno.",
     },
   ];
 
@@ -68,6 +70,6 @@ export function extraPayRows(
 export function shiftWarnings(input: ExtraPayInput, result: ExtraPayResult): string[] {
   if (result.shiftHoursOverLimit <= 0) return [];
   return [
-    `${formatNumber(input.shifts, 0)} plantões de 12 horas passam da média de 42 horas por semana: são pelo menos ${formatHours(result.shiftHoursOverLimit)} a mais no mês. Sua convenção diz se viram folga ou hora extra. Se forem pagas, some em "Horas extras a 50%". Intervalo de descanso que você tira não conta.`,
+    `${formatTyped(input.shifts)} plantões de 12 horas passam da média de 42 horas por semana: são pelo menos ${formatHours(result.shiftHoursOverLimit)} a mais no mês. Sua convenção diz se viram folga ou hora extra. Se forem pagas, some em "Horas extras a 50%". Intervalo de descanso que você tira não conta.`,
   ];
 }

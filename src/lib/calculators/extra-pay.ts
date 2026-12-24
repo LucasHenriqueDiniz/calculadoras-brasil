@@ -63,7 +63,10 @@ export interface ExtraPayInput {
   schedule: WorkSchedule;
   /** Overtime on a working day, paid with half as much again (CLT, art. 59, § 1º). */
   overtimeHours: number;
-  /** Hours on a Sunday or holiday with no day off in return, paid double (TST, Súmula 146). */
+  /**
+   * Hours on a Sunday or holiday with no day off in return, paid double (TST, Súmula 146). In
+   * 12x36, only those outside the schedule: its monthly pay covers the holidays inside it.
+   */
   doubleHours: number;
   /** Hours by the clock between 22h and 5h, inside the normal schedule. Not read for 12x36. */
   nightHours: number;
@@ -128,9 +131,10 @@ export function calculateExtraPay(
   const countedNightHours = clockNightHours * NIGHT_HOUR_FACTOR;
   const night = baseHour * (atLeastZero(input.nightPremium) / 100) * countedNightHours;
 
-  // The same parágrafo único has the monthly pay of 12x36 cover the weekly rest.
-  const hasWeeklyRest = input.isHabitual && !isShiftWork;
-  const weeklyRest = hasWeeklyRest ? (overtime + double + night) * WEEKLY_REST_SHARE : 0;
+  // The same parágrafo único has the monthly pay of 12x36 cover the rest that its own hours earn,
+  // the night ones among them. Overtime is outside those hours.
+  const habitual = overtime + double + (isShiftWork ? 0 : night);
+  const weeklyRest = input.isHabitual ? habitual * WEEKLY_REST_SHARE : 0;
 
   const overtimePay = roundToCentavos(overtime);
   const doublePay = roundToCentavos(double);

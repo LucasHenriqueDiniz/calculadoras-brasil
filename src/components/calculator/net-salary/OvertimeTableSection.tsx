@@ -149,9 +149,10 @@ export function OvertimeTableSection({ monthlyGrossSalary }: { monthlyGrossSalar
           , art. 11, § 7º).
         </li>
         <li>
-          <strong>12x36:</strong> o salário do mês já cobre o descanso semanal, os feriados e as
-          horas depois das 5h (CLT, art. 59-A). A lei não diz por quanto dividir o salário nessa
-          escala. Usamos {HOURLY_DIVISORS["12x36"]}, que corresponde à média de 42 horas por semana.
+          <strong>12x36:</strong> o salário do mês já cobre o descanso semanal, os feriados da
+          escala e as horas depois das 5h (CLT, art. 59-A). A lei não diz por quanto dividir o
+          salário nessa escala. Usamos {HOURLY_DIVISORS["12x36"]}, que corresponde à média de 42
+          horas por semana.
         </li>
       </ul>
       <p>
