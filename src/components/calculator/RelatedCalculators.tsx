@@ -20,7 +20,7 @@ export function RelatedCalculators({
   return (
     <section aria-labelledby="related-heading" className="band">
       <h2 id="related-heading">Calculadoras relacionadas</h2>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-4">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.4rem),1fr))] gap-x-3 gap-y-4 sm:grid-cols-2">
         {list.map((c) => (
           <li key={c.slug} className="grid">
             <CalculatorKey calculator={c} hasTagline className="max-sm:gap-2 max-sm:px-3" />

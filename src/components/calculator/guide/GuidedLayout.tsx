@@ -60,8 +60,10 @@ export function GuidedLayout({
   // list of keys may also have left the display above the screen.
   useEffect(() => {
     const rail = railRef.current;
-    if (moves === 0 || !rail) return;
-    rail.querySelector<HTMLElement>(".ask h2")?.focus({ preventScroll: true });
+    const heading = rail?.querySelector<HTMLElement>(".ask h2");
+    // No step is on the display while the full form is open, even when the form starts over.
+    if (moves === 0 || !rail || !heading) return;
+    heading.focus({ preventScroll: true });
     if (rail.getBoundingClientRect().top < 0) rail.scrollIntoView({ block: "start" });
   }, [moves]);
 

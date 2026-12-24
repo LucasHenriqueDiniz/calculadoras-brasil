@@ -22,7 +22,7 @@ export function CalculatorKey({
     >
       <Icon aria-hidden />
       <span className="min-w-0">
-        <span className="block">{calculator.shortTitle}</span>
+        <span className="block hyphens-auto [overflow-wrap:anywhere]">{calculator.shortTitle}</span>
         {hasTagline ? (
           <span className="mt-0.5 hidden text-base font-normal leading-snug text-lcd-soft sm:block">
             {calculator.tagline}

@@ -227,6 +227,7 @@
 }
 .home-machine {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 15px;
 }
 .home-machine > .machine-plate {
@@ -323,7 +324,7 @@
   flex-direction: column;
   gap: 1px;
   padding-inline: 0;
-  font-size: min(1rem, 4.6vw);
+  font-size: max(16px, min(1rem, 4.6vw));
   letter-spacing: -0.03em;
 }
 .keypad-key-named svg {
@@ -457,6 +458,17 @@ body:has(.keypad-dock[data-open]) {
   vertical-align: -0.12em;
   content: "";
 }
+/* With the phone's text set much larger, the value goes under the name of its field. */
+@container (max-width: 15rem) {
+  .bench-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bench-field-value {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
 .bench-field[data-writing] .bench-field-value::after {
   animation: blink 1.1s steps(1) infinite;
 }
@@ -512,9 +524,10 @@ body:has(.keypad-dock[data-open]) {
 }
 .result-bar p {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   min-height: 46px;
   border-radius: 16px;
   background: var(--lcd);
@@ -522,8 +535,13 @@ body:has(.keypad-dock[data-open]) {
   font-weight: 600;
   line-height: 1.2;
 }
+.result-bar p > :first-child {
+  min-width: 0;
+  flex: 1 1 8rem;
+}
 .result-bar .figure {
-  flex: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.22rem;
   font-weight: 650;
 }
@@ -558,9 +576,10 @@ body:has(.keypad-dock[data-open]) {
   line-height: 1.3;
 }
 .ask h2 {
-  font-size: 1.62rem;
+  font-size: min(1.62rem, 13cqi);
   line-height: 1.12;
   hyphens: auto;
+  hyphenate-limit-chars: 12 5 4;
   outline: 0;
 }
 .ask-help {
@@ -585,12 +604,12 @@ body:has(.keypad-dock[data-open]) {
   align-items: center;
   gap: 0 0.28em;
   padding: 4px 14px;
-  font-size: min(2.05rem, 11cqi);
+  font-size: max(20px, min(2.05rem, 11cqi));
   font-weight: 650;
   line-height: 1.15;
 }
 .ask-entry p span {
-  font-size: 0.72em;
+  font-size: max(16px, 0.72em);
   font-weight: 550;
 }
 .ask-entry p i {
@@ -659,7 +678,7 @@ body:has(.keypad-dock[data-open]) {
   font-size: min(1.7rem, 9vw);
 }
 .ask-digits .keypad-key-named {
-  font-size: min(1.0625rem, 5vw);
+  font-size: max(16px, min(1.0625rem, 5vw));
 }
 .ask-move {
   display: flex;
@@ -745,7 +764,7 @@ body:has(.keypad-dock[data-open]) {
   flex: 1 1 8rem;
 }
 .answer-key b {
-  flex: none;
+  min-width: 0;
   font-weight: 700;
 }
 .answer-key small {
@@ -777,14 +796,14 @@ details[open] > summary.key > svg:last-child {
   flex-direction: column;
   gap: 5px;
   border-radius: 20px;
-  padding: 9px 5px;
+  padding: 9px 2px;
 }
 .ask-keys .appliance-tile {
   font-size: 1rem;
 }
 .appliance-tile > span {
   max-width: 100%;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 .key svg.appliance-drawing {
   width: 44px;
@@ -1197,7 +1216,7 @@ summary.key::-webkit-details-marker {
 }
 .tape-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(6.3rem, 1fr) auto;
   gap: 2px 14px;
   line-height: 1.35;
 }
@@ -1230,7 +1249,7 @@ summary.key::-webkit-details-marker {
   font-weight: 700;
 }
 /* With the phone's text set much larger, a value goes under its name instead of squeezing it. */
-@container (max-width: 13rem) {
+@container (max-width: 15.5rem) {
   .tape-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1272,6 +1291,7 @@ summary.key::-webkit-details-marker {
 }
 
 .chart {
+  container-type: inline-size;
   border-radius: 26px;
   background: var(--paper);
   padding: 20px 18px 16px;
@@ -1311,6 +1331,13 @@ summary.key::-webkit-details-marker {
 .chart-legend button[data-on] {
   background: var(--paper-stripe);
 }
+.chart-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+  margin-top: 12px;
+}
 
 .bars {
   display: grid;
@@ -1329,6 +1356,22 @@ summary.key::-webkit-details-marker {
   color: var(--ink-soft);
   font-size: 1rem;
   font-weight: 400;
+}
+/* With the phone's text set much larger, an amount goes under what it is. */
+@container (max-width: 15.5rem) {
+  .chart-total {
+    flex-direction: column;
+  }
+  .chart-legend button {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .chart-legend button > .figure {
+    grid-column: 2;
+    text-align: left;
+  }
+  .bars > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .bar {
   grid-column: 1 / -1;
@@ -1652,6 +1695,8 @@ summary.key::-webkit-details-marker {
 }
 .chain > li {
   display: flex;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 10px;
 }
@@ -1798,6 +1843,8 @@ summary.key::-webkit-details-marker {
 .site-footer a {
   display: inline-flex;
   min-height: 48px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: 8px;
 }
@@ -2054,13 +2101,39 @@ summary.key::-webkit-details-marker {
   }
 }
 
-/* A short phone still shows the key that goes on, under the digits. */
-@media (max-width: 40rem) and (max-height: 45rem) {
+/* A short screen still shows the key that goes on, under the digits. */
+@media (max-height: 45rem) {
   .ask {
-    padding-block: 10px 12px;
+    padding-block: 9px 10px;
+  }
+  .ask-entry {
+    margin-top: 7px;
+  }
+  .ask-entry p {
+    min-height: 2.9rem;
+  }
+  .ask-answer {
+    min-height: 4.4rem;
+    margin-top: 9px;
+    padding-top: 6px;
+  }
+  .ask-keys {
+    gap: 11px;
+    margin-top: 10px;
+  }
+  .ask-move .key-sun {
+    min-height: 54px;
+  }
+}
+@media (max-width: 40rem) and (max-height: 45rem) {
+  .site-header > .page {
+    min-height: 54px;
+  }
+  .guided .bench-machine {
+    padding-top: 10px;
   }
   .ask-digits {
-    gap: 9px 9px;
+    gap: 8px 9px;
   }
   .ask-digits .keypad-key {
     min-height: 48px;
@@ -2080,7 +2153,7 @@ summary.key::-webkit-details-marker {
     padding: 14px 16px 26px;
   }
   .ask-digits .keypad-key {
-    min-height: 42px;
+    min-height: 44px;
   }
   .ask-digits {
     gap: 9px 10px;

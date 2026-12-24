@@ -54,7 +54,7 @@ export function OutOfHundred({ parts }: { parts: Part[] }) {
   return (
     <div className="chart">
       <p className="text-[1.12rem] font-bold leading-tight">De cada R$ 100:</p>
-      <div className="mt-4 grid items-center gap-x-9 gap-y-5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-9 gap-y-5 sm:grid-cols-2">
         <HundredSquares
           parts={shown}
           label={shown.map((part) => `R$ ${part.count} ${part.label}`).join(", ")}

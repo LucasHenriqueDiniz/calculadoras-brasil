@@ -58,10 +58,10 @@ export function Header({ isStatic = false }: { isStatic?: boolean }) {
         >
           <Logo className="size-[38px] shrink-0" />
           <span className="flex flex-col leading-tight">
-            <span className="text-[min(1.12rem,5.2vw)] font-bold tracking-[-0.02em]">
+            <span className="text-[max(16px,min(1.12rem,5.2vw))] font-bold tracking-[-0.02em]">
               Calcule Brasil
             </span>
-            <span className="text-[min(1rem,4.6vw)] text-muted-foreground">
+            <span className="text-[max(16px,min(1rem,4.6vw))] text-muted-foreground">
               Custos do dia a dia
             </span>
           </span>

@@ -113,7 +113,7 @@ export function CompositionChart({ rows, title, isOneOff = false }: CompositionC
       {filtered.length === 0 ? (
         <p className="mt-3 text-muted-foreground">Sem valores para exibir.</p>
       ) : (
-        <div className="mt-4 grid items-center gap-x-9 gap-y-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-center gap-x-9 gap-y-4 sm:grid-cols-2">
           <div>
             <HundredSquares
               parts={parts}
@@ -121,8 +121,8 @@ export function CompositionChart({ rows, title, isOneOff = false }: CompositionC
               activeKey={activeKey}
               onActivate={setActiveKey}
             />
-            <p className="mt-3 flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate font-medium">
+            <p className="chart-total">
+              <span className="min-w-0 max-w-full truncate font-medium">
                 {active?.label ?? (isOneOff ? "Total" : "Total/mês")}
               </span>
               <span className="figure shrink-0 font-semibold">
@@ -143,7 +143,7 @@ export function CompositionChart({ rows, title, isOneOff = false }: CompositionC
                   onBlur={() => setActiveKey(null)}
                 >
                   <span className="swatch" style={{ backgroundColor: part.color }} aria-hidden />
-                  <span className="min-w-0 truncate">{part.label}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{part.label}</span>
                   <span className="figure text-right text-base">
                     <span className="block font-semibold">{formatBRL(part.value)}</span>
                     <span className="block text-muted-foreground">{share(part.value)}</span>
