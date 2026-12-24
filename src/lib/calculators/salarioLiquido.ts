@@ -74,7 +74,6 @@ export function transportEmployeeShare(monthlyGrossSalary: number, monthlyTransp
 
 export interface NetSalaryResult {
   monthlyGrossSalary: number;
-  annualGrossSalary: number;
   /** What the month pays on top of the salary. Null when the input has none. */
   extraPay: ExtraPayResult | null;
   /** Salary plus extra pay: what INSS and income tax are charged on. */
@@ -120,7 +119,6 @@ export interface NetSalaryResult {
 
 export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
   const monthlyGrossSalary = Math.max(input.monthlyGrossSalary, 0);
-  const annualGrossSalary = monthlyGrossSalary * 12;
 
   // 0. overtime, night and hazard pay are salary: both the INSS (Lei 8.212/1991, art. 28, I) and
   //    the income tax (Lei 7.713/1988, art. 3º, §§ 1º and 4º) are charged on the sum.
@@ -181,7 +179,6 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
 
   return {
     monthlyGrossSalary,
-    annualGrossSalary,
     extraPay,
     monthlyGrossPay,
     extraPayNet,

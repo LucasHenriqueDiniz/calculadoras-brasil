@@ -74,8 +74,8 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 - Overtime worked at night: OJ 97 puts the premium inside the overtime hour, which takes a field of its
   own.
 - Hours after 5h outside 12x36 (Súmula 60, II), rural workers (25%, other hours) and rotating shifts.
-- Danger pay (periculosidade), 30% of the salary (CLT, art. 193). It was not asked for. It fits the same
-  selector.
+- Danger pay (periculosidade), 30% of the salary (CLT, art. 193). It was not asked for. Issue
+  #92 has the rules.
 
 ## What moves next
 
