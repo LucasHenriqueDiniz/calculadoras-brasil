@@ -137,8 +137,8 @@ export function OvertimeTableSection({ monthlyGrossSalary }: { monthlyGrossSalar
           Súmula 139).
         </li>
         <li>
-          <strong>Descanso semanal:</strong> hora extra e trabalho noturno frequentes somam mais um
-          sexto do que renderam (
+          <strong>Descanso semanal:</strong> hora extra, domingo ou feriado trabalhado e trabalho
+          noturno, quando frequentes, somam mais um sexto do que renderam (
           <a
             href="https://www.in.gov.br/web/dou/-/portaria-mte-n-2.041-de-19-de-novembro-de-2026-745783275"
             target="_blank"

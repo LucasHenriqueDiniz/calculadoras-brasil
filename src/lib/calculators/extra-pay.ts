@@ -1,7 +1,7 @@
 /**
  * What an employee earns in the month on top of the contract salary: overtime,
- * the night premium, hazard pay (insalubridade) and the weekly rest that follows
- * the first two.
+ * work on a Sunday or holiday, the night premium, hazard pay (insalubridade) and
+ * the weekly rest, which all of them but hazard pay raise.
  *
  * The hour is worth the salary divided by a number that follows the week. The
  * week went from 44 to 42 hours on 2026-12-16 and goes to 40 on 2027-12-16
@@ -77,7 +77,7 @@ export interface ExtraPayInput {
   /** In percent. Collective agreements often set more than the legal 20. */
   nightPremium: number;
   hazardGrade: HazardGrade;
-  /** The overtime and the night work are habitual, so they also raise the weekly rest. */
+  /** What the visitor filled in is habitual, so it also raises the weekly rest. */
   isHabitual: boolean;
 }
 

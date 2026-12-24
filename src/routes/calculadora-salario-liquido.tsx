@@ -6,7 +6,7 @@ import { OutOfHundred, type Part } from "@/components/calculator/HundredSquares"
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { ExtraPayKey, ExtraPaySection } from "@/components/calculator/net-salary/ExtraPaySection";
-import { extraPayRows, shiftWarnings } from "@/components/calculator/net-salary/extraPayTape";
+import { extraPayRows, extraPayWarnings } from "@/components/calculator/net-salary/extraPayTape";
 import { OvertimeTableSection } from "@/components/calculator/net-salary/OvertimeTableSection";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
 import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
@@ -139,8 +139,9 @@ function SalaryTableSection({ monthlyGrossSalary }: { monthlyGrossSalary: number
     >
       <p>
         A tabela abaixo foi calculada pela própria calculadora desta página, para quem não tem
-        dependentes, previdência complementar, vale-transporte nem contribuição sindical. Cada linha
-        é exatamente o que você veria digitando aquele salário bruto no formulário acima.
+        dependentes, previdência complementar, vale-transporte nem contribuição sindical, e sem hora
+        extra nem adicionais. Cada linha é exatamente o que você veria digitando aquele salário
+        bruto no formulário acima.
       </p>
 
       <ScrollRegion labelledBy="salario-liquido-table-caption">
@@ -567,7 +568,7 @@ function SalarioLiquidoCalculator() {
                   "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
                 ]
               : []),
-            ...(result.extraPay ? shiftWarnings(extra.input, result.extraPay) : []),
+            ...(result.extraPay ? extraPayWarnings(extra.input, result.extraPay) : []),
           ]}
           copyText={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`}
           share={{

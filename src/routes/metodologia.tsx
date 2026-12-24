@@ -205,10 +205,11 @@ function MetodologiaPage() {
           como salário para todos os efeitos (TST, Súmula 139).
         </p>
         <p>
-          O reflexo no descanso semanal é de um sexto do que a hora extra e o trabalho noturno
-          renderam. Os dois dias de descanso da lei nova valem, juntos, o que valia um, então a
-          fração não dobrou (Portaria MTE 2.041/2026, art. 11, §§ 1º e 7º). Na escala 12x36, o
-          salário do mês já cobre o descanso e os feriados da escala (CLT, art. 59-A).
+          O reflexo no descanso semanal é de um sexto do que renderam a hora extra, o domingo ou
+          feriado trabalhado e o adicional noturno, quando são frequentes. Os dois dias de descanso
+          da lei nova valem, juntos, o que valia um, então a fração não dobrou (Portaria MTE
+          2.041/2026, art. 11, §§ 1º e 7º). Na escala 12x36, o salário do mês já cobre o descanso e
+          os feriados da escala (CLT, art. 59-A).
         </p>
       </DocumentSection>
 

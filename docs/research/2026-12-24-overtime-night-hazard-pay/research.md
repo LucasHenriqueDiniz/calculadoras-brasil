@@ -31,7 +31,7 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 | night hour | 52 min 30 s, from 22h to 5h: 7 by the clock are 8 | CLT, art. 73, §§ 1º and 2º |
 | hazard pay | 10%, 20% or 40% of the minimum wage | CLT, art. 192 |
 | hazard pay in the hour | added to the salary before dividing | TST, OJ 47 (overtime) and Súmula 139 (night) |
-| weekly rest | one sixth of overtime and night pay, when habitual | Portaria 2.041, art. 11, § 7º; Súmulas 60 and 172 |
+| weekly rest | one sixth of overtime, Sunday or holiday and night pay, when habitual | Portaria 2.041, art. 11, § 7º; Súmulas 60 and 172 |
 | weekly rest on hazard pay | none: it already covers the rest | TST, OJ 103 |
 | 12x36: rest, holidays of the schedule and hours after 5h | nothing extra: the monthly pay covers them | CLT, art. 59-A, parágrafo único |
 | 12x36: overtime outside the schedule | earns the weekly rest, when habitual | TST, Súmula 172; art. 59-A covers only the schedule's own hours |
@@ -52,6 +52,9 @@ A shorter contract keeps its own divisor. The page offers 40, 36 and 30 hours, a
 - **The minimum wage as the base of hazard pay.** The STF's Súmula Vinculante 4 forbids it as an index
   and also forbids a court from replacing it, and TST's Súmula 228 is cancelled. CLT, art. 192, stands
   until a law or an agreement sets another base.
+- **Weekly rest on a Sunday or holiday worked.** The Portaria gives the sixth to habitual overtime "e das
+  demais parcelas variáveis", and that pay varies. Courts disagree: some rulings call it paying the rest
+  twice. The calculator follows the Portaria, and the visitor can untick it.
 - **One sixth.** With five days of work and two of rest, the old arithmetic (overtime ÷ working days ×
   days of rest) would give two fifths, and some lawyers argue for it. The Portaria settles it the other
   way: the two days are worth, together, what one was (art. 11, caput and § 1º), and the share is one
