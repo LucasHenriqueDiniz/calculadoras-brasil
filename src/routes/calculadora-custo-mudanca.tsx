@@ -226,8 +226,8 @@ function MovingPage() {
       }
       side={
         <>
-          <CompositionChart rows={result.breakdown} title="Composição do custo" />
-          <BreakdownTable rows={result.breakdown} caption="Custos da mudança" />
+          <CompositionChart rows={result.breakdown} title="Composição do custo" isOneOff />
+          <BreakdownTable rows={result.breakdown} caption="Custos da mudança" isOneOff />
         </>
       }
     >

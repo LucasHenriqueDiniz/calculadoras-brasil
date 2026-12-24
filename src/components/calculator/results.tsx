@@ -5,7 +5,14 @@ import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
 import { formatBRL, formatPercent } from "@/lib/format";
 import { HundredSquares, type Part } from "./HundredSquares";
 
-export function BreakdownTable({ rows, caption }: { rows: BreakdownRow[]; caption: string }) {
+interface BreakdownTableProps {
+  rows: BreakdownRow[];
+  caption: string;
+  /** Paid once, as a move is: one column of amounts, and no month to multiply into a year. */
+  isOneOff?: boolean;
+}
+
+export function BreakdownTable({ rows, caption, isOneOff = false }: BreakdownTableProps) {
   const captionId = useId();
   const total = rows.reduce((s, r) => s + r.monthly, 0);
   const colorMap = buildColorMap(rows);
@@ -19,11 +26,13 @@ export function BreakdownTable({ rows, caption }: { rows: BreakdownRow[]; captio
           <tr>
             <th scope="col">Categoria</th>
             <th scope="col" className="text-right">
-              Mensal
+              {isOneOff ? "Valor" : "Mensal"}
             </th>
-            <th scope="col" className="text-right">
-              Anual
-            </th>
+            {isOneOff ? null : (
+              <th scope="col" className="text-right">
+                Anual
+              </th>
+            )}
             <th scope="col" className="text-right">
               %
             </th>
@@ -45,7 +54,7 @@ export function BreakdownTable({ rows, caption }: { rows: BreakdownRow[]; captio
                 </span>
               </th>
               <td className="text-right font-semibold">{formatBRL(r.monthly)}</td>
-              <td className="text-right">{formatBRL(r.annual)}</td>
+              {isOneOff ? null : <td className="text-right">{formatBRL(r.annual)}</td>}
               <td className="text-right">
                 {formatPercent(total > 0 ? (r.monthly / total) * 100 : 0)}
               </td>
@@ -54,7 +63,7 @@ export function BreakdownTable({ rows, caption }: { rows: BreakdownRow[]; captio
           <tr data-total>
             <th scope="row">Total</th>
             <td className="text-right">{formatBRL(total)}</td>
-            <td className="text-right">{formatBRL(total * 12)}</td>
+            {isOneOff ? null : <td className="text-right">{formatBRL(total * 12)}</td>}
             <td className="text-right">100%</td>
           </tr>
         </tbody>
@@ -66,8 +75,15 @@ export function BreakdownTable({ rows, caption }: { rows: BreakdownRow[]; captio
 /** The parts the chart names. The smaller ones become "Outros", so every part can be told apart. */
 const MAX_PARTS = 6;
 
-/** Each square is one percent of the monthly cost. */
-export function CompositionChart({ rows, title }: { rows: BreakdownRow[]; title: string }) {
+interface CompositionChartProps {
+  rows: BreakdownRow[];
+  title: string;
+  /** Paid once, so the total is not a month's. */
+  isOneOff?: boolean;
+}
+
+/** Each square is one percent of the total. */
+export function CompositionChart({ rows, title, isOneOff = false }: CompositionChartProps) {
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const total = rows.reduce((s, r) => s + r.monthly, 0);
   const filtered = rows.filter((r) => r.monthly > 0).sort((a, b) => b.monthly - a.monthly);
@@ -106,7 +122,9 @@ export function CompositionChart({ rows, title }: { rows: BreakdownRow[]; title:
               onActivate={setActiveKey}
             />
             <p className="mt-3 flex items-baseline justify-between gap-3">
-              <span className="min-w-0 truncate font-medium">{active?.label ?? "Total/mês"}</span>
+              <span className="min-w-0 truncate font-medium">
+                {active?.label ?? (isOneOff ? "Total" : "Total/mês")}
+              </span>
               <span className="figure shrink-0 font-semibold">
                 {formatBRL(active?.value ?? total)}
                 {active ? ` · ${share(active.value)}` : null}

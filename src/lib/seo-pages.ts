@@ -39,7 +39,7 @@ export const SEO_PAGES = [
   { path: "/calculadora-assinaturas", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-custo-mudanca",
-    lastmod: "2026-12-22",
+    lastmod: "2026-12-24",
     changefreq: "monthly",
     priority: 0.9,
   },
