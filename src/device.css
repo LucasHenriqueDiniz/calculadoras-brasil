@@ -22,7 +22,8 @@
 }
 /* The desk is narrow on a phone, so the machine takes a little of its margin. */
 .page > .machine,
-.page > * > .machine {
+.page > * > .machine,
+.bench-rail > .machine {
   margin-inline: -8px;
 }
 .machine :focus-visible {
@@ -1480,7 +1481,8 @@ body:has(.keypad-dock[data-open]) {
 
 @media (min-width: 64rem) {
   .page > .machine,
-  .page > * > .machine {
+  .page > * > .machine,
+  .bench-rail > .machine {
     margin-inline: 0;
   }
   .machine {
