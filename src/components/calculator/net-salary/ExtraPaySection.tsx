@@ -16,7 +16,7 @@ import {
 const SECTION_ID = "adicionais";
 
 const SCHEDULES: { value: WorkSchedule; label: string }[] = [
-  { value: "42h", label: "42 horas por semana (limite até 15/12/2027)" },
+  { value: "42h", label: "42 horas por semana" },
   { value: "40h", label: "40 horas por semana" },
   { value: "36h", label: "36 horas por semana" },
   { value: "30h", label: "30 horas por semana" },
@@ -77,6 +77,11 @@ export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
         value={input.schedule}
         options={SCHEDULES}
         onChange={(value) => change({ schedule: value as WorkSchedule })}
+        hint={
+          input.schedule === "42h"
+            ? "O limite da lei caiu de 44 para 42 horas em 16/12/2026."
+            : undefined
+        }
       />
       <SelectField
         label="Insalubridade"
