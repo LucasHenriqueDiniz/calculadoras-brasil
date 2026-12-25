@@ -60,7 +60,7 @@ export const SEO_PAGES = [
   { path: "/calculadora-clt-vs-pj", lastmod: "2026-12-25", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-previdencia-complementar",
-    lastmod: "2026-12-22",
+    lastmod: "2026-12-25",
     changefreq: "monthly",
     priority: 0.85,
   },

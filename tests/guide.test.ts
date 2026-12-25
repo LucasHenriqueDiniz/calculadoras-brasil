@@ -54,7 +54,7 @@ describe("discountsInWords", () => {
     // INSS of R$ 2.500: 7,5% of 1.621,00 (121,575, cut to 121,57) + 9% of 879,00 (79,11).
     expect(say({ monthlyGrossSalary: 2500 })).toBe("De R$ 2.500,00 saem R$ 200,68 de INSS.");
     expect(say({ monthlyGrossSalary: 6000 })).toMatch(
-      /^De R\$ 6\.000,00 saem R\$ [\d.,]+ de INSS e R\$ 385,10 de IRPF\.$/,
+      /^De R\$ 6\.000,00 saem R\$ [\d.,]+ de INSS e R\$ 385,11 de IRPF\.$/,
     );
     expect(say({ monthlyGrossSalary: 0 })).toBe("");
   });

@@ -313,12 +313,12 @@ try {
     "the salary table must be prerendered",
   );
   assert.ok(salaryPage.includes("R$ 4.498,50"), "the R$ 5.000 row must show its net salary");
-  assert.ok(salaryPage.includes("R$ 385,10"), "the R$ 6.000 row must show its withholding");
+  assert.ok(salaryPage.includes("R$ 385,11"), "the R$ 6.000 row must show its withholding");
 
   // The first step asks, and the only result there says it is an example. The full form and the tape
   // are folded, not gone: Google reads them from here.
   assert.ok(
-    /Exemplo: bruto de R\$ 5\.000,00 ?, líquido de R\$ 4\.498,49/.test(salaryPage),
+    /Exemplo: bruto de R\$ 5\.000,00 ?, líquido de R\$ 4\.498,50/.test(salaryPage),
     "the net salary page must open on a result marked as an example",
   );
   for (const text of [
@@ -347,7 +347,7 @@ try {
     cltVsPjPage.includes("Quanto faturar como PJ para empatar com a CLT"),
     "the CLT vs PJ break-even table must be prerendered",
   );
-  assert.ok(cltVsPjPage.includes("R$ 6.560,89"), "the R$ 5.000 row must show its break-even");
+  assert.ok(cltVsPjPage.includes("R$ 6.560,90"), "the R$ 5.000 row must show its break-even");
 
   // The IRPF regime table: the R$ 120.000 row, whose simplified tax the IRPF tests
   // derive by hand (102.360 × 27,5% − 10.904,66).
@@ -392,7 +392,7 @@ try {
     pensionPage.includes("Quanto um PGBL reduz o imposto de verdade"),
     "the PGBL table must be prerendered",
   );
-  assert.ok(pensionPage.includes("R$ 2.369,70"), "the R$ 120.000 row must show its saving");
+  assert.ok(pensionPage.includes("R$ 2.369,63"), "the R$ 120.000 row must show its saving");
 
   // The benefits table: R$ 800 of meal benefit at R$ 20.000 is a R$ 1.103,45 raise
   // (800 / 0,725), the hand case in tests/calculators/beneficios-fiscais.test.ts.

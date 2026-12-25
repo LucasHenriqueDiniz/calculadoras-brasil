@@ -35,7 +35,9 @@ gross less the printed deductions is the printed net at every salary.
   fraction, 988,0914. The payslip withholds 121,57 + 115,36 + 174,17 + 576,97 = 988,07.
 - **Where the simplified discount stops winning** moves from R$ 5.754,90 to R$ 5.754,99.
 - **The annual IRPF** takes twelve payslips of INSS, so it moves too: R$ 100.000 a year goes from 11.618,17
-  to 11.617,92, and the tax by 7 centavos.
+  to 11.617,92, and the tax by 7 centavos. So does what a PGBL saves: R$ 120.000 with the full 12% goes from
+  2.369,70 to 2.369,63.
+- **The CLT vs PJ break-even** follows the CLT net: at R$ 5.000 it goes from R$ 6.560,89 to R$ 6.560,90.
 
 ## Left out
 
