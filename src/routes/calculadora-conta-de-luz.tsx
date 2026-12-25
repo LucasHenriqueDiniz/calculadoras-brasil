@@ -17,6 +17,7 @@ import {
   ELECTRICITY_STEPS,
   type ElectricityStep,
 } from "@/components/calculator/electricity/electricitySteps";
+import { tariffInWords } from "@/components/calculator/electricity/billInWords";
 import {
   homeApplianceOf,
   typicalRow,
@@ -31,7 +32,7 @@ import { PublicDataField } from "@/components/public-data/PublicDataField";
 import { Button } from "@/components/ui/button";
 import { APPLIANCE_DEFAULTS } from "@/data/calculator-defaults";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
-import { distributorName, distributorOption } from "@/data/distributor-names";
+import { distributorOption } from "@/data/distributor-names";
 import { distributorPageByAgent } from "@/data/distributor-pages";
 import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
 import { formatBRL, formatNumber, formatPlain } from "@/lib/format";
@@ -564,6 +565,10 @@ function ElectricityPage() {
   const [distributorsError, setDistributorsError] = useState<string | null>(null);
   const [tariffState, setTariffState] = useState<PublicFieldState>(MANUAL_TARIFF);
   const [tariffLookup] = useState(createLatestLookup);
+  // The tariff on the page while the one of a distributor just chosen has not come, or never came.
+  const [keptTariff, setKeptTariff] = useState<{ isBeforeTaxes: boolean } | null>(null);
+  const isBeforeTaxes =
+    tariff !== EXAMPLE_TARIFF && (keptTariff?.isBeforeTaxes ?? tariffOrigin === "public");
 
   const result = useMemo(
     () => calculateElectricityBill({ tariff, appliances }),
@@ -611,6 +616,7 @@ function ElectricityPage() {
     tariffLookup.cancel();
     setTariff(EXAMPLE_TARIFF);
     setTariffOrigin(null);
+    setKeptTariff(null);
     setAppliances(DEFAULT_APPLIANCES.map((a) => ({ ...a, id: nextId() })));
     setUf("SP");
     setDistributor("");
@@ -628,6 +634,7 @@ function ElectricityPage() {
     if (tariffOrigin !== "public") return;
     setTariff(EXAMPLE_TARIFF);
     setTariffOrigin(null);
+    setKeptTariff(null);
   }
 
   function updateUf(value: string) {
@@ -641,6 +648,7 @@ function ElectricityPage() {
     // Choosing the same one again asks for nothing new, and would replace a typed tariff.
     if (value === distributor) return;
     setDistributor(value);
+    setKeptTariff({ isBeforeTaxes });
     setTariffOrigin("public");
     void loadEnergyTariff(value);
   }
@@ -649,6 +657,7 @@ function ElectricityPage() {
     tariffLookup.cancel();
     setTariff(value);
     setTariffOrigin("manual");
+    setKeptTariff(null);
     setTariffState((prev) => ({ ...prev, isLoading: false, isManual: true, error: null }));
   }
 
@@ -696,6 +705,7 @@ function ElectricityPage() {
 
     setTariff(data.tariffKwh);
     setTariffOrigin("public");
+    setKeptTariff(null);
     setDistributor(data.distributor);
     setTariffState({
       isLoading: false,
@@ -751,12 +761,13 @@ function ElectricityPage() {
 
   const shareText = `Minha conta de luz estimada é ${formatBRL(result.totalCostPerMonth)} por mês (${formatNumber(result.totalKwhPerMonth, 1)} kWh), considerando ${result.appliances.length} aparelho(s) e tarifa de ${formatBRL(tariff)}/kWh.`;
 
-  const isBeforeTaxes = tariffOrigin === "public" && tariff !== EXAMPLE_TARIFF;
-  const tariffNote = isBeforeTaxes
-    ? `ANEEL, ${distributorName(distributor)}, antes dos impostos`
-    : tariff === EXAMPLE_TARIFF
-      ? "Tarifa de exemplo, com impostos"
-      : "Tarifa que você informou";
+  const tariffNote = tariffInWords({
+    tariff,
+    isBeforeTaxes,
+    distributor,
+    isLoading: tariffState.isLoading,
+    isMissing: keptTariff !== null && Boolean(tariffState.error),
+  });
 
   return (
     <GuidedLayout

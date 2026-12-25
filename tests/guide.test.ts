@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billInWords } from "@/components/calculator/electricity/billInWords";
+import { billInWords, tariffInWords } from "@/components/calculator/electricity/billInWords";
 import { nextQuestion } from "@/components/calculator/guide/useGuide";
 import { discountsInWords } from "@/components/calculator/net-salary/salarySteps";
 import { SALARY_DEFAULTS } from "@/data/calculator-defaults";
@@ -19,6 +19,30 @@ describe("nextQuestion", () => {
 
   it("goes back to the result after an answer is changed, without asking the others again", () => {
     expect(after("salary", "dependants", "transport", "salary")).toBe("done");
+  });
+});
+
+describe("tariffInWords", () => {
+  const say = (changes: Partial<Parameters<typeof tariffInWords>[0]>) =>
+    tariffInWords({
+      tariff: 0.80423,
+      isBeforeTaxes: true,
+      distributor: "CPFL-PAULISTA",
+      isLoading: false,
+      isMissing: false,
+      ...changes,
+    });
+
+  it("names the distributor only when the tariff is of that one", () => {
+    expect(say({})).toBe("ANEEL, CPFL Paulista, antes dos impostos");
+    expect(say({ distributor: "" })).toBe("ANEEL, antes dos impostos");
+    expect(say({ isMissing: true })).toBe("A ANEEL não respondeu. Ficou a tarifa de antes.");
+    expect(say({ isLoading: true })).toBe("Buscando a tarifa na ANEEL");
+  });
+
+  it("does not credit ANEEL with a typed tariff or with the example", () => {
+    expect(say({ isBeforeTaxes: false })).toBe("Tarifa que você informou");
+    expect(say({ tariff: 0.95, isMissing: true })).toBe("Tarifa de exemplo, com impostos");
   });
 });
 

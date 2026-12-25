@@ -95,7 +95,8 @@ export function ElectricityGuide(props: ElectricityGuideProps) {
   const { step, go, complete } = guide;
   // The open row, and the order the rows had when it opened: they come largest first, and one that
   // moved while its keys are being pressed would slip from under the finger.
-  const [open, setOpen] = useState<{ id: string; order: string[] } | null>(null);
+  const [opened, setOpen] = useState<{ id: string; order: string[] } | null>(null);
+  const open = appliances.some(({ id }) => id === opened?.id) ? opened : null;
   const [wattsRow, setWattsRow] = useState<string | null>(null);
   const [consumption, setConsumption] = useState(0);
 

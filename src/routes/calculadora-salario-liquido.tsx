@@ -358,7 +358,7 @@ function SalarioLiquidoCalculator() {
   const guide = useGuide<SalaryStep>(GUIDE_KEY, {
     order: SALARY_STEPS,
     end: "done",
-    hasSavedNumbers: !isExample(input),
+    hasSavedNumbers: !isExample(input) || result.extraPay !== null,
   });
   const fields = useFieldsFold();
   const [hasTyped, setHasTyped] = useState(false);
@@ -417,10 +417,11 @@ function SalarioLiquidoCalculator() {
           onOvertimeChange={(overtimeHours) =>
             setExtra({
               isOpen: extra.isOpen || overtimeHours > 0,
-              input: { ...extra.input, overtimeHours },
+              // What was typed before the section was closed is out of the sum, and stays out.
+              input: { ...(extra.isOpen ? extra.input : EXTRA_PAY_DEFAULTS), overtimeHours },
             })
           }
-          extraPayTotal={extraPay ? extraPay.total : null}
+          extraPay={extraPay}
           result={result}
           isOwn={isOwn}
           onOpenFields={(sectionId) => {

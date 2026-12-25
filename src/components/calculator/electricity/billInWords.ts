@@ -1,3 +1,5 @@
+import { distributorName } from "@/data/distributor-names";
+import { EXAMPLE_TARIFF } from "@/lib/calculators/electricityBill";
 import { formatBRL } from "@/lib/format";
 
 interface BillComparison {
@@ -21,4 +23,25 @@ export function billInWords({ total, bill, isBeforeTaxes }: BillComparison): str
     "aparelhos fora da lista",
   ];
   return `Sua conta veio ${formatBRL(bill)}. O que falta vem de ${new Intl.ListFormat("pt-BR").format(rest)}.`;
+}
+
+interface TariffSource {
+  tariff: number;
+  isBeforeTaxes: boolean;
+  /** ANEEL's acronym, or empty after a change of state. */
+  distributor: string;
+  isLoading: boolean;
+  /** ANEEL had nothing for the distributor just chosen, so the tariff is still the one before. */
+  isMissing: boolean;
+}
+
+/** Where the tariff on the tape came from. */
+export function tariffInWords(source: TariffSource): string {
+  if (source.isLoading) return "Buscando a tarifa na ANEEL";
+  if (source.tariff === EXAMPLE_TARIFF) return "Tarifa de exemplo, com impostos";
+  if (source.isMissing) return "A ANEEL não respondeu. Ficou a tarifa de antes.";
+  if (!source.isBeforeTaxes) return "Tarifa que você informou";
+  return ["ANEEL", source.distributor && distributorName(source.distributor), "antes dos impostos"]
+    .filter(Boolean)
+    .join(", ");
 }

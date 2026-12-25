@@ -168,8 +168,8 @@ _Context, decision, and what it rules out. Newest first. A superseded entry stay
 
 ### D12 — A calculator asks for one thing at a time
 
-**Status: proposed on 2026-12-24.** Tried on the net salary and the electricity pages. Binding when the
-owner merges the PR that adds it.
+**Status: accepted on 2026-12-24**, on the net salary and the electricity pages. The other calculators
+wait for the owner to watch someone older use these two.
 
 **Context.** Who uses these calculators knows what a gross salary or a light bill is, and is often old,
 on a phone, with the text enlarged. On the live site the field of the turn was the smallest text on the

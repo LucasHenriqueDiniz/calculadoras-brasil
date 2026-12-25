@@ -9,7 +9,7 @@ interface GuideState {
 
 const NOT_STARTED: GuideState = { step: null, answered: [] };
 
-/** The first question still open, after `completed` is answered. The end when there is none. */
+/** The first question still open. The end when there is none. */
 export function nextQuestion<Step extends string>(
   order: readonly Step[],
   end: Step,
@@ -41,6 +41,10 @@ export function useGuide<Step extends string>(
   const [opening, setOpening] = useState<Step | null>(null);
   if (isRestored && opening === null) setOpening(hasSavedNumbers ? end : order[0]);
   const step = (state.step ?? opening ?? order[0]) as Step;
+  // Opened on the result, every question has the answer the last visit left. Asking them again after
+  // one is changed would take the visitor away from the result the key promised.
+  const answered: readonly string[] =
+    state.step === null && opening === end ? order : state.answered;
 
   function move(next: GuideState) {
     setMoves((count) => count + 1);
@@ -51,17 +55,17 @@ export function useGuide<Step extends string>(
     step,
     /** Steps taken since the page opened. Zero for a step only restored from the last visit. */
     moves,
-    isAnswered: (question: Step) => state.answered.includes(question),
+    isAnswered: (question: Step) => answered.includes(question),
     /** Where completing a question leads, for the key that goes there to say so. */
-    after: (question: Step) => nextQuestion(order, end, [...state.answered, question]),
-    go: (next: Step) => move({ ...state, step: next }),
+    after: (question: Step) => nextQuestion(order, end, [...answered, question]),
+    go: (next: Step) => move({ step: next, answered: [...answered] }),
     /** Records an answer and goes to the next open question. */
     complete(question: Step) {
-      const answered = [...new Set([...state.answered, question])];
-      move({ step: nextQuestion(order, end, answered), answered });
+      const all = [...new Set([...answered, question])];
+      move({ step: nextQuestion(order, end, all), answered: all });
     },
     /** Leaves the other questions as they are and goes to the result. */
-    finish: () => move({ step: end, answered: [...new Set([...state.answered, ...order])] }),
+    finish: () => move({ step: end, answered: [...order] }),
     restart: () => move({ step: order[0], answered: [] }),
   };
 }

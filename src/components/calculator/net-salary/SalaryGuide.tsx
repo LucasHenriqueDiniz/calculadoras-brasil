@@ -19,6 +19,7 @@ import {
   type NetSalaryInput,
   type NetSalaryResult,
 } from "@/lib/calculators/salarioLiquido";
+import type { ExtraPayResult } from "@/lib/calculators/extra-pay";
 import { formatBRL, formatPlain } from "@/lib/format";
 import { SALARY_STEPS, discountsInWords, type SalaryStep } from "./salarySteps";
 
@@ -66,8 +67,8 @@ interface SalaryGuideProps {
   onChange: (changes: Partial<NetSalaryInput>) => void;
   overtimeHours: number;
   onOvertimeChange: (hours: number) => void;
-  /** What the section for night work, hazard pay and 12x36 adds, or null while it is closed. */
-  extraPayTotal: number | null;
+  /** What overtime, night work, hazard pay and 12x36 add, or null when they add nothing. */
+  extraPay: ExtraPayResult | null;
   result: NetSalaryResult;
   /** The salary is the visitor's, and no longer the example's. */
   isOwn: boolean;
@@ -81,7 +82,7 @@ export function SalaryGuide({
   onChange,
   overtimeHours,
   onOvertimeChange,
-  extraPayTotal,
+  extraPay,
   result,
   isOwn,
   onOpenFields,
@@ -93,6 +94,10 @@ export function SalaryGuide({
   ) : (
     <ExampleAnswer />
   );
+  // Beyond the overtime that has a step of its own.
+  const hasAllowances =
+    extraPay !== null && extraPay.hazardPay + extraPay.doublePay + extraPay.nightPay > 0;
+  const openExtraPay = () => onOpenFields(EXTRA_PAY_SECTION_ID);
   const placeOf = (question: (typeof SALARY_STEPS)[number]) =>
     `Passo ${SALARY_STEPS.indexOf(question) + 1} de ${SALARY_STEPS.length}`;
   const nextKey = (question: SalaryStep) => NEXT_KEY[guide.after(question)];
@@ -237,8 +242,8 @@ export function SalaryGuide({
           />
           <AnswerKey
             label="Noturno, insalubridade, domingo ou 12x36"
-            value={extraPayTotal === null ? "Não somados" : `+ ${formatBRL(extraPayTotal)}`}
-            onChange={() => onOpenFields(EXTRA_PAY_SECTION_ID)}
+            value={hasAllowances ? "Já somados" : "Não somados"}
+            onChange={openExtraPay}
           />
           <button
             type="button"
@@ -330,6 +335,13 @@ export function SalaryGuide({
             value={overtimeHours > 0 ? `${formatPlain(overtimeHours)} horas` : "Não fiz"}
             onChange={() => go("overtime")}
           />
+          {hasAllowances ? (
+            <AnswerKey
+              label="Hora extra e adicionais"
+              value={`+ ${formatBRL(extraPay.total)}`}
+              onChange={openExtraPay}
+            />
+          ) : null}
           <SeeTapeKey />
           <div className="ask-pair">
             <button type="button" className="key key-mint" onClick={() => go("more")}>
