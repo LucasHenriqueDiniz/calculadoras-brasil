@@ -183,26 +183,26 @@ describe("calculateNetSalary — with extra pay (2026)", () => {
   it("takes INSS from the overtime of a R$ 3.000 salary", () => {
     /*
      * Hour 3.000 ÷ 210 = 14,285714; 10 h at 50% = 214,29; rest 35,71; total 250,00.
-     * INSS on 3.250: 121,575 + 115,3656 + 347,16 × 12% (41,6592) = 278,5998.
+     * INSS on 3.250: 121,57 + 115,36 + 347,16 × 12% (41,6592, cut to 41,65) = 278,58.
      * IR: base 3.250 − 607,20 = 2.642,80 → 16,05, all of it taken by the reduction.
-     * Net 2.971,4002. Without overtime, INSS is 248,5998 and the net 2.751,4002.
+     * Net 2.971,42. Without overtime, INSS is 248,58 and the net 2.751,42.
      */
     const result = net(3000, { overtimeHours: 10 });
     expect(result.extraPay?.overtimePay).toBe(214.29);
     expect(result.extraPay?.weeklyRestPay).toBe(35.71);
     expect(result.monthlyGrossPay).toBe(3250);
-    expect(result.inssWithheld).toBeCloseTo(278.5998, 4);
+    expect(result.inssWithheld).toBeCloseTo(278.58, 4);
     expect(result.estimatedIrpfWithheld).toBe(0);
-    expect(result.monthlyNetSalary).toBeCloseTo(2971.4002, 4);
+    expect(result.monthlyNetSalary).toBeCloseTo(2971.42, 4);
     expect(result.extraPayNet).toBeCloseTo(220, 4);
   });
 
   it("gives a night nurse on 12x36 with medium hazard pay their net", () => {
     /*
      * Hazard 324,20. Hour (2.500 + 324,20) ÷ 210 = 13,448571. Night 15 × 8 h × 20% = 322,77.
-     * Gross 3.146,97. INSS: 121,575 + 115,3656 + 244,13 × 12% (29,2956) = 266,2362.
-     * IR: base 2.539,77 → 8,32, all of it taken by the reduction. Net 2.880,7338.
-     * The R$ 2.500 alone: INSS 200,6850, net 2.299,3150. Difference 581,4188.
+     * Gross 3.146,97. INSS: 121,57 + 115,36 + 244,13 × 12% (29,2956, cut to 29,29) = 266,22.
+     * IR: base 2.539,77 → 8,32, all of it taken by the reduction. Net 2.880,75.
+     * The R$ 2.500 alone: INSS 200,68, net 2.299,32. Difference 581,43.
      */
     const result = net(2500, {
       schedule: "12x36",
@@ -213,26 +213,26 @@ describe("calculateNetSalary — with extra pay (2026)", () => {
     expect(result.extraPay?.hazardPay).toBe(324.2);
     expect(result.extraPay?.nightPay).toBe(322.77);
     expect(result.monthlyGrossPay).toBeCloseTo(3146.97, 2);
-    expect(result.inssWithheld).toBeCloseTo(266.2362, 4);
-    expect(result.monthlyNetSalary).toBeCloseTo(2880.7338, 4);
-    expect(result.extraPayNet).toBeCloseTo(581.4188, 4);
+    expect(result.inssWithheld).toBeCloseTo(266.22, 4);
+    expect(result.monthlyNetSalary).toBeCloseTo(2880.75, 4);
+    expect(result.extraPayNet).toBeCloseTo(581.43, 4);
   });
 
   it("brings income tax to a salary that was exempt without the overtime", () => {
     /*
      * R$ 4.900 ÷ 210 × 1,5 × 10 h = 350,00; rest 58,33; gross 5.308,33.
-     * INSS: 121,575 + 115,3656 + 174,1716 + 954,06 × 14% (133,5684) = 544,6806.
+     * INSS: 121,57 + 115,36 + 174,17 + 954,06 × 14% (133,5684, cut to 133,56) = 544,66.
      * IR: base 5.308,33 − 607,20 = 4.701,13 × 27,5% − 908,73 = 384,08.
-     * Reduction: 978,62 − 0,133145 × 5.308,33 = 271,84. Withheld 112,24. Net 4.651,4094.
-     * Without overtime the same salary pays no income tax: net 4.412,4856.
+     * Reduction: 978,62 − 0,133145 × 5.308,33 = 271,84. Withheld 112,24. Net 4.651,43.
+     * Without overtime the same salary pays no income tax: net 4.412,50.
      */
     const result = net(4900, { overtimeHours: 10 });
     expect(net(4900).estimatedIrpfWithheld).toBe(0);
     expect(result.taxFromTable).toBeCloseTo(384.08, 2);
     expect(result.reductionLei15270).toBeCloseTo(271.84, 2);
     expect(result.estimatedIrpfWithheld).toBeCloseTo(112.24, 2);
-    expect(result.monthlyNetSalary).toBeCloseTo(4651.4094, 4);
-    expect(result.extraPayNet).toBeCloseTo(238.9238, 4);
+    expect(result.monthlyNetSalary).toBeCloseTo(4651.43, 4);
+    expect(result.extraPayNet).toBeCloseTo(238.93, 4);
   });
 
   it("adds everything at once, above the INSS ceiling", () => {
@@ -240,8 +240,8 @@ describe("calculateNetSalary — with extra pay (2026)", () => {
      * 40-hour week. Hazard 648,40. Hour (6.000 + 648,40) ÷ 200 = 33,242.
      * 20 h at 50% = 997,26. 8 h double = 531,87. 40 h of night at 30%:
      * 40 × 60 ÷ 52,5 = 45,714286 h × 9,9726 = 455,89. Rest: 1.985,022286 ÷ 6 = 330,84.
-     * Total 2.964,26; gross 8.964,26. INSS stops at the ceiling: 988,0914.
-     * IR: base 7.976,1686 × 27,5% − 908,73 = 1.284,72, past the reduction. Net 6.691,4486.
+     * Total 2.964,26; gross 8.964,26. INSS stops at the ceiling: 988,07.
+     * IR: base 7.976,19 × 27,5% − 908,73 = 1.284,72, past the reduction. Net 6.691,47.
      */
     const result = net(6000, {
       schedule: "40h",
@@ -259,20 +259,20 @@ describe("calculateNetSalary — with extra pay (2026)", () => {
       weeklyRestPay: 330.84,
       total: 2964.26,
     });
-    expect(result.inssWithheld).toBeCloseTo(988.0914, 4);
+    expect(result.inssWithheld).toBeCloseTo(988.07, 4);
     expect(result.estimatedIrpfWithheld).toBeCloseTo(1284.72, 2);
-    expect(result.monthlyNetSalary).toBeCloseTo(6691.4486, 4);
+    expect(result.monthlyNetSalary).toBeCloseTo(6691.47, 4);
   });
 
   it("does not hide part of the extra pay behind a pension the salary could not cover", () => {
-    // The nurse above with R$ 2.400 of PGBL: 581,4188 again, though the salary alone falls short.
+    // The nurse above with R$ 2.400 of PGBL: 581,43 again, though the salary alone falls short.
     const result = net(
       2500,
       { schedule: "12x36", isNightShift: true, hazardGrade: "medium" },
       { monthlyPrivatePension: 2400 },
     );
-    expect(result.monthlyNetSalary).toBeCloseTo(480.7338, 4);
-    expect(result.extraPayNet).toBeCloseTo(581.4188, 4);
+    expect(result.monthlyNetSalary).toBeCloseTo(480.75, 4);
+    expect(result.extraPayNet).toBeCloseTo(581.43, 4);
   });
 
   it("keeps the vale-transporte and the union due on the contract salary", () => {

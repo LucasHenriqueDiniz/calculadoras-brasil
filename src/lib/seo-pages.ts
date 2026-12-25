@@ -16,7 +16,7 @@ export const EDITORIAL_RESPONSIBLE = "Calcule Brasil";
  * test fails when the two disagree — which is what catches a date left behind.
  */
 export const SEO_PAGES = [
-  { path: "/", lastmod: "2026-10-18", changefreq: "weekly", priority: 1 },
+  { path: "/", lastmod: "2026-12-25", changefreq: "weekly", priority: 1 },
   { path: "/calculadoras", lastmod: "2026-10-18", changefreq: "monthly", priority: 0.8 },
   {
     path: "/calculadora-custo-carro",
@@ -44,10 +44,10 @@ export const SEO_PAGES = [
     priority: 0.9,
   },
   { path: "/calculadora-custo-pet", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
-  { path: "/calculadora-irpf-2026", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.95 },
+  { path: "/calculadora-irpf-2026", lastmod: "2026-12-25", changefreq: "monthly", priority: 0.95 },
   {
     path: "/calculadora-salario-liquido",
-    lastmod: "2026-12-24",
+    lastmod: "2026-12-25",
     changefreq: "monthly",
     priority: 0.95,
   },
@@ -57,7 +57,7 @@ export const SEO_PAGES = [
     changefreq: "monthly",
     priority: 0.9,
   },
-  { path: "/calculadora-clt-vs-pj", lastmod: "2026-12-22", changefreq: "monthly", priority: 0.9 },
+  { path: "/calculadora-clt-vs-pj", lastmod: "2026-12-25", changefreq: "monthly", priority: 0.9 },
   {
     path: "/calculadora-previdencia-complementar",
     lastmod: "2026-12-22",
@@ -66,7 +66,7 @@ export const SEO_PAGES = [
   },
   {
     path: "/calculadora-beneficios-fiscais",
-    lastmod: "2026-12-22",
+    lastmod: "2026-12-25",
     changefreq: "monthly",
     priority: 0.8,
   },
@@ -112,7 +112,7 @@ export const SEO_PAGES = [
     priority: 0.8,
   })),
   { path: "/sobre", lastmod: "2026-10-19", changefreq: "yearly", priority: 0.5 },
-  { path: "/metodologia", lastmod: "2026-12-24", changefreq: "monthly", priority: 0.7 },
+  { path: "/metodologia", lastmod: "2026-12-25", changefreq: "monthly", priority: 0.7 },
   { path: "/privacidade", lastmod: "2026-08-06", changefreq: "yearly", priority: 0.3 },
   { path: "/termos", lastmod: "2026-06-26", changefreq: "yearly", priority: 0.3 },
   { path: "/contato", lastmod: "2026-09-02", changefreq: "yearly", priority: 0.4 },

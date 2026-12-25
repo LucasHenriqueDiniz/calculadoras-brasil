@@ -370,8 +370,8 @@ describe("calculateIrpf — degenerate input", () => {
 describe("compareIrpfRegimes — both ways to file", () => {
   /**
    * R$ 100.000 a year with R$ 20.000 of health expenses, by hand:
-   * INSS 968,18 × 12 = 11.618,17; complete base 100.000 − 11.618,17 − 20.000 =
-   * 68.381,83, taxed 27,5% − 10.904,66 = 7.900,34. Simplified: 100.000 − 17.640 =
+   * INSS 968,16 × 12 = 11.617,92; complete base 100.000 − 11.617,92 − 20.000 =
+   * 68.382,08, taxed 27,5% − 10.904,66 = 7.900,41. Simplified: 100.000 − 17.640 =
    * 82.360, taxed 11.744,34. Past R$ 88.200 neither has a reduction.
    */
   it("prefers the complete return when the deductions pay for it", () => {
@@ -383,10 +383,10 @@ describe("compareIrpfRegimes — both ways to file", () => {
       supplementaryPensionDeduction: 0,
     });
 
-    expect(result.legal.taxDue).toBeCloseTo(7900.34, 2);
+    expect(result.legal.taxDue).toBeCloseTo(7900.41, 2);
     expect(result.simplified.taxDue).toBeCloseTo(11744.34, 2);
     expect(result.better).toBe("legal");
-    expect(result.saving).toBeCloseTo(3844, 2);
+    expect(result.saving).toBeCloseTo(3843.93, 2);
   });
 
   it("prefers the simplified one when there is nothing but INSS to deduct", () => {

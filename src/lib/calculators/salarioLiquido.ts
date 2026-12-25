@@ -314,12 +314,15 @@ export function buildOvertimeTable(
 /**
  * The gross at which the legal deductions of a worker with `dependants`
  * dependants reach the flat simplified discount: below it, art. 4º § 2º's route
- * is the more beneficial. Bisection, because INSS is progressive and capped.
+ * is the more beneficial. Bisection, because INSS is progressive and capped; and
+ * up to the centavo, because the INSS moves in steps of one and the centavo
+ * before the answer has not reached the discount yet.
  * Returns 0 when the dependants alone already exceed the discount.
  */
 export function simplifiedRouteCeiling(dependants = 0): number {
-  const needed =
-    SIMPLIFIED_DEDUCTION_MONTHLY - Math.max(dependants, 0) * DEDUCTION_PER_DEPENDENT_MONTHLY;
+  const needed = roundToCentavos(
+    SIMPLIFIED_DEDUCTION_MONTHLY - Math.max(dependants, 0) * DEDUCTION_PER_DEPENDENT_MONTHLY,
+  );
   if (needed <= 0) return 0;
 
   let low = 0;
@@ -332,5 +335,5 @@ export function simplifiedRouteCeiling(dependants = 0): number {
       high = middle;
     }
   }
-  return roundToCentavos((low + high) / 2);
+  return Math.ceil(high * 100) / 100;
 }

@@ -71,16 +71,17 @@ describe("calculateTaxFreeBenefits — the equivalent raise, by the net-salary c
   /**
    * By hand at R$ 8.000, below the INSS ceiling and past the reduction: each
    * real of raise pays 14% INSS and 27,5% on the other 86%, keeping 0,6235.
-   * R$ 200 needs 200 / 0,6235 = R$ 320,77. The INSS the old formula left out is
+   * R$ 200 needs 200 / 0,6235 = R$ 320,769…; the INSS the old formula left out is
    * what separates this from 200 / 0,725 = R$ 275,86.
+   *
+   * On the payslip the centavos settle it. R$ 8.320,76: INSS 411,10 + 3.966,49 × 14%
+   * (555,3086, cut to 555,30) = 966,40; base 7.354,36, tax 1.113,72; net 6.240,64,
+   * R$ 200,00 over the 6.040,64 of R$ 8.000. One centavo less nets 6.240,63.
    */
   it("counts the raise's INSS, which the old formula left out", () => {
     const result = benefits({ monthlyGrossSalary: 8_000, monthlyMealAllowance: 200 });
 
-    // 320,769… by hand; the payslip rounds the tax to the centavo, which can
-    // cost one more centavo of raise.
-    expect(result.equivalentGrossRaise).toBeGreaterThanOrEqual(320.77);
-    expect(result.equivalentGrossRaise).toBeLessThanOrEqual(320.78);
+    expect(result.equivalentGrossRaise).toBe(320.76);
   });
 
   it.each([1_621, 3_000, 5_000, 6_500, 9_000, 15_000])(

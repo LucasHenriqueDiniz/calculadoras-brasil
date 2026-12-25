@@ -312,7 +312,7 @@ try {
     /Quanto sobra do salário em \d{4}, faixa a faixa/.test(salaryPage),
     "the salary table must be prerendered",
   );
-  assert.ok(salaryPage.includes("R$ 4.498,49"), "the R$ 5.000 row must show its net salary");
+  assert.ok(salaryPage.includes("R$ 4.498,50"), "the R$ 5.000 row must show its net salary");
   assert.ok(salaryPage.includes("R$ 385,10"), "the R$ 6.000 row must show its withholding");
 
   // The first step asks, and the only result there says it is an example. The full form and the tape

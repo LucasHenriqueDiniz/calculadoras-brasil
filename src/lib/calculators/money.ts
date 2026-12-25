@@ -19,3 +19,14 @@
 export function roundToCentavos(amount: number): number {
   return Math.round(amount * 100) / 100;
 }
+
+/**
+ * Drops what is past the centavo instead of rounding it, which is how eSocial works out each
+ * bracket of the INSS.
+ *
+ * The product is settled at a millionth of a centavo first. Otherwise a whole amount that binary
+ * floating point holds a hair short loses a centavo: 1,15 × 100 is 114,99999999999999.
+ */
+export function truncateToCentavos(amount: number): number {
+  return Math.floor(Number((amount * 100).toFixed(6))) / 100;
+}
