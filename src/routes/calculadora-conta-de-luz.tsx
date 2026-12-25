@@ -249,7 +249,11 @@ function ApplianceRow({
           <ApplianceDrawing id={homeApplianceOf(a)?.id ?? ""} />
           <span>
             <span>{a.name}</span>
-            <b>{formatBRL(kwhPerMonth * tariff)}/mês</b>
+            <b>
+              {formatBRL(kwhPerMonth * tariff)}
+              <wbr />
+              /mês
+            </b>
             <small>
               {formatPlain(a.watts)} W, {formatPlain(a.hoursPerDay)} h/dia, {a.daysPerMonth}{" "}
               dias/mês{a.quantity > 1 ? `, ${a.quantity} aparelhos` : null}
