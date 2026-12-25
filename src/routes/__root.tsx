@@ -1,11 +1,10 @@
 import { useEffect, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   HeadContent,
   Link,
   Outlet,
   Scripts,
-  createRootRouteWithContext,
+  createRootRoute,
   useRouter,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
@@ -106,7 +105,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -160,10 +159,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
-
   return (
-    <QueryClientProvider client={queryClient}>
+    <>
       <a
         href="#conteudo"
         className="key key-sun sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-4 focus:py-1.5"
@@ -171,7 +168,7 @@ function RootComponent() {
         Pular para o conteúdo
       </a>
       <Outlet />
-    </QueryClientProvider>
+    </>
   );
 }
 
