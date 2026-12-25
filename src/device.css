@@ -279,12 +279,18 @@
 .guide-key {
   --depth: 6px;
   width: 100%;
+  min-width: 0;
   justify-content: flex-start;
   align-items: flex-start;
   gap: 14px;
   border-radius: 20px;
   padding: 16px 18px 17px 16px;
   text-align: left;
+}
+.guide-key > span {
+  min-width: 0;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 4;
 }
 .guide-key svg {
   width: 26px;
