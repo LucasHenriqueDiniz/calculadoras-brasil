@@ -202,19 +202,19 @@ describe("calculateSupplementaryPension — the IRPF deduction, from the visitor
 
   /**
    * By hand, R$ 120.000 with R$ 12.000 of PGBL: without it, the simplified return
-   * wins (R$ 17.640 against R$ 11.857,10 of INSS) and owes 102.360 × 27,5% −
-   * 10.904,66 = 17.244,34. With it, the complete return deducts 11.857,10 +
-   * 12.000 and owes 96.142,90 × 27,5% − 10.904,66 = 15.534,64. The saving is
-   * R$ 1.709,70 — the PGBL only pays where it takes the deductions past the
+   * wins (R$ 17.640 against R$ 11.856,84 of INSS) and owes 102.360 × 27,5% −
+   * 10.904,66 = 17.244,34. With it, the complete return deducts 11.856,84 +
+   * 12.000 and owes 96.143,16 × 27,5% − 10.904,66 = 15.534,71. The saving is
+   * R$ 1.709,63 — the PGBL only pays where it takes the deductions past the
    * simplified discount, so it is NOT 12.000 × 27,5% = R$ 3.300.
    */
   it("saves the difference between the better returns, not contribution × rate", () => {
     const result = project({ grossAnnualIncome: 120_000, monthlyPgblContribution: 1_000 });
 
     expect(result.taxWithoutPgbl).toBeCloseTo(17244.34, 2);
-    expect(result.taxWithPgbl).toBeCloseTo(15534.64, 2);
+    expect(result.taxWithPgbl).toBeCloseTo(15534.71, 2);
     expect(result.regimeWithPgbl).toBe("legal");
-    expect(result.annualIrpfSaving).toBeCloseTo(1709.7, 2);
+    expect(result.annualIrpfSaving).toBeCloseTo(1709.63, 2);
     expect(result.monthlyIrpfSaving).toBeCloseTo(result.annualIrpfSaving / 12, 10);
   });
 

@@ -58,7 +58,7 @@ export function calculateSupplementaryPension(
   // same with it. Not "contribution × marginal rate", which this used to be: the
   // deduction only exists in the complete return, stops at 12% of income, and
   // first has to overtake the simplified discount the visitor would otherwise
-  // take — at R$ 120.000 a R$ 12.000 PGBL saves R$ 1.709,70, not R$ 3.300.
+  // take — at R$ 120.000 a R$ 12.000 PGBL saves R$ 1.709,63, not R$ 3.300.
   const saving = pgblTaxSaving(input.grossAnnualIncome, annualContribution);
   const annualIrpfSaving = saving.annualSaving;
   const monthlyIrpfSaving = annualIrpfSaving / 12;

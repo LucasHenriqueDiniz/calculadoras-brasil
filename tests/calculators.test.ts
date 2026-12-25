@@ -21,6 +21,7 @@ import {
   MINIMUM_WAGE,
   INSS_CEILING,
 } from "../src/lib/calculators/inss-constants";
+import { truncateToCentavos } from "../src/lib/calculators/money";
 
 describe("core calculators", () => {
   it("computes the car cost scenario", () => {
@@ -230,19 +231,44 @@ describe("electricity presets — refrigerators at their average draw", () => {
 
 describe("INSS: progressive employee contribution", () => {
   it("applies the rate only to the slice inside each bracket", () => {
-    // 1621 * 7,5% = 121,575 — first bracket in isolation.
-    expect(calculateEmployeeInss(1621)).toBeCloseTo(121.575, 3);
+    // 1621 * 7,5% = 121,575, cut to 121,57 — first bracket in isolation.
+    expect(calculateEmployeeInss(1621)).toBe(121.57);
 
-    // 121,575 + (2902,84 - 1621) * 9% = 121,575 + 115,366 = 236,94
-    expect(calculateEmployeeInss(2902.84)).toBeCloseTo(236.94, 2);
+    // 121,57 + (2902,84 - 1621) * 9% (115,3656, cut to 115,36) = 236,93
+    expect(calculateEmployeeInss(2902.84)).toBe(236.93);
 
-    // 236,94 + (4354,27 - 2902,84) * 12% = 236,94 + 174,17 = 411,11
-    expect(calculateEmployeeInss(4354.27)).toBeCloseTo(411.11, 2);
+    // 236,93 + (4354,27 - 2902,84) * 12% (174,1716, cut to 174,17) = 411,10
+    expect(calculateEmployeeInss(4354.27)).toBe(411.1);
   });
 
-  it("matches the maximum deduction published for the 2026 ceiling", () => {
-    // Reference value published for 2026: R$ 988,09.
-    expect(calculateEmployeeInss(INSS_CEILING)).toBeCloseTo(988.09, 2);
+  it("withholds R$ 988,07 at the 2026 ceiling", () => {
+    // 411,10 + (8475,55 - 4354,27) * 14% (576,9792, cut to 576,97). The press prints 988,09, which
+    // is the four parts added before losing the fraction: 988,0914.
+    expect(calculateEmployeeInss(INSS_CEILING)).toBe(988.07);
+  });
+
+  /**
+   * The slices of the worked example in the eSocial manual S-1.3, S-1200 item 5.1 (2020 table):
+   * 1.045,00 x 7,5% = 78,37; 1.044,60 x 9% = 94,01; 410,40 x 12% = 49,24. Rounding would give
+   * 78,38 and 49,25.
+   */
+  it.each([
+    [1045, 0.075, 78.37],
+    [1044.6, 0.09, 94.01],
+    [410.4, 0.12, 49.24],
+  ])("cuts %s x %s at the centavo, as eSocial does", (slice, rate, expected) => {
+    expect(truncateToCentavos(slice * rate)).toBe(expected);
+  });
+
+  it("does not lose a centavo to binary floating point", () => {
+    // 1,15 * 100 is 114,99999999999999 in binary.
+    expect(truncateToCentavos(1.15)).toBe(1.15);
+    // 100,00 of the third bracket is exactly 12,00.
+    expect(calculateEmployeeInss(3002.84)).toBe(248.93);
+
+    for (let centavos = 0; centavos <= 100_000; centavos += 1) {
+      expect(truncateToCentavos(centavos / 100)).toBe(centavos / 100);
+    }
   });
 
   it("never charges more than the contribution at the ceiling", () => {

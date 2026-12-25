@@ -94,9 +94,9 @@ function netSalary(input: Partial<NetSalaryInput> & { monthlyGrossSalary: number
  *
  * Deliberately not `base / 0.9` or any other closed form: INSS is progressive
  * and capped, so the mapping is not a division, and a stale helper here would
- * leave every boundary test probing the wrong base while still passing. Gross to
- * base is strictly increasing (the marginal INSS rate is below 1), so bisection
- * is exact enough.
+ * leave every boundary test probing the wrong base while still passing. The base
+ * grows with the gross, except for the centavo it gives back each time the INSS
+ * steps up; bisection always ends where it is growing, so it lands on the base.
  */
 function grossForBase(base: number): number {
   let low = base;
@@ -147,22 +147,26 @@ function withholdingOnRoute(gross: number, deduction: number): number {
   return Math.round(Math.max(tax - reduction, 0) * 100) / 100;
 }
 
-/** The employee INSS of 2026, from the published brackets, for the same reason. */
+/**
+ * The employee INSS of 2026, from the published brackets, for the same reason. In whole centavos
+ * and tenths of a percent, so the cut eSocial makes in each bracket is integer arithmetic.
+ */
 function officialInss(gross: number): number {
   const brackets = [
-    { upTo: 1621.0, rate: 0.075 },
-    { upTo: 2902.84, rate: 0.09 },
-    { upTo: 4354.27, rate: 0.12 },
-    { upTo: 8475.55, rate: 0.14 },
+    { upTo: 162_100, perThousand: 75 },
+    { upTo: 290_284, perThousand: 90 },
+    { upTo: 435_427, perThousand: 120 },
+    { upTo: 847_555, perThousand: 140 },
   ];
+  const grossCentavos = Math.round(gross * 100);
   let contribution = 0;
   let floor = 0;
-  for (const { upTo, rate } of brackets) {
-    if (gross <= floor) break;
-    contribution += (Math.min(gross, upTo) - floor) * rate;
+  for (const { upTo, perThousand } of brackets) {
+    if (grossCentavos <= floor) break;
+    contribution += Math.floor(((Math.min(grossCentavos, upTo) - floor) * perThousand) / 1000);
     floor = upTo;
   }
-  return contribution;
+  return contribution / 100;
 }
 
 describe("calculateNetSalary — the ordinary case", () => {
@@ -170,24 +174,24 @@ describe("calculateNetSalary — the ordinary case", () => {
    * One salary, the whole breakdown, each figure reachable by hand from the
    * published 2026 tables:
    *
-   * - INSS on R$ 6.000,00: R$ 641,5144
-   * - legal deductions: 641,5144 + 189,59 (one dependant) + 200,00 (PGBL) = R$ 1.031,1044,
+   * - INSS on R$ 6.000,00: 121,57 + 115,36 + 174,17 + 230,40 = R$ 641,50
+   * - legal deductions: 641,50 + 189,59 (one dependant) + 200,00 (PGBL) = R$ 1.031,09,
    *   which beats the R$ 607,20 simplified discount, so the legal route applies
-   * - base: R$ 4.968,8956; table: × 27,5% − 908,73 = R$ 457,72
+   * - base: R$ 4.968,91; table: × 27,5% − 908,73 = R$ 457,72
    * - reduction: 978,62 − 0,133145 × 6.000 = R$ 179,75; withheld R$ 277,97
    */
   const result = netSalary({ monthlyGrossSalary: 6000, dependants: 1, monthlyPrivatePension: 200 });
 
   it("withholds the progressive INSS contribution", () => {
-    expect(result.inssWithheld).toBeCloseTo(641.51, 2);
+    expect(result.inssWithheld).toBeCloseTo(641.5, 4);
   });
 
   it("totals the monthly legal deductions and takes them, being the larger", () => {
     expect(result.dependantAllowance).toBeCloseTo(189.59, 2);
     expect(result.privatePensionDeduction).toBe(200);
-    expect(result.legalDeductions).toBeCloseTo(1031.1044, 4);
+    expect(result.legalDeductions).toBeCloseTo(1031.09, 4);
     expect(result.deductionApplied).toBe("legal");
-    expect(result.monthlyAssessableBase).toBeCloseTo(4968.8956, 4);
+    expect(result.monthlyAssessableBase).toBeCloseTo(4968.91, 4);
   });
 
   it("taxes that base, then applies the reduction", () => {
@@ -197,9 +201,9 @@ describe("calculateNetSalary — the ordinary case", () => {
   });
 
   it("arrives at the net salary and the effective rate", () => {
-    // 6.000,00 gross, less 641,5144 of INSS, 277,97 of IRPF and the 200,00 of PGBL.
-    expect(result.monthlyNetSalary).toBeCloseTo(4880.5156, 4);
-    expect(result.annualNetSalary).toBeCloseTo(4880.5156 * 12, 4);
+    // 6.000,00 gross, less 641,50 of INSS, 277,97 of IRPF and the 200,00 of PGBL.
+    expect(result.monthlyNetSalary).toBeCloseTo(4880.53, 4);
+    expect(result.annualNetSalary).toBeCloseTo(4880.53 * 12, 4);
     expect(result.effectiveIrpfRate).toBeCloseTo(4.6328, 4);
   });
 });
@@ -208,7 +212,7 @@ describe("calculateNetSalary — INSS", () => {
   it("stops at the RGPS ceiling instead of scaling with the salary", () => {
     const ceilingContribution = calculateEmployeeInss(INSS_CEILING);
 
-    expect(ceilingContribution).toBeCloseTo(988.09, 2);
+    expect(ceilingContribution).toBeCloseTo(988.07, 4);
     expect(netSalary({ monthlyGrossSalary: INSS_CEILING }).inssWithheld).toBeCloseTo(
       ceilingContribution,
       2,
@@ -226,12 +230,51 @@ describe("calculateNetSalary — INSS", () => {
    *
    * R$ 4.000,00 spans three brackets, each rate applying to its own slice:
    * `1.621,00 × 7,5% + (2.902,84 − 1.621,00) × 9% + (4.000,00 − 2.902,84) × 12%`
-   * = `121,575 + 115,3656 + 131,6592` = R$ 368,5998.
+   * = `121,575 + 115,3656 + 131,6592`, each cut at the centavo: 121,57 + 115,36 + 131,65
+   * = R$ 368,58.
    */
   it("charges each bracket only on the slice of the salary inside it", () => {
-    expect(netSalary({ monthlyGrossSalary: 4000 }).inssWithheld).toBeCloseTo(368.5998, 4);
+    expect(netSalary({ monthlyGrossSalary: 4000 }).inssWithheld).toBeCloseTo(368.58, 4);
     // A cumulative reading of the same table would take 12% of the whole salary.
     expect(netSalary({ monthlyGrossSalary: 4000 }).inssWithheld).not.toBeCloseTo(480, 2);
+  });
+});
+
+describe("calculateNetSalary — the payslip adds up", () => {
+  const centavos = (amount: number) => Math.round(amount * 100);
+
+  /**
+   * What the page prints: each amount to the centavo. The gross less the printed deductions has to
+   * be the printed net. At R$ 2.500,00 it used to print 200,69 of INSS and a net of 2.299,32.
+   */
+  it("nets R$ 2.299,32 out of R$ 2.500,00 and R$ 200,68 of INSS", () => {
+    const result = netSalary({ monthlyGrossSalary: 2500 });
+
+    expect(result.inssWithheld).toBe(200.68);
+    expect(result.monthlyNetSalary).toBeCloseTo(2299.32, 6);
+  });
+
+  it("leaves the gross less every printed deduction, at any salary", () => {
+    for (let gross = 0; gross <= 1_200_000; gross += 137) {
+      for (const dependants of [0, 2]) {
+        const result = netSalary({
+          monthlyGrossSalary: gross / 100,
+          dependants,
+          monthlyTransportCost: 250,
+          monthlyPrivatePension: 150,
+        });
+        if (result.privatePensionExceedsSalary) continue;
+
+        const printed =
+          gross -
+          centavos(result.inssWithheld) -
+          centavos(result.estimatedIrpfWithheld) -
+          centavos(result.transportAllowanceDeduction) -
+          centavos(result.privatePensionDeduction);
+        expect(centavos(result.monthlyNetSalary), `gross ${gross} centavos`).toBe(printed);
+        expect(result.inssWithheld, `gross ${gross} centavos`).toBe(officialInss(gross / 100));
+      }
+    }
   });
 });
 
@@ -334,7 +377,7 @@ describe("calculateNetSalary — the Lei 15.270/2025 reduction", () => {
    * statute grants in its first band, so the withholding is zero by construction.
    *
    * No regime is passed: the simplified discount is the more beneficial route at
-   * R$ 5.000 (INSS is R$ 501,51), so the law applies it. Before that was read
+   * R$ 5.000 (INSS is R$ 501,50), so the law applies it. Before that was read
    * from art. 4º, § 2º, the page's own default — R$ 5.000, no deductions — took the
    * legal route and withheld R$ 23,78 from a salary the statute exempts.
    */
@@ -354,7 +397,7 @@ describe("calculateNetSalary — the Lei 15.270/2025 reduction", () => {
    * R$ 978,62 − (0,133145 × R$ 6.000,00) = R$ 179,75.
    *
    * ⚠️ The coefficient multiplies the GROSS salary, not the calculation base.
-   * Against the base (R$ 5.358,49 here) it would give R$ 265,25 instead — the
+   * Against the base (R$ 5.358,50 here) it would give R$ 265,16 instead — the
    * kind of error that is invisible without a case that pins the difference.
    */
   it("applies the phase-out coefficient to the gross salary, not to the base", () => {
@@ -428,8 +471,9 @@ describe("calculateNetSalary — the more beneficial route (Lei 9.250, art. 4º,
   });
 
   /**
-   * INSS reaches R$ 607,20 at a gross of R$ 5.754,90: 599,5144 at R$ 5.700,00
-   * plus 14% of the next R$ 54,90. Either side of it, the larger deduction wins.
+   * INSS reaches R$ 607,20 at a gross of R$ 5.754,99: 411,10 up to R$ 4.354,27
+   * plus 14% of the next R$ 1.400,72, which is 196,10. Either side of it, the
+   * larger deduction wins.
    */
   it("switches to the legal route once INSS alone passes R$ 607,20", () => {
     expect(netSalary({ monthlyGrossSalary: 5754 }).deductionApplied).toBe("simplified");
@@ -437,7 +481,7 @@ describe("calculateNetSalary — the more beneficial route (Lei 9.250, art. 4º,
   });
 
   it("lets a dependant tip it back to the legal route", () => {
-    // 543,51 of INSS + 189,59 = 733,10, above the simplified 607,20.
+    // 543,50 of INSS + 189,59 = 733,09, above the simplified 607,20.
     expect(netSalary({ monthlyGrossSalary: 5300, dependants: 1 }).deductionApplied).toBe("legal");
   });
 
@@ -770,19 +814,19 @@ describe("buildNetSalaryTable — the page's salary table", () => {
    * 2026 tables and the statute, one per situation the table has to get right:
    *
    * - R$ 5.000: simplified route, base 4.392,80, table 312,89, reduction 312,89, IR 0;
-   *   net = 5.000 − 501,5144 = 4.498,4856
+   *   net = 5.000 − 501,50 = 4.498,50
    * - R$ 5.500: simplified route, base 4.892,80 at 27,5% − 908,73 = 436,79;
-   *   reduction 978,62 − 0,133145 × 5.500 = 246,32; IR 190,47; INSS 571,5144
-   * - R$ 6.000: legal route (INSS 641,5144), base 5.358,4856, table 564,85;
-   *   reduction 179,75; IR 385,10
-   * - R$ 8.000: legal route (INSS 921,5144), base 7.078,4856, table 1.037,85;
-   *   past the phase-out, IR 1.037,85
+   *   reduction 978,62 − 0,133145 × 5.500 = 246,32; IR 190,47; INSS 571,50
+   * - R$ 6.000: legal route (INSS 641,50), base 5.358,50, table 564,86;
+   *   reduction 179,75; IR 385,11
+   * - R$ 8.000: legal route (INSS 921,50), base 7.078,50, table 1.037,86;
+   *   past the phase-out, IR 1.037,86
    */
   it.each([
-    { gross: 5000, route: "simplified", irrf: 0, net: 4498.4856 },
-    { gross: 5500, route: "simplified", irrf: 190.47, net: 4738.0156 },
-    { gross: 6000, route: "legal", irrf: 385.1, net: 4973.3856 },
-    { gross: 8000, route: "legal", irrf: 1037.85, net: 6040.6356 },
+    { gross: 5000, route: "simplified", irrf: 0, net: 4498.5 },
+    { gross: 5500, route: "simplified", irrf: 190.47, net: 4738.03 },
+    { gross: 6000, route: "legal", irrf: 385.11, net: 4973.39 },
+    { gross: 8000, route: "legal", irrf: 1037.86, net: 6040.64 },
   ])("matches the hand computation at R$ $gross", ({ gross, route, irrf, net }) => {
     const [row] = buildNetSalaryTable([gross]);
 
@@ -794,9 +838,14 @@ describe("buildNetSalaryTable — the page's salary table", () => {
 });
 
 describe("simplifiedRouteCeiling", () => {
-  /** INSS reaches R$ 607,20 at 5.700 + (607,20 − 599,5144) / 0,14 = R$ 5.754,90. */
+  /**
+   * 607,20 − 411,10 (the three lower brackets) = 196,10 of the 14% bracket, which needs
+   * 196,10 / 0,14 = 1.400,7143 of salary past 4.354,27: R$ 5.754,99, and not a centavo less.
+   */
   it("finds the gross where INSS alone reaches R$ 607,20", () => {
-    expect(simplifiedRouteCeiling(0)).toBeCloseTo(5754.9, 1);
+    expect(simplifiedRouteCeiling(0)).toBe(5754.99);
+    expect(officialInss(5754.99)).toBe(607.2);
+    expect(officialInss(5754.98)).toBe(607.19);
     expect(netSalary({ monthlyGrossSalary: simplifiedRouteCeiling(0) - 1 }).deductionApplied).toBe(
       "simplified",
     );

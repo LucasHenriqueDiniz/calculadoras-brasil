@@ -181,7 +181,8 @@ function MetodologiaPage() {
         <p>
           Do salário bruto saem o INSS e o imposto de renda retido na fonte. O INSS segue a tabela
           progressiva de 2026, de 7,5% a 14%, cada alíquota só sobre a parte do salário dentro da
-          sua faixa, até o teto de {formatBRL(INSS_CEILING)}.
+          sua faixa, até o teto de {formatBRL(INSS_CEILING)}. O valor de cada faixa é cortado nos
+          centavos, sem arredondar, como faz o eSocial.
         </p>
         <p>
           A base do imposto é o salário menos as deduções legais (o INSS,{" "}

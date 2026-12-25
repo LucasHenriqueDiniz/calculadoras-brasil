@@ -194,7 +194,7 @@ describe("calculateCltVsPj — the CLT side", () => {
   });
 
   /**
-   * R$ 4.000 a month. INSS takes R$ 368,60, less than the R$ 607,20 desconto
+   * R$ 4.000 a month. INSS takes R$ 368,58, less than the R$ 607,20 desconto
    * simplificado, so Lei 9.250, art. 4º, § 2º takes the simplified route: the base
    * is 4.000 − 607,20 = R$ 3.392,80, and the 15% row charges
    * 3.392,80 × 0,15 − 394,16 = R$ 114,76. The Lei 15.270/2025 reduction covers up
@@ -210,12 +210,12 @@ describe("calculateCltVsPj — the CLT side", () => {
     expect(cltDetail.taxFromTable).toBe(114.76);
     expect(cltDetail.reductionLei15270).toBe(114.76);
     expect(cltDetail.irpfWithheld).toBe(0);
-    expect(cltNet).toBe(3631.4);
+    expect(cltNet).toBe(3631.42);
   });
 
   /**
    * R$ 5.000 a month, no dependants: the case that could. On the legal route the
-   * base is 5.000 − 501,51 = R$ 4.498,49 and the table charges R$ 336,67, which the
+   * base is 5.000 − 501,50 = R$ 4.498,50 and the table charges R$ 336,67, which the
    * R$ 312,89 reduction leaves at R$ 23,78. On the simplified route the base is
    * R$ 4.392,80, the table charges exactly R$ 312,89 and nothing is withheld. The
    * statute picks the second; the copy of the CLT rules this module used to carry
@@ -226,7 +226,7 @@ describe("calculateCltVsPj — the CLT side", () => {
 
     expect(cltDetail.assessableBase).toBeCloseTo(4392.8, 2);
     expect(cltDetail.irpfWithheld).toBe(0);
-    expect(cltNet).toBe(4498.49);
+    expect(cltNet).toBe(4498.5);
   });
 
   it("nets exactly what the net-salary calculator nets, at every CLT salary", () => {
@@ -250,13 +250,13 @@ describe("calculateCltVsPj — the CLT side", () => {
 
   /**
    * R$ 8.000 a month, past the reduction's R$ 7.350 phase-out. INSS takes
-   * R$ 921,51, so the base is R$ 7.078,49, and the top row charges
-   * 7.078,49 × 0,275 − 908,73 = R$ 1.037,85 with nothing taken off it.
+   * R$ 921,50, so the base is R$ 7.078,50, and the top row charges
+   * 7.078,50 × 0,275 − 908,73 = R$ 1.037,86 with nothing taken off it.
    */
-  it("withholds R$ 1.037,85 on a R$ 8.000 salary, where the reduction no longer reaches", () => {
+  it("withholds R$ 1.037,86 on a R$ 8.000 salary, where the reduction no longer reaches", () => {
     const { cltDetail, cltNet } = compare({ cltGrossSalary: 8_000 });
 
-    expect(cltDetail.taxFromTable).toBe(1037.85);
+    expect(cltDetail.taxFromTable).toBe(1037.86);
     expect(cltDetail.reductionLei15270).toBe(0);
     expect(cltNet).toBe(6040.64);
   });

@@ -56,10 +56,15 @@ function netAt(monthlyGrossSalary: number): number {
   }).monthlyNetSalary;
 }
 
+/** Wider than any stretch where the net stands still: a raise leaves at least 58% of itself. */
+const FLAT_STRETCH = 0.1;
+
 /**
  * The smallest raise, to the centavo, whose extra net reaches `target`. The net
  * rises with the gross (the marginal INSS plus income tax stays below 42%), so
- * bisection brackets it.
+ * bisection brackets it. From one centavo to the next it can stand still or slip
+ * one back, because the INSS and the tax move a whole centavo at a time; the walk
+ * therefore starts a little below what the bisection found.
  */
 function equivalentRaise(monthlyGrossSalary: number, target: number): number {
   if (target <= 0) return 0;
@@ -76,7 +81,7 @@ function equivalentRaise(monthlyGrossSalary: number, target: number): number {
     }
   }
 
-  let answer = Math.ceil(high * 100) / 100;
+  let answer = roundToCentavos(Math.max(high - FLAT_STRETCH, 0));
   while (netAt(monthlyGrossSalary + answer) - base < target - 1e-9) {
     answer = roundToCentavos(answer + 0.01);
   }
