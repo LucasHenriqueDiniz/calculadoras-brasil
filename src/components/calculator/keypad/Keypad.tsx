@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { WritingKey } from "@/lib/keypad";
 import { KeypadContext, useKeypad, useKeypadSnapshot } from "./context";
+import { pressFace, writingKey } from "./pressFace";
 import { createKeypadStore } from "./store";
 
 type MovingKey = "previous" | "next";
@@ -51,14 +52,6 @@ const LAST_FIELD: KeyFace = {
 
 /** Where a calculator shows its result. The last "next" key scrolls there. */
 export const RESULT_ID = "resultado";
-
-const PRESS_MS = 110;
-
-/** What a physical key is called on the keypad. */
-function keyName(pressed: string): string {
-  if (pressed === "Backspace") return "delete";
-  return pressed === "." ? "," : pressed;
-}
 
 function Keys({ resultId = RESULT_ID }: { resultId?: string }) {
   const store = useKeypad();
@@ -200,10 +193,8 @@ export function KeypadProvider({ children, resultId = RESULT_ID }: KeypadProvide
     if (!root) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isFieldOf(root, event.target)) return;
-      const face = root.querySelector(`.keypad [data-key="${CSS.escape(keyName(event.key))}"]`);
-      if (!face) return;
-      face.classList.add("is-pressed");
-      setTimeout(() => face.classList.remove("is-pressed"), PRESS_MS);
+      const key = writingKey(event.key);
+      if (key) pressFace(root.querySelector(".keypad"), key);
     };
     root.addEventListener("keydown", onKeyDown);
     return () => root.removeEventListener("keydown", onKeyDown);
@@ -211,6 +202,8 @@ export function KeypadProvider({ children, resultId = RESULT_ID }: KeypadProvide
 
   function onFocus(event: FocusEvent) {
     if (!isFieldOf(rootRef.current, event.target)) return;
+    // The field on the machine's own display has the machine's keys right under it.
+    if (event.target.closest(".machine")) return;
     store.dock(true);
     if (store.read().replacesKeyboard) {
       const input = event.target;

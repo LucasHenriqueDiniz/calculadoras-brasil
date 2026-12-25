@@ -72,7 +72,7 @@ export function CalculatorLayout({
                 {description ? (
                   <p className="max-w-[60ch] text-[1.12rem] leading-snug">{description}</p>
                 ) : null}
-                <p className="mt-2 text-[0.94rem] text-muted-foreground">
+                <p className="mt-2 text-base text-muted-foreground">
                   Revisado em <time dateTime={reviewedAt}>{formatLongDate(reviewedAt)}</time>
                 </p>
               </div>

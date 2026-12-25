@@ -27,7 +27,7 @@ export function Footer() {
         <DeskScene />
       </div>
       <footer className="site-footer">
-        <div className="page grid gap-x-16 gap-y-6 pb-8 pt-9 lg:grid-cols-[5fr_7fr] lg:pt-12">
+        <div className="page grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-6 pb-8 pt-9 lg:grid-cols-[5fr_7fr] lg:pt-12">
           <div>
             <Link to="/" className="!gap-3" aria-label="Calcule Brasil — Início">
               <Logo className="size-[38px]" />
@@ -61,7 +61,7 @@ export function Footer() {
               <summary>
                 As {calculators.length} calculadoras <ChevronDown aria-hidden />
               </summary>
-              <ul className="grid grid-cols-2 gap-x-6 pb-2 sm:grid-cols-3">
+              <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-6 pb-2 sm:grid-cols-3">
                 {calculators.map((c) => (
                   <li key={c.slug}>
                     <Link to={c.path}>{c.shortTitle}</Link>
@@ -75,7 +75,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="page border-t-2 border-dashed border-[#ffffff2e] pb-8 pt-3 text-[0.93rem] lg:flex lg:items-center lg:justify-between lg:gap-8">
+        <div className="page border-t-2 border-dashed border-[#ffffff2e] pb-8 pt-3 text-base lg:flex lg:items-center lg:justify-between lg:gap-8">
           <ul className="flex flex-wrap gap-x-6" aria-label="Legal">
             {legal.map((l) => (
               <li key={l.to}>

@@ -46,6 +46,8 @@ const isSame = (a: KeypadSnapshot, b: KeypadSnapshot) =>
   a.active?.label === b.active?.label &&
   a.active?.text === b.active?.text;
 
+const isShown = (input: HTMLInputElement) => input.checkVisibility?.() ?? true;
+
 /**
  * Which field the keypad writes in, and the order the fields come in. Outside React because every
  * field of the page reports here on every render, and only the display and the keys need to know.
@@ -65,7 +67,8 @@ export function createKeypadStore() {
     return [...fields.values()]
       .flatMap((field) => {
         const input = field.input();
-        return input ? [{ field, input }] : [];
+        // A field inside a closed fold is on the page, but the cursor cannot go there.
+        return input && isShown(input) ? [{ field, input }] : [];
       })
       .sort((a, b) =>
         a.input.compareDocumentPosition(b.input) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,

@@ -1,13 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useState } from "react";
-import { Plus, RefreshCw, Trash2 } from "lucide-react";
-import { CalculatorLayout, FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
+import { ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { FormEnd, FormSection } from "@/components/calculator/CalculatorLayout";
 import { SearchableSelectField } from "@/components/calculator/SearchableSelectField";
-import { NumberInput, SelectField, TextField } from "@/components/calculator/fields";
+import { CurrencyInput, NumberInput, SelectField, TextField } from "@/components/calculator/fields";
+import { GuidedLayout } from "@/components/calculator/guide/GuidedLayout";
+import { FIELDS_ID, useFieldsFold } from "@/components/calculator/guide/useFieldsFold";
+import { useGuide } from "@/components/calculator/guide/useGuide";
 import { CompositionChart, DisclaimerBox } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
 import { ElectricityArticle } from "@/components/calculator/electricity/ElectricityArticle";
+import { ApplianceDrawing } from "@/components/calculator/electricity/ApplianceDrawing";
+import { BillFinder, ElectricityGuide } from "@/components/calculator/electricity/ElectricityGuide";
+import {
+  ELECTRICITY_STEPS,
+  type ElectricityStep,
+} from "@/components/calculator/electricity/electricitySteps";
+import { tariffInWords } from "@/components/calculator/electricity/billInWords";
+import {
+  homeApplianceOf,
+  typicalRow,
+  type HomeAppliance,
+} from "@/components/calculator/electricity/homeAppliances";
 import { ApplianceTableSection } from "@/components/calculator/electricity/ApplianceTableSection";
 import { KwhPriceSection } from "@/components/calculator/electricity/KwhPriceSection";
 import { FAQ } from "@/components/calculator/electricity/faq";
@@ -20,7 +35,7 @@ import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { distributorOption } from "@/data/distributor-names";
 import { distributorPageByAgent } from "@/data/distributor-pages";
 import { buildColorMap, type BreakdownRow } from "@/lib/chart-colors";
-import { formatBRL, formatNumber } from "@/lib/format";
+import { formatBRL, formatNumber, formatPlain } from "@/lib/format";
 import {
   APPLIANCE_PRESETS,
   EXAMPLE_TARIFF,
@@ -51,8 +66,22 @@ let _id = 0;
 const nextId = () => `a${++_id}_${Date.now().toString(36)}`;
 
 /** Builds a list row from a preset-shaped source, defaulting to a single unit. */
-function newAppliance(source: Omit<ApplianceInput, "id" | "quantity">): ApplianceInput {
-  return { id: nextId(), ...source, quantity: 1 };
+function newAppliance(
+  source: Omit<ApplianceInput, "id" | "quantity"> & { quantity?: number },
+): ApplianceInput {
+  return { quantity: 1, ...source, id: nextId() };
+}
+
+/** The list the page opens with, whatever ids its rows were given. */
+function isExampleList(appliances: readonly ApplianceInput[]): boolean {
+  return (
+    appliances.length === APPLIANCE_DEFAULTS.length &&
+    APPLIANCE_DEFAULTS.every((example, i) =>
+      (Object.keys(example) as (keyof typeof example)[]).every(
+        (field) => appliances[i][field] === example[field],
+      ),
+    )
+  );
 }
 
 const DEFAULT_APPLIANCES: ApplianceInput[] = APPLIANCE_DEFAULTS.map((appliance) => ({
@@ -76,6 +105,8 @@ const DISTRIBUTORS_ERROR =
   "Não foi possível carregar a lista da ANEEL. Digite a tarifa da sua fatura.";
 
 interface TariffSectionProps {
+  bill: number;
+  onBillChange: (value: number) => void;
   uf: string;
   distributor: string;
   distributors: EnergyDistributorOption[];
@@ -90,6 +121,8 @@ interface TariffSectionProps {
 }
 
 function TariffSection({
+  bill,
+  onBillChange,
   uf,
   distributor,
   distributors,
@@ -169,6 +202,12 @@ function TariffSection({
           helperText="Prefira o valor total da sua fatura, já com impostos e bandeira."
         />
       </div>
+      <CurrencyInput
+        label="Valor da última conta (opcional)"
+        value={bill}
+        onChange={onBillChange}
+        hint="Serve para comparar com a soma dos aparelhos."
+      />
     </FormSection>
   );
 }
@@ -176,11 +215,21 @@ function TariffSection({
 interface ApplianceRowProps {
   appliance: ApplianceInput;
   tariff: number;
+  isOpen: boolean;
+  onToggle: (isOpen: boolean) => void;
   onPatch: (id: string, patch: Partial<ApplianceInput>) => void;
   onRemove: (id: string) => void;
 }
 
-function ApplianceRow({ appliance: a, tariff, onPatch, onRemove }: ApplianceRowProps) {
+/** One line that says what the appliance costs. Its fields open under it. */
+function ApplianceRow({
+  appliance: a,
+  tariff,
+  isOpen,
+  onToggle,
+  onPatch,
+  onRemove,
+}: ApplianceRowProps) {
   // The appliance id carries a timestamp and differs between server and client, so the DOM id
   // comes from useId, which both renders derive from the row's position in the tree.
   const nameId = useId();
@@ -191,61 +240,85 @@ function ApplianceRow({ appliance: a, tariff, onPatch, onRemove }: ApplianceRowP
       Math.max(1, a.quantity)) /
     1000;
   return (
-    <li className="form-section">
-      <div className="flex items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <TextField
-            id={nameId}
-            label="Nome do aparelho"
-            value={a.name}
-            onChange={(name) => onPatch(a.id, { name })}
-          />
+    <li>
+      <details
+        className="appliance-fold"
+        open={isOpen}
+        onToggle={(event) => onToggle(event.currentTarget.open)}
+      >
+        <summary className="key answer-key">
+          <ApplianceDrawing id={homeApplianceOf(a)?.id ?? ""} />
+          <span>
+            <span>{a.name}</span>
+            <b>
+              {formatBRL(kwhPerMonth * tariff)}
+              <wbr />
+              /mês
+            </b>
+            <small>
+              {formatPlain(a.watts)} W, {formatPlain(a.hoursPerDay)} h/dia, {a.daysPerMonth}{" "}
+              dias/mês{a.quantity > 1 ? `, ${a.quantity} aparelhos` : null}
+            </small>
+          </span>
+          <ChevronDown aria-hidden />
+        </summary>
+        <div className="appliance-fold-body">
+          <div className="flex items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <TextField
+                id={nameId}
+                label="Nome do aparelho"
+                value={a.name}
+                onChange={(name) => onPatch(a.id, { name })}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => onRemove(a.id)}
+              aria-label={`Remover ${a.name}`}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </div>
+          <div className="form-fields form-fields-small">
+            <NumberInput
+              label="Potência"
+              displayLabel={`${a.name}: potência`}
+              value={a.watts}
+              onChange={(v) => onPatch(a.id, { watts: v })}
+              suffix="W"
+              step={10}
+            />
+            <NumberInput
+              label="Horas/dia"
+              displayLabel={`${a.name}: horas/dia`}
+              value={a.hoursPerDay}
+              onChange={(v) => onPatch(a.id, { hoursPerDay: v })}
+              step={0.25}
+              max={24}
+            />
+            <NumberInput
+              label="Dias/mês"
+              displayLabel={`${a.name}: dias/mês`}
+              value={a.daysPerMonth}
+              onChange={(v) => onPatch(a.id, { daysPerMonth: v })}
+              max={31}
+            />
+            <NumberInput
+              label="Quantidade"
+              displayLabel={`${a.name}: quantidade`}
+              value={a.quantity}
+              onChange={(v) => onPatch(a.id, { quantity: Math.max(1, Math.floor(v)) })}
+              min={1}
+            />
+          </div>
+          <p className="mt-4 text-muted-foreground">
+            Consumo: {formatNumber(kwhPerMonth, 1)} kWh/mês · {formatBRL(kwhPerMonth * tariff)}/mês
+          </p>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          onClick={() => onRemove(a.id)}
-          aria-label={`Remover ${a.name}`}
-        >
-          <Trash2 aria-hidden />
-        </Button>
-      </div>
-      <div className="form-fields form-fields-small">
-        <NumberInput
-          label="Potência"
-          displayLabel={`${a.name}: potência`}
-          value={a.watts}
-          onChange={(v) => onPatch(a.id, { watts: v })}
-          suffix="W"
-          step={10}
-        />
-        <NumberInput
-          label="Horas/dia"
-          displayLabel={`${a.name}: horas/dia`}
-          value={a.hoursPerDay}
-          onChange={(v) => onPatch(a.id, { hoursPerDay: v })}
-          step={0.25}
-          max={24}
-        />
-        <NumberInput
-          label="Dias/mês"
-          displayLabel={`${a.name}: dias/mês`}
-          value={a.daysPerMonth}
-          onChange={(v) => onPatch(a.id, { daysPerMonth: v })}
-          max={31}
-        />
-        <NumberInput
-          label="Quantidade"
-          displayLabel={`${a.name}: quantidade`}
-          value={a.quantity}
-          onChange={(v) => onPatch(a.id, { quantity: Math.max(1, Math.floor(v)) })}
-          min={1}
-        />
-      </div>
-      <p className="mt-4 text-muted-foreground">
-        Consumo: {formatNumber(kwhPerMonth, 1)} kWh/mês · {formatBRL(kwhPerMonth * tariff)}/mês
-      </p>
+      </details>
     </li>
   );
 }
@@ -269,6 +342,15 @@ function ApplianceSection({
   onPatch,
   onRemove,
 }: ApplianceSectionProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const count = appliances.length;
+  const [lastCount, setLastCount] = useState(count);
+  // A row added here opens, since what it needs is to be filled in.
+  if (count !== lastCount) {
+    setLastCount(count);
+    if (count === lastCount + 1) setOpenId(appliances[count - 1].id);
+  }
+
   return (
     <div className="form-section">
       <h2 className="text-[1.5rem]">Seus aparelhos</h2>
@@ -296,18 +378,20 @@ function ApplianceSection({
         </p>
       ) : null}
 
-      <ul className="mt-8">
+      <ul className="appliance-rows mt-8">
         {appliances.map((a) => (
           <ApplianceRow
             key={a.id}
             appliance={a}
             tariff={tariff}
+            isOpen={openId === a.id}
+            onToggle={(isOpen) => setOpenId((now) => (isOpen ? a.id : now === a.id ? null : now))}
             onPatch={onPatch}
             onRemove={onRemove}
           />
         ))}
       </ul>
-      <Button type="button" variant="outline" className="mt-1" onClick={onAdd}>
+      <Button type="button" variant="outline" className="mt-6" onClick={onAdd}>
         <Plus aria-hidden /> Adicionar
       </Button>
     </div>
@@ -317,17 +401,30 @@ function ApplianceSection({
 interface ElectricityTapeProps {
   result: ElectricityResult;
   tariff: number;
+  /** Where the tariff came from, and whether the taxes are in it. */
+  tariffNote: string;
+  bill: number;
   shareText: string;
+  isFresh: boolean;
 }
 
-function ElectricityTape({ result, tariff, shareText }: ElectricityTapeProps) {
+function ElectricityTape({
+  result,
+  tariff,
+  tariffNote,
+  bill,
+  shareText,
+  isFresh,
+}: ElectricityTapeProps) {
   return (
     <ResultTape
+      isFresh={isFresh}
       sections={[
         {
           title: "Sua conta de luz",
           rows: [
-            { label: "Tarifa usada", value: `${formatBRL(tariff)}/kWh` },
+            { label: "Tarifa usada", value: `${formatBRL(tariff)}/kWh`, subtext: tariffNote },
+            ...(bill > 0 ? [{ label: "Sua última conta", value: formatBRL(bill) }] : []),
             {
               label: "Maior consumidor",
               value: result.topAppliance ? result.topAppliance.name : "—",
@@ -455,6 +552,7 @@ function ElectricityPage() {
     "calculadoras-brasil:conta-luz:appliances:v2",
     DEFAULT_APPLIANCES,
   );
+  const [bill, setBill] = usePersistedState("calculadoras-brasil:conta-luz:bill:v1", 0);
   const [presetValue, setPresetValue] = useState<string>("");
   // Every persisted value restores in the same layout pass, so this flag covers them all.
   const [uf, setUf, isRestored] = usePersistedState("calculadoras-brasil:conta-luz:uf:v1", "SP");
@@ -467,11 +565,34 @@ function ElectricityPage() {
   const [distributorsError, setDistributorsError] = useState<string | null>(null);
   const [tariffState, setTariffState] = useState<PublicFieldState>(MANUAL_TARIFF);
   const [tariffLookup] = useState(createLatestLookup);
+  // The tariff on the page while the one of a distributor just chosen has not come, or never came.
+  const [keptTariff, setKeptTariff] = useState<{ isBeforeTaxes: boolean } | null>(null);
+  const isBeforeTaxes =
+    tariff !== EXAMPLE_TARIFF && (keptTariff?.isBeforeTaxes ?? tariffOrigin === "public");
 
   const result = useMemo(
     () => calculateElectricityBill({ tariff, appliances }),
     [tariff, appliances],
   );
+
+  const guide = useGuide<ElectricityStep>("calculadoras-brasil:conta-luz:passos:v1", {
+    order: ELECTRICITY_STEPS,
+    end: "done",
+    hasSavedNumbers: !isExampleList(appliances),
+  });
+  const fields = useFieldsFold();
+  const [hasChosen, setHasChosen] = useState(false);
+  // The list is the visitor's once they touch it, even if it ends up as the example's.
+  const isOwn = hasChosen || guide.isAnswered("appliances") || !isExampleList(appliances);
+
+  function toggleAppliance(appliance: HomeAppliance) {
+    const list = isOwn ? appliances : [];
+    const others = list.filter((row) => homeApplianceOf(row)?.id !== appliance.id);
+    setHasChosen(true);
+    setAppliances(
+      others.length < list.length ? others : [...list, newAppliance(typicalRow(appliance))],
+    );
+  }
 
   function updateAppliance(id: string, patch: Partial<ApplianceInput>) {
     setAppliances((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
@@ -495,10 +616,25 @@ function ElectricityPage() {
     tariffLookup.cancel();
     setTariff(EXAMPLE_TARIFF);
     setTariffOrigin(null);
+    setKeptTariff(null);
     setAppliances(DEFAULT_APPLIANCES.map((a) => ({ ...a, id: nextId() })));
     setUf("SP");
     setDistributor("");
     setTariffState(MANUAL_TARIFF);
+    setBill(0);
+    setHasChosen(false);
+    guide.restart();
+  }
+
+  /** Nobody knows the distributor, so the tariff of the last one does not apply either. */
+  function forgetDistributor() {
+    tariffLookup.cancel();
+    setDistributor("");
+    setTariffState(MANUAL_TARIFF);
+    if (tariffOrigin !== "public") return;
+    setTariff(EXAMPLE_TARIFF);
+    setTariffOrigin(null);
+    setKeptTariff(null);
   }
 
   function updateUf(value: string) {
@@ -512,6 +648,7 @@ function ElectricityPage() {
     // Choosing the same one again asks for nothing new, and would replace a typed tariff.
     if (value === distributor) return;
     setDistributor(value);
+    setKeptTariff({ isBeforeTaxes });
     setTariffOrigin("public");
     void loadEnergyTariff(value);
   }
@@ -520,6 +657,7 @@ function ElectricityPage() {
     tariffLookup.cancel();
     setTariff(value);
     setTariffOrigin("manual");
+    setKeptTariff(null);
     setTariffState((prev) => ({ ...prev, isLoading: false, isManual: true, error: null }));
   }
 
@@ -567,6 +705,7 @@ function ElectricityPage() {
 
     setTariff(data.tariffKwh);
     setTariffOrigin("public");
+    setKeptTariff(null);
     setDistributor(data.distributor);
     setTariffState({
       isLoading: false,
@@ -622,18 +761,57 @@ function ElectricityPage() {
 
   const shareText = `Minha conta de luz estimada é ${formatBRL(result.totalCostPerMonth)} por mês (${formatNumber(result.totalKwhPerMonth, 1)} kWh), considerando ${result.appliances.length} aparelho(s) e tarifa de ${formatBRL(tariff)}/kWh.`;
 
+  const tariffNote = tariffInWords({
+    tariff,
+    isBeforeTaxes,
+    distributor,
+    isLoading: tariffState.isLoading,
+    isMissing: keptTariff !== null && Boolean(tariffState.error),
+  });
+
   return (
-    <CalculatorLayout
+    <GuidedLayout
       title="Calculadora de conta de luz por aparelho"
       description={PAGE_DESCRIPTION}
+      guide={
+        <ElectricityGuide
+          guide={guide}
+          bill={bill}
+          onBillChange={setBill}
+          uf={uf}
+          onUfChange={updateUf}
+          distributor={distributor}
+          distributors={distributors}
+          isLoadingDistributors={isLoadingDistributors}
+          onDistributorChange={updateDistributor}
+          onDistributorUnknown={forgetDistributor}
+          tariff={tariff}
+          isBeforeTaxes={isBeforeTaxes}
+          onTariffChange={updateTariffManually}
+          appliances={isOwn ? appliances : []}
+          onToggle={toggleAppliance}
+          onPatch={updateAppliance}
+          onRemove={removeAppliance}
+          result={result}
+          onOpenFields={() => fields.openAt(FIELDS_ID)}
+          onRestart={reset}
+        />
+      }
+      moves={guide.moves}
+      fields={fields}
+      finder={<BillFinder step={guide.step} />}
+      isTapeOut={fields.isOpen || (isOwn && guide.step !== "bill")}
+      tapeSummary={isOwn ? "Ver a conta inteira" : "Ver o exemplo de uma casa"}
       result={{
-        title: "Custo mensal estimado",
+        title: isOwn ? "Custo mensal estimado" : "Exemplo: custo mensal estimado",
         value: formatBRL(result.totalCostPerMonth),
         description: `${formatNumber(result.totalKwhPerMonth, 1)} kWh/mês`,
       }}
       form={
         <>
           <TariffSection
+            bill={bill}
+            onBillChange={setBill}
             uf={uf}
             distributor={distributor}
             distributors={distributors}
@@ -664,7 +842,16 @@ function ElectricityPage() {
           </FormEnd>
         </>
       }
-      tape={<ElectricityTape result={result} tariff={tariff} shareText={shareText} />}
+      tape={
+        <ElectricityTape
+          result={result}
+          tariff={tariff}
+          tariffNote={tariffNote}
+          bill={bill}
+          shareText={shareText}
+          isFresh={guide.moves > 0}
+        />
+      }
       side={
         <>
           <CompositionChart rows={chartRows} title="Custo mensal por aparelho" />
@@ -683,6 +870,6 @@ function ElectricityPage() {
         slugs={["morar-sozinho", "custo-carro", "assinaturas", "custo-mudanca", "custo-pet"]}
       />
       <RelatedPosts slugs={relatedPostsFor("conta-de-luz")} />
-    </CalculatorLayout>
+    </GuidedLayout>
   );
 }

@@ -166,16 +166,22 @@ describe("distributorOption: the field finds a distributor by either name", () =
 });
 
 /**
- * A returning visitor's form lives under these keys: renaming one orphans it (decision D2). The two
- * origin keys are the only ones the fix for #67 added.
+ * A returning visitor's form lives under these keys: renaming one orphans it (decision D2). The fix
+ * for #67 added the two origin keys, and the steps of D12 the last bill and the step on the display.
  */
 describe("the storage keys of the two pages", () => {
   it.each([
     [
       "calculadora-conta-de-luz",
-      ["tariff:v1", "tariff-origin:v1", "appliances:v2", "uf:v1", "distributor:v1"].map(
-        (key) => `calculadoras-brasil:conta-luz:${key}`,
-      ),
+      [
+        "tariff:v1",
+        "tariff-origin:v1",
+        "appliances:v2",
+        "uf:v1",
+        "distributor:v1",
+        "bill:v1",
+        "passos:v1",
+      ].map((key) => `calculadoras-brasil:conta-luz:${key}`),
     ],
     [
       "calculadora-custo-carro",

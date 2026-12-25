@@ -103,7 +103,7 @@ function HomeMachine({ examples }: { examples: Record<string, CalculatorExample>
           Quanto isso <span>realmente</span> custa por mês?
         </h1>
         <div key={shown.slug} className="home-example">
-          <p className="font-semibold">{shown.shortTitle}</p>
+          <p className="font-semibold">Exemplo: {shown.shortTitle}</p>
           <LcdValue value={example.value} />
           <p className="lcd-soft">{example.unit}, com os valores de exemplo</p>
           <dl className="lcd-rule home-example-lines">
@@ -174,7 +174,7 @@ function Home() {
       <div className="page pt-1">
         <HomeMachine examples={examples} />
 
-        <section className="grid gap-x-14 gap-y-6 py-11 lg:grid-cols-[7fr_5fr] lg:py-16">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-x-14 gap-y-6 py-11 lg:grid-cols-[7fr_5fr] lg:py-16">
           <div>
             <p className="max-w-[46ch] text-[1.2rem] leading-snug lg:text-[1.38rem]">
               Estime custos reais antes de decidir: trocar de carro, morar sozinho, ligar o
@@ -209,7 +209,7 @@ function Home() {
             {situations.map((situation) => (
               <li
                 key={situation.id}
-                className="grid items-center gap-x-10 gap-y-3 border-t-2 border-dashed py-5 lg:grid-cols-[5fr_8fr]"
+                className="grid grid-cols-[minmax(0,1fr)] items-center gap-x-10 gap-y-3 border-t-2 border-dashed py-5 lg:grid-cols-[5fr_8fr]"
               >
                 <h3>{situation.title}</h3>
                 <ol className="chain">

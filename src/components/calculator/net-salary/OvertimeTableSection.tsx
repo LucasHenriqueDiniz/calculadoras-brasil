@@ -32,7 +32,11 @@ const SHIFT_EXAMPLE = calculateNetSalary({
 
 const DIVISOR = HOURLY_DIVISORS[FULL_TIME_WEEK];
 
-export function OvertimeTableSection({ monthlyGrossSalary }: { monthlyGrossSalary: number }) {
+export function OvertimeTableSection({
+  monthlyGrossSalary,
+}: {
+  monthlyGrossSalary: number | null;
+}) {
   const nearest = nearestLevel(TABLE_SALARIES, monthlyGrossSalary);
   const { extraPay } = SHIFT_EXAMPLE;
 

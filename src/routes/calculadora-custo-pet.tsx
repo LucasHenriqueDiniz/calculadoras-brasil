@@ -309,7 +309,7 @@ function PortionHelper({ onUse }: { onUse: (grams: number) => void }) {
   return (
     <div className="helper">
       <p className="text-[1.12rem] font-bold">Quanto o seu pet come por dia?</p>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
         <SelectField
           label="Animal"
           value={profile}

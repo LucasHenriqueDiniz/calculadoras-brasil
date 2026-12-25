@@ -315,6 +315,20 @@ try {
   assert.ok(salaryPage.includes("R$ 4.498,49"), "the R$ 5.000 row must show its net salary");
   assert.ok(salaryPage.includes("R$ 385,10"), "the R$ 6.000 row must show its withholding");
 
+  // The first step asks, and the only result there says it is an example. The full form and the tape
+  // are folded, not gone: Google reads them from here.
+  assert.ok(
+    /Exemplo: bruto de R\$ 5\.000,00 ?, líquido de R\$ 4\.498,49/.test(salaryPage),
+    "the net salary page must open on a result marked as an example",
+  );
+  for (const text of [
+    "Ver todos os campos",
+    "Número de dependentes",
+    "Desconto INSS (7,5% a 14%)",
+  ]) {
+    assert.ok(salaryPage.includes(text), `the net salary page must prerender "${text}"`);
+  }
+
   // The overtime table, with the R$ 3.000 row worked out by hand in
   // tests/calculators/extra-pay.test.ts: R$ 14,29 an hour, and R$ 220,00 left of ten.
   assert.ok(
@@ -406,6 +420,10 @@ try {
     "the kWh price table must be prerendered",
   );
   assert.ok(electricityPage.includes("R$ 142,50"), "the 150 kWh row must cost R$ 142,50");
+
+  for (const text of ["Ver todos os campos", "Tarifa em R$/kWh", "Consumo e custo por aparelho"]) {
+    assert.ok(electricityPage.includes(text), `the electricity page must prerender "${text}"`);
+  }
 
   // The energy article reads the same catalogue: it once gave the refrigerator 360 kWh.
   const energyArticle = textContent(

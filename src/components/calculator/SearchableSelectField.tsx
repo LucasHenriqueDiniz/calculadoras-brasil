@@ -1,22 +1,21 @@
-import { useId, useMemo, useState } from "react";
-import { Check, ChevronsUpDown } from "lucide-react";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { ChevronsUpDown } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import type { SearchableSelectList } from "./SearchableSelectList";
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  description?: string;
+  keywords?: string[];
+}
 
 interface SearchableSelectFieldProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
   /** The search matches the label, the description and the keywords; the keywords are not shown. */
-  options: { value: string; label: string; description?: string; keywords?: string[] }[];
+  options: SelectOption[];
   placeholder?: string;
   searchPlaceholder?: string;
   emptyText?: string;
@@ -39,61 +38,92 @@ export function SearchableSelectField({
   disabled,
 }: SearchableSelectFieldProps) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [List, setList] = useState<typeof SearchableSelectList | null>(null);
+  // The list could not be fetched, as after a deploy that took its file away.
+  const [isPlain, setIsPlain] = useState(false);
   const selected = useMemo(
     () => options.find((option) => option.value === value),
     [options, value],
   );
 
+  function loadList() {
+    import("./SearchableSelectList").then(
+      (module) => setList(() => module.SearchableSelectList),
+      () => setIsPlain(true),
+    );
+  }
+
+  // Fetched once the field is on the screen, to be there when it is pressed.
+  useEffect(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      loadList();
+    });
+    observer.observe(trigger);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="field">
       <Label htmlFor={id}>{label}</Label>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            id={id}
-            type="button"
-            role="combobox"
-            aria-expanded={open}
-            disabled={disabled}
-            className="field-trigger"
-          >
-            <span className={selected ? "truncate" : "truncate text-muted-foreground"}>
-              {selected?.label ?? placeholder}
-            </span>
-            <ChevronsUpDown className="size-5 shrink-0" aria-hidden />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent className="w-(--radix-popover-trigger-width) p-0" align="start">
-          <Command>
-            <CommandInput placeholder={searchPlaceholder} />
-            <CommandList>
-              <CommandEmpty className="px-3 py-6 text-center">{error ?? emptyText}</CommandEmpty>
-              <CommandGroup>
-                {options.map((option) => (
-                  <CommandItem
-                    key={option.value}
-                    value={`${option.label} ${option.description ?? ""}`}
-                    keywords={option.keywords}
-                    onSelect={() => {
-                      onChange(option.value);
-                      setOpen(false);
-                    }}
-                  >
-                    <Check className={value === option.value ? undefined : "opacity-0"} />
-                    <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                    {option.description ? (
-                      <span className="ml-auto text-[0.93rem] text-muted-foreground">
-                        {option.description}
-                      </span>
-                    ) : null}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
-        </PopoverContent>
-      </Popover>
+      {isPlain ? (
+        <select
+          id={id}
+          className="field-select"
+          value={value}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.value)}
+        >
+          <option value="" disabled>
+            {placeholder}
+          </option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          role="combobox"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
+          aria-controls={isOpen && List ? listId : undefined}
+          disabled={disabled}
+          className="field-trigger"
+          onClick={() => {
+            if (!List) loadList();
+            setIsOpen(!isOpen);
+          }}
+        >
+          <span className={selected ? "truncate" : "truncate text-muted-foreground"}>
+            {selected?.label ?? placeholder}
+          </span>
+          <ChevronsUpDown className="size-5 shrink-0" aria-hidden />
+        </button>
+      )}
+      {List ? (
+        <List
+          id={listId}
+          isOpen={isOpen}
+          onOpenChange={setIsOpen}
+          triggerRef={triggerRef}
+          value={value}
+          onChange={onChange}
+          options={options}
+          searchPlaceholder={searchPlaceholder}
+          emptyText={error ?? emptyText}
+        />
+      ) : null}
       {error ? (
         <p className="field-hint text-destructive" role="status">
           {error}

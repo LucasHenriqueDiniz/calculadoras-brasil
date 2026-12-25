@@ -9,8 +9,9 @@ describe("nearestLevel", () => {
     expect(nearestLevel(levels, 90_000)).toBe(20_000);
   });
 
-  it("takes the lower level on a tie, and none from an empty list", () => {
+  it("takes the lower level on a tie, and none without levels or without a value", () => {
     expect(nearestLevel([1000, 2000], 1500)).toBe(1000);
     expect(nearestLevel([], 10)).toBeUndefined();
+    expect(nearestLevel([1000, 2000], null)).toBeUndefined();
   });
 });

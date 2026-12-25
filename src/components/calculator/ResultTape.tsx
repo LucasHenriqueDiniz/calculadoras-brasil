@@ -23,6 +23,8 @@ interface ResultTapeProps {
   copyText: string;
   /** What "Copiar link" copies before the address, and what a screen reader calls it. */
   share: { title: string; text: string };
+  /** It comes out of the machine now, because of something the visitor pressed. */
+  isFresh?: boolean;
   /** Printed after the rows. */
   children?: ReactNode;
 }
@@ -35,10 +37,11 @@ export function ResultTape({
   warnings = [],
   copyText,
   share,
+  isFresh = false,
   children,
 }: ResultTapeProps) {
   const paperRef = useRef<HTMLDivElement>(null);
-  const [motion, setMotion] = useState<Motion>();
+  const [motion, setMotion] = useState<Motion>(isFresh ? "is-printing" : undefined);
 
   // Prints when the visitor scrolls down to it. A tape already on screen stays as it is.
   useEffect(() => {

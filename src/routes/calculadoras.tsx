@@ -56,7 +56,7 @@ function CalculatorGuidePage() {
               <p className="mt-3 max-w-[60ch] text-lcd-soft">{situation.intro}</p>
             </div>
             <div>
-              <ol className="grid gap-5">
+              <ol className="grid grid-cols-[minmax(0,1fr)] gap-5">
                 {situation.steps.map((step, index) => {
                   const calculator = getCalculator(step.calculator);
                   if (!calculator) return null;

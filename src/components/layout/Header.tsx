@@ -50,16 +50,20 @@ export function Header({ isStatic = false }: { isStatic?: boolean }) {
       ref={rootRef}
       className={cn("site-header top-0", isStatic ? "relative lg:sticky" : "sticky")}
     >
-      <div className="page flex h-[62px] items-center gap-4 lg:h-[72px]">
+      <div className="page flex min-h-[62px] items-center gap-4 lg:min-h-[72px]">
         <Link
           to="/"
-          className="mr-auto flex min-h-11 items-center gap-3 rounded-xl"
+          className="mr-auto flex min-h-12 min-w-0 items-center gap-3 rounded-xl"
           aria-label="Calcule Brasil — Início"
         >
-          <Logo className="size-[38px]" />
+          <Logo className="size-[38px] shrink-0" />
           <span className="flex flex-col leading-tight">
-            <span className="text-[1.12rem] font-bold tracking-[-0.02em]">Calcule Brasil</span>
-            <span className="text-[0.82rem] text-muted-foreground">Custos do dia a dia</span>
+            <span className="text-[max(16px,min(1.12rem,5.2vw))] font-bold tracking-[-0.02em]">
+              Calcule Brasil
+            </span>
+            <span className="text-[max(16px,min(1rem,4.6vw))] text-muted-foreground">
+              Custos do dia a dia
+            </span>
           </span>
         </Link>
 
@@ -72,7 +76,7 @@ export function Header({ isStatic = false }: { isStatic?: boolean }) {
           aria-label={open ? "Fechar menu" : "Abrir menu"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="key w-12 px-0 [--depth:4px] md:hidden"
+          className="key w-12 shrink-0 px-0 [--depth:4px] md:hidden"
         >
           {open ? <X aria-hidden /> : <Menu aria-hidden />}
         </button>
