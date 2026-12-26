@@ -6,7 +6,7 @@ import {
   type ExtraPayInput,
   type ExtraPayResult,
 } from "@/lib/calculators/extra-pay";
-import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { formatBRL } from "@/lib/format";
 
 /** 10 as "10", 7.25 as "7,25": the number the visitor typed. */
@@ -39,6 +39,7 @@ export function extraPayRows(
   monthlyGrossSalary: number,
   input: ExtraPayInput,
   result: ExtraPayResult,
+  { minimumWage }: PayrollValues,
 ): TapeRow[] {
   const divided =
     result.hazardPay > 0
@@ -53,7 +54,7 @@ export function extraPayRows(
       label: "Insalubridade",
       amount: result.hazardPay,
       value: `+ ${formatBRL(result.hazardPay)}`,
-      subtext: `${formatTyped(HAZARD_RATES[input.hazardGrade] * 100)}% do salário mínimo de ${formatBRL(MINIMUM_WAGE)}.`,
+      subtext: `${formatTyped(HAZARD_RATES[input.hazardGrade] * 100)}% do salário mínimo de ${formatBRL(minimumWage.amount)}.`,
     },
     {
       label: "Horas extras a 50%",

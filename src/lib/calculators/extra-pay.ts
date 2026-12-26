@@ -13,8 +13,8 @@
  * docs/research/2026-12-24-overtime-night-hazard-pay/research.md.
  */
 
-import { MINIMUM_WAGE } from "./inss-constants";
 import { roundToCentavos } from "./money";
+import type { PayrollValues } from "./payroll-values";
 
 export type WorkSchedule = "42h" | "40h" | "36h" | "30h" | "12x36";
 
@@ -110,12 +110,13 @@ const atLeastZero = (value: number) => Math.max(value, 0);
 export function calculateExtraPay(
   monthlyGrossSalary: number,
   input: ExtraPayInput,
+  { minimumWage }: PayrollValues,
 ): ExtraPayResult {
   const salary = atLeastZero(monthlyGrossSalary);
   const isShiftWork = input.schedule === "12x36";
   const divisor = HOURLY_DIVISORS[input.schedule];
 
-  const hazardPay = roundToCentavos(MINIMUM_WAGE * HAZARD_RATES[input.hazardGrade]);
+  const hazardPay = roundToCentavos(minimumWage.amount * HAZARD_RATES[input.hazardGrade]);
   // TST, OJ 47 of the SDI-1 for overtime, and Súmula 139 for the rest: hazard pay is salary.
   const baseHour = (salary + hazardPay) / divisor;
 

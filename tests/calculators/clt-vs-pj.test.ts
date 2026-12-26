@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { type CltVsPjInput, type CltVsPjResult } from "../../src/lib/calculators/cltVsPj";
 import {
+  INSS_CEILING,
   MAX_PARTNER_INSS,
   buildBreakEvenTable,
   calculateCltVsPj,
-  type CltVsPjInput,
-  type CltVsPjResult,
-} from "../../src/lib/calculators/cltVsPj";
-import { INSS_CEILING, calculateEmployeeInss } from "../../src/lib/calculators/inss-constants";
-import { calculateNetSalary } from "../../src/lib/calculators/salarioLiquido";
+  calculateEmployeeInss,
+  calculateNetSalary,
+} from "../values-2026";
 
 const BASELINE: CltVsPjInput = {
   cltGrossSalary: 8_000,

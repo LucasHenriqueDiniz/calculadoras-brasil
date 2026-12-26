@@ -3,14 +3,10 @@ import { EXTRA_PAY_DEFAULTS } from "../../src/data/calculator-defaults";
 import {
   DIVISOR_BEFORE_EC_141,
   HOURLY_DIVISORS,
-  calculateExtraPay,
   type ExtraPayInput,
 } from "../../src/lib/calculators/extra-pay";
-import {
-  buildOvertimeTable,
-  calculateNetSalary,
-  type NetSalaryInput,
-} from "../../src/lib/calculators/salarioLiquido";
+import { type NetSalaryInput } from "../../src/lib/calculators/salarioLiquido";
+import { buildOvertimeTable, calculateExtraPay, calculateNetSalary } from "../values-2026";
 
 /*
  * Every expected figure below was worked out by hand, on paper rules and the 2026 tables, before

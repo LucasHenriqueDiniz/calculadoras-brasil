@@ -5,7 +5,7 @@ import {
   compareIrpfRegimes,
   type IrpfInput,
 } from "../../src/lib/calculators/irpf";
-import { INSS_CEILING, calculateEmployeeInss } from "../../src/lib/calculators/inss-constants";
+import { INSS_CEILING, calculateEmployeeInss } from "../values-2026";
 
 /**
  * The declared boundaries of IRPF_TABLE_2026, as the upper bound of each bracket.

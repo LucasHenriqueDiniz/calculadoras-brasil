@@ -7,18 +7,37 @@ import {
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { ANTT_COEFFICIENTS_IN_FORCE_FROM } from "@/lib/calculators/antt-freight-floor";
 import { ETHANOL_YIELD_PERCENT } from "@/lib/calculators/carCost";
-import { INSS_CEILING, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import { maxPartnerInss } from "@/lib/calculators/cltVsPj";
 import {
   DEDUCTION_PER_DEPENDENT_ANNUAL,
   DEDUCTION_PER_DEPENDENT_MONTHLY,
+  IRPF_MONTHLY_TABLE,
+  IRPF_MONTHLY_TABLE_SOURCE,
+  IRPF_REFERENCE_YEAR,
   MAX_DEDUCTION_EDUCATION_ANNUAL,
   MAX_SIMPLIFIED_DEDUCTION_ANNUAL,
+  MONTHLY_REDUCTION_FULL_UP_TO,
+  MONTHLY_REDUCTION_PHASE_OUT_UP_TO,
+  MONTHLY_REDUCTION_SOURCE,
   SIMPLIFIED_DEDUCTION_MONTHLY,
 } from "@/lib/calculators/irpf-constants";
 import { FINANCIAL_STATUS_BANDS } from "@/lib/calculators/livingAlone";
-import { FATOR_R_PERCENT, SIMPLES_MODEL_REVENUE_LIMIT } from "@/lib/calculators/simples-nacional";
-import { formatBRL, formatLongDate } from "@/lib/format";
+import {
+  INSS_TABLES,
+  MINIMUM_WAGES,
+  yearOf,
+  type PublishedValue,
+} from "@/lib/calculators/payroll-values";
+import {
+  FATOR_R_PERCENT,
+  SIMPLES_ANNEXES_SOURCE,
+  SIMPLES_ANNEX_III,
+  SIMPLES_ANNEX_V,
+  SIMPLES_MODEL_REVENUE_LIMIT,
+} from "@/lib/calculators/simples-nacional";
+import { formatBRL, formatLongDate, formatPlain } from "@/lib/format";
 import { absoluteUrl } from "@/lib/site";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 
 // Every figure below is read from the module that applies it, so this page
 // cannot drift from the calculators. It once described a freight estimate from
@@ -43,6 +62,7 @@ const sections: DocumentSectionMeta[] = [
   { id: "assinaturas", label: "Assinaturas", title: "Assinaturas" },
   { id: "mudanca", label: "Custo de mudança", title: "Custo de mudança" },
   { id: "pet", label: "Custo de pet", title: "Custo de pet" },
+  { id: "valores", label: "Valores com data", title: "Valores que mudam por lei" },
   { id: "fontes", label: "Dados públicos", title: "Dados públicos e fontes" },
   { id: "limitacoes", label: "Limitações", title: "Limitações" },
 ];
@@ -121,8 +141,41 @@ const SOURCES: { source: string; usedIn: string; data: string; updated: string; 
     },
   ];
 
-/** Lei 8.212/1991: 11% on the pró-labore, capped at the INSS ceiling. */
-const PARTNER_INSS_CAP = INSS_CEILING * 0.11;
+/** 0.075 as "7,5%" and 0.14 as "14%". */
+const percent = (rate: number) => `${formatPlain(rate * 100)}%`;
+
+/** The rates of the first five bands: the model stops where the sixth begins. */
+const annexRates = (annex: typeof SIMPLES_ANNEX_III) =>
+  `${percent(annex[0].rate)} a ${percent(annex[4].rate)}`;
+
+/** Every figure a law sets, the coming year's included once its act is out. */
+const DATED_VALUES: { name: string; amount: string; source: PublishedValue }[] = [
+  ...MINIMUM_WAGES.map((wage) => ({
+    name: `Salário mínimo de ${yearOf(wage)}`,
+    amount: formatBRL(wage.amount),
+    source: wage,
+  })),
+  ...INSS_TABLES.map((table) => ({
+    name: `Tabela do INSS de ${yearOf(table)}`,
+    amount: `${percent(table.brackets[0].rate)} a ${percent(table.brackets[table.brackets.length - 1].rate)}, até o teto de ${formatBRL(table.ceiling)}`,
+    source: table,
+  })),
+  {
+    name: "Tabela mensal do imposto de renda",
+    amount: `Isenta até ${formatBRL(IRPF_MONTHLY_TABLE[0].upTo)} de base`,
+    source: IRPF_MONTHLY_TABLE_SOURCE,
+  },
+  {
+    name: "Redução mensal do imposto de renda",
+    amount: `Integral até ${formatBRL(MONTHLY_REDUCTION_FULL_UP_TO)} de salário, e menor até ${formatBRL(MONTHLY_REDUCTION_PHASE_OUT_UP_TO)}`,
+    source: MONTHLY_REDUCTION_SOURCE,
+  },
+  {
+    name: "Simples Nacional, até a quinta faixa",
+    amount: `Anexo III: ${annexRates(SIMPLES_ANNEX_III)}. Anexo V: ${annexRates(SIMPLES_ANNEX_V)}`,
+    source: SIMPLES_ANNEXES_SOURCE,
+  },
+];
 
 export const Route = createFileRoute("/metodologia")({
   head: () => ({
@@ -146,6 +199,7 @@ export const Route = createFileRoute("/metodologia")({
 });
 
 function MetodologiaPage() {
+  const { minimumWage, inss } = usePayrollYear().values;
   return (
     <DocumentPage
       eyebrow="Metodologia"
@@ -180,17 +234,16 @@ function MetodologiaPage() {
       <DocumentSection section={section("salario")}>
         <p>
           Do salário bruto saem o INSS e o imposto de renda retido na fonte. O INSS segue a tabela
-          progressiva de 2026, de 7,5% a 14%, cada alíquota só sobre a parte do salário dentro da
-          sua faixa, até o teto de {formatBRL(INSS_CEILING)}. O valor de cada faixa é cortado nos
-          centavos, sem arredondar, como faz o eSocial.
+          progressiva de {yearOf(inss)}, de 7,5% a 14%, cada alíquota só sobre a parte do salário
+          dentro da sua faixa, até o teto de {formatBRL(inss.ceiling)}. O valor de cada faixa é
+          cortado nos centavos, sem arredondar, como faz o eSocial.
         </p>
         <p>
           A base do imposto é o salário menos as deduções legais (o INSS,{" "}
           {formatBRL(DEDUCTION_PER_DEPENDENT_MONTHLY)} por dependente e a previdência complementar)
           ou o desconto simplificado de {formatBRL(SIMPLIFIED_DEDUCTION_MONTHLY)}, o que for mais
-          vantajoso (Lei 9.250/1995, art. 4º, § 2º). Sobre ela aplica-se a tabela mensal de 2026 e
-          depois a redução da Lei 15.270/2025, integral até R$ 5.000 de salário e decrescente até R$
-          7.350.
+          vantajoso (Lei 9.250/1995, art. 4º, § 2º). Sobre ela aplica-se a tabela mensal e depois a
+          redução da Lei 15.270/2025, integral até R$ 5.000 de salário e decrescente até R$ 7.350.
         </p>
         <p>
           A contribuição a PGBL reduz essa base e também sai do líquido. O vale-transporte desconta
@@ -216,12 +269,13 @@ function MetodologiaPage() {
 
       <DocumentSection section={section("irpf")}>
         <p>
-          A conta anual do ano-calendário 2026 compara as duas formas de declarar. Na completa, a
-          base é a renda tributável menos o INSS, {formatBRL(DEDUCTION_PER_DEPENDENT_ANNUAL)} por
-          dependente, despesas médicas sem limite e educação até{" "}
-          {formatBRL(MAX_DEDUCTION_EDUCATION_ANNUAL)} por pessoa (Lei 9.250/1995, art. 8º), além do
-          PGBL até 12% da renda tributável, o limite que a Receita Federal informa. Na simplificada,
-          o desconto é de 20% da renda, limitado a {formatBRL(MAX_SIMPLIFIED_DEDUCTION_ANNUAL)}.
+          A conta anual do ano-calendário {IRPF_REFERENCE_YEAR} compara as duas formas de declarar.
+          Na completa, a base é a renda tributável menos o INSS,{" "}
+          {formatBRL(DEDUCTION_PER_DEPENDENT_ANNUAL)} por dependente, despesas médicas sem limite e
+          educação até {formatBRL(MAX_DEDUCTION_EDUCATION_ANNUAL)} por pessoa (Lei 9.250/1995, art.
+          8º), além do PGBL até 12% da renda tributável, o limite que a Receita Federal informa. Na
+          simplificada, o desconto é de 20% da renda, limitado a{" "}
+          {formatBRL(MAX_SIMPLIFIED_DEDUCTION_ANNUAL)}.
         </p>
         <p>
           Nas duas aplica-se a tabela anual e a redução anual da Lei 15.270/2025, integral até R$
@@ -233,9 +287,9 @@ function MetodologiaPage() {
       <DocumentSection section={section("inss")}>
         <p>
           Compara os dois planos do contribuinte individual. No normal, 20% sobre o salário de
-          contribuição, entre o salário mínimo ({formatBRL(MINIMUM_WAGE)}) e o teto (
-          {formatBRL(INSS_CEILING)}). No simplificado, 11% sobre o salário mínimo:{" "}
-          {formatBRL(MINIMUM_WAGE * 0.11)} por mês.
+          contribuição, entre o salário mínimo ({formatBRL(minimumWage.amount)}) e o teto (
+          {formatBRL(inss.ceiling)}). No simplificado, 11% sobre o salário mínimo:{" "}
+          {formatBRL(minimumWage.amount * 0.11)} por mês.
         </p>
         <p>
           Para a aposentadoria, segue a Emenda Constitucional 103/2019: idade mínima de 65 anos para
@@ -257,7 +311,7 @@ function MetodologiaPage() {
           efetiva da Lei Complementar 123/2006, art. 18, com a receita de 12 meses igual a 12 vezes
           o faturamento: Anexo III quando o pró-labore chega a {FATOR_R_PERCENT}% do faturamento
           (Fator R), Anexo V abaixo disso. Sobre o pró-labore incidem INSS de 11%, até{" "}
-          {formatBRL(PARTNER_INSS_CAP)}, e o imposto de renda pela tabela mensal. Os lucros
+          {formatBRL(maxPartnerInss(inss))}, e o imposto de renda pela tabela mensal. Os lucros
           distribuídos são isentos até R$ 50.000 por mês; acima disso, 10% sobre o total (Lei
           9.250/1995, art. 6º-A, incluído pela Lei 15.270/2025).
         </p>
@@ -366,6 +420,44 @@ function MetodologiaPage() {
         <p>Vacinas, consultas, antipulgas e vermífugo anuais entram divididos por 12.</p>
       </DocumentSection>
 
+      <DocumentSection section={section("valores")}>
+        <p>
+          Cada valor entra na conta no dia em que passa a valer, e só depois de publicado no ato
+          oficial. As leis do imposto de renda e do Simples não marcam uma data final: valem até que
+          outra lei mude. A do Simples muda em 2027, mas só na sexta faixa, que a calculadora não
+          usa (Lei Complementar 214/2025, art. 519).
+        </p>
+        <ScrollRegion labelledBy="dated-values-table-caption">
+          <table>
+            <caption id="dated-values-table-caption" className="sr-only">
+              Valores definidos por lei, desde quando valem e o ato oficial de cada um
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Valor</th>
+                <th scope="col">Quanto é</th>
+                <th scope="col">Vale a partir de</th>
+                <th scope="col">Ato oficial</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DATED_VALUES.map(({ name, amount, source }) => (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td>{amount}</td>
+                  <td>{formatLongDate(source.from)}</td>
+                  <td>
+                    <a href={source.sourceUrl} target="_blank" rel="noreferrer">
+                      {source.act}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
+      </DocumentSection>
+
       <DocumentSection section={section("fontes")}>
         <p>
           Dados públicos servem de ponto de partida: podem ter atraso, mudar de metodologia ou ficar
@@ -404,9 +496,8 @@ function MetodologiaPage() {
         <ul>
           <li>Preços variam por região, época e perfil de consumo.</li>
           <li>
-            As calculadoras de imposto seguem as regras gerais de 2026 e não cobrem todos os casos:
-            pensão alimentícia, rendimentos isentos, MEI e Lucro Presumido, por exemplo, ficam de
-            fora.
+            As calculadoras de imposto seguem as regras gerais e não cobrem todos os casos: pensão
+            alimentícia, rendimentos isentos, MEI e Lucro Presumido, por exemplo, ficam de fora.
           </li>
           <li>
             Não substituem a folha de pagamento, a declaração, um orçamento formal nem um

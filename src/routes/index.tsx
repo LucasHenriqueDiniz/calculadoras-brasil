@@ -8,6 +8,8 @@ import { Machine } from "@/components/layout/Machine";
 import { PageShell } from "@/components/layout/PageShell";
 import { buttonVariants } from "@/components/ui/button";
 import type { CalculatorExample } from "@/data/calculator-examples";
+import { currentDay } from "@/lib/brasilia-day";
+import { payrollValuesOn } from "@/lib/calculators/payroll-values";
 import { calculators, getCalculator, type CalculatorMeta } from "@/data/calculators";
 import { absoluteUrl } from "@/lib/site";
 
@@ -38,7 +40,7 @@ export const Route = createFileRoute("/")({
       import("@/data/calculator-guide"),
     ]);
     return {
-      examples: calculatorExamples(),
+      examples: calculatorExamples(payrollValuesOn(currentDay())),
       situations: calculatorGuide.map(({ id, title, steps }) => ({
         id,
         title,
@@ -275,8 +277,8 @@ function Home() {
             </p>
             <p>
               Cada calculadora mostra o que considera e o que deixa de fora. Quando uma regra muda,
-              como a tabela do imposto de renda de 2026, a calculadora e os textos que dependem dela
-              são revisados juntos. <Link to="/sobre">Conheça o projeto</Link>.
+              como o salário mínimo todo janeiro, a calculadora e os textos que dependem dela são
+              revisados juntos. <Link to="/sobre">Conheça o projeto</Link>.
             </p>
           </div>
         </section>

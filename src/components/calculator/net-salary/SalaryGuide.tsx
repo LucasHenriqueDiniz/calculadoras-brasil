@@ -20,7 +20,9 @@ import {
   type NetSalaryResult,
 } from "@/lib/calculators/salarioLiquido";
 import type { ExtraPayResult } from "@/lib/calculators/extra-pay";
+import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { formatBRL, formatPlain } from "@/lib/format";
+import { oncePerValues } from "@/lib/payroll-view";
 import { SALARY_STEPS, discountsInWords, type SalaryStep } from "./salarySteps";
 
 const NEXT_KEY: Partial<Record<SalaryStep, string>> = {
@@ -31,19 +33,21 @@ const NEXT_KEY: Partial<Record<SalaryStep, string>> = {
 };
 
 const MAX_DEPENDANTS = 10;
-const EXAMPLE = calculateNetSalary(SALARY_DEFAULTS);
+const exampleFor = oncePerValues((values) => calculateNetSalary(SALARY_DEFAULTS, values));
 
 /** Until something is typed, the only figure on the display, and it says whose it is. */
-function ExampleAnswer() {
+function ExampleAnswer({ values }: { values: PayrollValues }) {
+  const example = exampleFor(values);
   return (
     <p className="ask-example">
-      <b>Exemplo:</b> bruto de {formatBRL(EXAMPLE.monthlyGrossSalary)}, líquido de{" "}
-      {formatBRL(EXAMPLE.monthlyNetSalary)}.
+      <b>Exemplo:</b> bruto de {formatBRL(example.monthlyGrossSalary)}, líquido de{" "}
+      {formatBRL(example.monthlyNetSalary)}.
     </p>
   );
 }
 
-export function PayslipFinder() {
+export function PayslipFinder({ values }: { values: PayrollValues }) {
+  const example = exampleFor(values);
   return (
     <Finder
       title="Onde achar no holerite (contracheque)"
@@ -51,11 +55,11 @@ export function PayslipFinder() {
       rows={[
         {
           label: "Salário base",
-          value: formatBRL(EXAMPLE.monthlyGrossSalary),
+          value: formatBRL(example.monthlyGrossSalary),
           isMarked: true,
         },
-        { label: "Desconto INSS", value: `- ${formatBRL(EXAMPLE.inssWithheld)}` },
-        { label: "Líquido a receber", value: formatBRL(EXAMPLE.monthlyNetSalary) },
+        { label: "Desconto INSS", value: `- ${formatBRL(example.inssWithheld)}` },
+        { label: "Líquido a receber", value: formatBRL(example.monthlyNetSalary) },
       ]}
     />
   );
@@ -70,6 +74,9 @@ interface SalaryGuideProps {
   /** What overtime, night work, hazard pay and 12x36 add, or null when they add nothing. */
   extraPay: ExtraPayResult | null;
   result: NetSalaryResult;
+  values: PayrollValues;
+  /** What limits the result today, under it on the display. */
+  note: string | null;
   /** The salary is the visitor's, and no longer the example's. */
   isOwn: boolean;
   onOpenFields: (sectionId: string) => void;
@@ -84,15 +91,19 @@ export function SalaryGuide({
   onOvertimeChange,
   extraPay,
   result,
+  values,
+  note,
   isOwn,
   onOpenFields,
   onRestart,
 }: SalaryGuideProps) {
   const { step, go, complete } = guide;
   const net = isOwn ? (
-    <AskResult label="Seu salário líquido" value={formatBRL(result.monthlyNetSalary)} />
+    <AskResult label="Seu salário líquido" value={formatBRL(result.monthlyNetSalary)}>
+      {note ? <p>{note}</p> : null}
+    </AskResult>
   ) : (
-    <ExampleAnswer />
+    <ExampleAnswer values={values} />
   );
   // Beyond the overtime that has a step of its own.
   const hasAllowances =
@@ -309,6 +320,7 @@ export function SalaryGuide({
           answer={
             <AskResult value={formatBRL(result.monthlyNetSalary)}>
               <p>{discountsInWords(result)}</p>
+              {note ? <p>{note}</p> : null}
             </AskResult>
           }
         >

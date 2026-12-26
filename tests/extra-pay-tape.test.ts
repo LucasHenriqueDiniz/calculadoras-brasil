@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { extraPayRows, extraPayWarnings } from "@/components/calculator/net-salary/extraPayTape";
 import { EXTRA_PAY_DEFAULTS } from "@/data/calculator-defaults";
-import { calculateExtraPay, type ExtraPayInput } from "@/lib/calculators/extra-pay";
+import { type ExtraPayInput } from "@/lib/calculators/extra-pay";
+import { VALUES_2026, calculateExtraPay } from "./values-2026";
 
 const SALARY = 3150;
 
 function tape(changes: Partial<ExtraPayInput>) {
   const input = { ...EXTRA_PAY_DEFAULTS, ...changes };
   const result = calculateExtraPay(SALARY, input);
-  const weeklyRest = extraPayRows(SALARY, input, result).find((row) => row.label.includes("DSR"));
+  const weeklyRest = extraPayRows(SALARY, input, result, VALUES_2026).find((row) =>
+    row.label.includes("DSR"),
+  );
   return { weeklyRest: weeklyRest?.subtext, warnings: extraPayWarnings(input, result) };
 }
 

@@ -4,6 +4,8 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { linkGraph } from "../scripts/link-graph.mjs";
+import { dayInBrasilia } from "../src/lib/brasilia-day.ts";
+import { payrollValuesOn, yearOf } from "../src/lib/calculators/payroll-values.ts";
 
 const HOST = "127.0.0.1";
 const PORT = 4173;
@@ -338,6 +340,41 @@ try {
   assert.ok(salaryPage.includes("R$ 14,29"), "the R$ 3.000 row must show its hour");
   assert.ok(salaryPage.includes("R$ 220,00"), "the R$ 3.000 row must show what overtime leaves");
 
+  // Every payroll page is prerendered with the values in force on the day of the build. From 1
+  // January until the INSS table of the year is on file, they say which one they use.
+  const payrollDay = process.env.BUILD_DAY || dayInBrasilia(new Date());
+  const payroll = payrollValuesOn(payrollDay);
+  const wage = payroll.minimumWage.amount
+    .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+    .replaceAll("\u00a0", " ");
+  const isInssPending = yearOf(payroll.inss) < Number(payrollDay.slice(0, 4));
+  for (const route of [
+    "/calculadora-salario-liquido",
+    "/calculadora-inss-autonomo",
+    "/calculadora-clt-vs-pj",
+    "/calculadora-beneficios-fiscais",
+  ]) {
+    const page = textContent(await (await fetch(`${BASE_URL}${route}`)).text());
+    assert.equal(
+      page.includes("ainda não foi publicada"),
+      isInssPending,
+      `${route} must say that the INSS table is last year's only while it is (${payrollDay})`,
+    );
+  }
+  for (const route of [
+    "/calculadora-salario-liquido",
+    "/calculadora-inss-autonomo",
+    "/calculadora-beneficios-fiscais",
+    "/calculadora-morar-sozinho",
+    "/metodologia",
+  ]) {
+    const page = textContent(await (await fetch(`${BASE_URL}${route}`)).text());
+    assert.ok(
+      page.replaceAll("\u00a0", " ").includes(wage),
+      `${route} must show the minimum wage of ${payrollDay}, ${wage}`,
+    );
+  }
+
   // The CLT vs PJ break-even table, prerendered with the R$ 5.000 row the module
   // tests pin through buildBreakEvenTable.
   const cltVsPjPage = textContent(
@@ -529,6 +566,7 @@ try {
     "Assinaturas",
     "Custo de mudança",
     "Custo de pet",
+    "Valores que mudam por lei",
   ]) {
     assert.ok(
       methodologyHtml.includes(`>${title}</h2>`),

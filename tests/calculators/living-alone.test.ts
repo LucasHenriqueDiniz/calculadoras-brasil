@@ -5,7 +5,7 @@ import {
   buildCapitalCostTable,
   calculateLivingAloneCost,
 } from "../../src/lib/calculators/livingAlone";
-import { MINIMUM_WAGE } from "../../src/lib/calculators/inss-constants";
+import { MINIMUM_WAGE } from "../values-2026";
 
 const TABLE = buildCapitalCostTable(CAPITAL_LIVING_COSTS.capitals, 40, MINIMUM_WAGE);
 

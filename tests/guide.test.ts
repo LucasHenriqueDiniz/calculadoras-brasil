@@ -3,7 +3,7 @@ import { billInWords, tariffInWords } from "@/components/calculator/electricity/
 import { nextQuestion } from "@/components/calculator/guide/useGuide";
 import { discountsInWords } from "@/components/calculator/net-salary/salarySteps";
 import { SALARY_DEFAULTS } from "@/data/calculator-defaults";
-import { calculateNetSalary } from "@/lib/calculators/salarioLiquido";
+import { calculateNetSalary } from "./values-2026";
 
 const plain = (text: string) => text.replaceAll("\u00a0", " ");
 

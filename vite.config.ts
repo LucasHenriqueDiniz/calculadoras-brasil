@@ -3,15 +3,16 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
-import { yearInBrasilia } from "./src/lib/reference-year";
+import { dayInBrasilia } from "./src/lib/brasilia-day";
 import { SEO_PAGES } from "./src/lib/seo-pages";
 import { SITE_URL } from "./src/lib/site";
 
 export default defineConfig({
   // At the top level, so that the `ssr` environment that prerenders and the client one get the same
-  // literal. Declared in src/build-constants.d.ts.
+  // literal. Declared in src/build-constants.d.ts. BUILD_DAY builds the site as of another day, to
+  // see what the turn of the year does to it: BUILD_DAY=2027-01-01 pnpm run build.
   define: {
-    __BUILD_YEAR__: yearInBrasilia(new Date()),
+    __BUILD_DAY__: JSON.stringify(process.env.BUILD_DAY || dayInBrasilia(new Date())),
   },
   plugins: [
     tailwindcss(),

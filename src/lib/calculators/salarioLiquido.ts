@@ -31,10 +31,11 @@ import {
   type ExtraPayInput,
   type ExtraPayResult,
 } from "./extra-pay";
-import { calculateEmployeeInss } from "./inss-constants";
+import { calculateEmployeeInss } from "./inss";
 import { DEDUCTION_PER_DEPENDENT_MONTHLY, SIMPLIFIED_DEDUCTION_MONTHLY } from "./irpf-constants";
 import { monthlyIncomeTax, type MonthlyDeduction } from "./irpf-monthly";
 import { roundToCentavos } from "./money";
+import type { InssTable, PayrollValues } from "./payroll-values";
 
 export type { MonthlyDeduction } from "./irpf-monthly";
 
@@ -117,17 +118,19 @@ export interface NetSalaryResult {
   effectiveIrpfRate: number;
 }
 
-export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
+export function calculateNetSalary(input: NetSalaryInput, values: PayrollValues): NetSalaryResult {
   const monthlyGrossSalary = Math.max(input.monthlyGrossSalary, 0);
 
   // 0. overtime, night and hazard pay are salary: both the INSS (Lei 8.212/1991, art. 28, I) and
   //    the income tax (Lei 7.713/1988, art. 3º, §§ 1º and 4º) are charged on the sum.
-  const extraPay = input.extraPay ? calculateExtraPay(monthlyGrossSalary, input.extraPay) : null;
+  const extraPay = input.extraPay
+    ? calculateExtraPay(monthlyGrossSalary, input.extraPay, values)
+    : null;
   const monthlyGrossPay = monthlyGrossSalary + (extraPay?.total ?? 0);
 
   // 1. employee INSS: progressive per bracket and capped at the RGPS ceiling.
   //    Each rate applies only to the slice of the salary inside its bracket.
-  const inssWithheld = calculateEmployeeInss(monthlyGrossPay);
+  const inssWithheld = calculateEmployeeInss(monthlyGrossPay, values.inss);
 
   // 2. the monthly income tax: art. 4º's more beneficial route, the table, then
   //    the Lei 15.270/2025 reduction. Shared with the CLT vs PJ calculator.
@@ -174,7 +177,8 @@ export function calculateNetSalary(input: NetSalaryInput): NetSalaryResult {
 
   // Before the pension, because the net stops at zero and would hide part of the difference.
   const extraPayNet = extraPay
-    ? netBeforePension - calculateNetSalary({ ...input, extraPay: undefined }).netBeforePension
+    ? netBeforePension -
+      calculateNetSalary({ ...input, extraPay: undefined }, values).netBeforePension
     : 0;
 
   return {
@@ -228,17 +232,21 @@ export interface NetSalaryTableRow {
  */
 export function buildNetSalaryTable(
   grossSalaries: readonly number[],
+  values: PayrollValues,
   dependants = 0,
 ): NetSalaryTableRow[] {
   return grossSalaries.map((monthlyGrossSalary) => {
-    const result = calculateNetSalary({
-      monthlyGrossSalary,
-      dependants,
-      monthlyPrivatePension: 0,
-      monthlyMealAllowance: 0,
-      monthlyTransportCost: 0,
-      hasUnionDue: false,
-    });
+    const result = calculateNetSalary(
+      {
+        monthlyGrossSalary,
+        dependants,
+        monthlyPrivatePension: 0,
+        monthlyMealAllowance: 0,
+        monthlyTransportCost: 0,
+        hasUnionDue: false,
+      },
+      values,
+    );
 
     return {
       monthlyGrossSalary: result.monthlyGrossSalary,
@@ -276,27 +284,31 @@ export interface OvertimeTableRow {
 export function buildOvertimeTable(
   grossSalaries: readonly number[],
   overtimeHours: number,
+  values: PayrollValues,
 ): OvertimeTableRow[] {
   return grossSalaries.map((monthlyGrossSalary) => {
-    const { extraPay, extraPayNet } = calculateNetSalary({
-      monthlyGrossSalary,
-      dependants: 0,
-      monthlyPrivatePension: 0,
-      monthlyMealAllowance: 0,
-      monthlyTransportCost: 0,
-      hasUnionDue: false,
-      extraPay: {
-        schedule: FULL_TIME_WEEK,
-        overtimeHours,
-        doubleHours: 0,
-        nightHours: 0,
-        shifts: 0,
-        isNightShift: false,
-        nightPremium: MIN_NIGHT_PREMIUM,
-        hazardGrade: "none",
-        isHabitual: true,
+    const { extraPay, extraPayNet } = calculateNetSalary(
+      {
+        monthlyGrossSalary,
+        dependants: 0,
+        monthlyPrivatePension: 0,
+        monthlyMealAllowance: 0,
+        monthlyTransportCost: 0,
+        hasUnionDue: false,
+        extraPay: {
+          schedule: FULL_TIME_WEEK,
+          overtimeHours,
+          doubleHours: 0,
+          nightHours: 0,
+          shifts: 0,
+          isNightShift: false,
+          nightPremium: MIN_NIGHT_PREMIUM,
+          hazardGrade: "none",
+          isHabitual: true,
+        },
       },
-    });
+      values,
+    );
     const hour = monthlyGrossSalary / HOURLY_DIVISORS[FULL_TIME_WEEK];
 
     return {
@@ -319,7 +331,7 @@ export function buildOvertimeTable(
  * before the answer has not reached the discount yet.
  * Returns 0 when the dependants alone already exceed the discount.
  */
-export function simplifiedRouteCeiling(dependants = 0): number {
+export function simplifiedRouteCeiling(inss: InssTable, dependants = 0): number {
   const needed = roundToCentavos(
     SIMPLIFIED_DEDUCTION_MONTHLY - Math.max(dependants, 0) * DEDUCTION_PER_DEPENDENT_MONTHLY,
   );
@@ -329,7 +341,7 @@ export function simplifiedRouteCeiling(dependants = 0): number {
   let high = 20_000;
   for (let step = 0; step < 100; step += 1) {
     const middle = (low + high) / 2;
-    if (calculateEmployeeInss(middle) < needed) {
+    if (calculateEmployeeInss(middle, inss) < needed) {
       low = middle;
     } else {
       high = middle;

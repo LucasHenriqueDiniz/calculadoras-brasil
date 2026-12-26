@@ -21,6 +21,8 @@ interface GuidedLayoutProps {
   form: ReactNode;
   fields: FieldsFold;
   result: MainResult;
+  /** Beside the machine: what the visitor must know about the result. */
+  notice?: ReactNode;
   /** Where to find the first number. It gives its place to the tape. */
   finder: ReactNode;
   /** The tape has the visitor's own numbers. Until then it stays folded, and says it is an example. */
@@ -44,6 +46,7 @@ export function GuidedLayout({
   form,
   fields,
   result,
+  notice,
   finder,
   isTapeOut,
   tapeSummary,
@@ -110,6 +113,8 @@ export function GuidedLayout({
                   Revisado em <time dateTime={reviewedAt}>{formatLongDate(reviewedAt)}</time>
                 </p>
               </div>
+
+              {notice}
 
               {isTapeOut ? (
                 <div id={RESULT_ID} className="scroll-mt-4 lg:scroll-mt-24">

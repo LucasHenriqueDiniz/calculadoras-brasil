@@ -18,6 +18,8 @@ interface CalculatorLayoutProps {
   description?: string;
   /** What the display shows, on the machine and at the top of a phone's screen. */
   result: MainResult;
+  /** Beside the display, before the form: what the visitor must know about the result. */
+  notice?: ReactNode;
   /** The <FormSection>s. */
   form: ReactNode;
   /** A <ResultTape>. */
@@ -38,6 +40,7 @@ export function CalculatorLayout({
   breadcrumbLabel,
   description,
   result,
+  notice,
   form,
   tape,
   side,
@@ -75,6 +78,7 @@ export function CalculatorLayout({
                 <p className="mt-2 text-base text-muted-foreground">
                   Revisado em <time dateTime={reviewedAt}>{formatLongDate(reviewedAt)}</time>
                 </p>
+                {notice ? <div className="mt-5 max-w-[60ch]">{notice}</div> : null}
               </div>
               <form className="form-sections" onSubmit={(event) => event.preventDefault()}>
                 {form}
