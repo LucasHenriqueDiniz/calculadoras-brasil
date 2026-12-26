@@ -116,7 +116,7 @@ function SobrePage() {
                 LinkedIn
               </a>
               <a
-                href="https://github.com/LucasHenriqueDiniz/calculadoras-brasil"
+                href="https://github.com/LucasHenriqueDiniz/calcule-brasil"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="key"

@@ -433,12 +433,11 @@ contribution already exists in `inss-constants.ts` in the same directory.
 ### D2 — `calculadoras-brasil` stays as the persisted-data prefix
 
 **Context.** The project is `calcule-brasil` everywhere that crosses the repo boundary: the Worker
-script, the preview Worker, `calculebrasil.com`, `package.json`, the product name. The git
-directory and the GitHub slug are `calculadoras-brasil`, and so is a third thing that is not a
-name at all — the prefix of **9 `localStorage` keys** across 4 route components
+script, the preview Worker, `calculebrasil.com`, `package.json`, the product name, and since 2026-12-25 the
+GitHub slug too. What still says `calculadoras-brasil` is not a name at all: the prefix of **9 `localStorage` keys** across 4 route components
 (`calculadoras-brasil:conta-luz:tariff:v1`, `calculadoras-brasil:custo-carro:uf:v1`,
 `calculadoras-brasil:anp:${uf}:${fuel}`, and six more), plus the `service` field of
-`/api/health` and the GitHub URL rendered at `src/routes/sobre.tsx:150`.
+`/api/health`.
 
 **Decision.** The split is left as it is, and `calculadoras-brasil` is recorded here as a
 **documented exception** to the naming convention. Decided 2026-09-04.

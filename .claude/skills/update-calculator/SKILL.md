@@ -47,7 +47,7 @@ Besides the formula, its tests and the route in `src/routes/` (editorial content
 - `src/data/calculator-guide.ts`: at least one situation, which a unit test requires;
 - `src/lib/seo-pages.ts`, and `PUBLIC_ROUTES` in `tests/seo-smoke.mjs` in the same order;
 - `/metodologia`: a section, and its title in the list the smoke test checks;
-- `public/llms.txt` and the counts in `README.md`, which no test checks.
+- `public/llms.txt` and the counts in `README.md` and `docs/development.md`, which no test checks.
 
 ## Done when
 
