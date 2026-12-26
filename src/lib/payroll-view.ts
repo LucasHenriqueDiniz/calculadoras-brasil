@@ -40,8 +40,7 @@ export function payrollView(day: string, wantsLastYear: boolean): PayrollView {
 export function payrollNote({ values, year, isLastYearChosen, pending }: PayrollView) {
   const inssYear = yearOf(values.inss);
   if (isLastYearChosen) return `Com os valores de ${inssYear}.`;
-  if (pending.minimumWage)
-    return `Com os valores de ${inssYear}: os de ${year} ainda não entraram.`;
+  if (pending.minimumWage) return `Com valores anteriores: os de ${year} ainda não entraram.`;
   if (pending.inss) return `Com o INSS de ${inssYear}: a tabela de ${year} ainda não entrou.`;
   return null;
 }
@@ -69,7 +68,7 @@ export function payrollNotice({ values, year, isLastYearChosen, pending }: Payro
   // Nobody updated the site: the decree comes out in December.
   if (pending.minimumWage) {
     return {
-      title: `A conta ainda usa os valores de ${inssYear}.`,
+      title: `A conta ainda usa valores anteriores a ${year}.`,
       text: `O salário mínimo e a tabela do INSS de ${year} ainda não entraram, e o resultado pode mudar.`,
     };
   }

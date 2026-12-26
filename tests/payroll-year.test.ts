@@ -140,7 +140,7 @@ describe("the view of a page", () => {
     const view = payrollView(`${newest + 1}-01-01`, false);
     expect(view.pending).toEqual({ minimumWage: true, inss: true });
     expect(payrollNote(view)).toBe(
-      `Com os valores de ${newest}: os de ${newest + 1} ainda não entraram.`,
+      `Com valores anteriores: os de ${newest + 1} ainda não entraram.`,
     );
   });
 
