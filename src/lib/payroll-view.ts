@@ -11,7 +11,7 @@ export interface PayrollView {
   values: PayrollValues;
   /** Today's year, in Brasília. */
   year: number;
-  /** The year before, when its values are on file: a late payment may still be owed by them. */
+  /** The year before, when it had other values: a payment of that year may still be owed by them. */
   lastYear: number | null;
   isLastYearChosen: boolean;
   /** What of this year is not on file yet, so that the sum uses an older one. */
@@ -20,9 +20,12 @@ export interface PayrollView {
 
 export function payrollView(day: string, wantsLastYear: boolean): PayrollView {
   const year = Number(day.slice(0, 4));
-  const ofLastYear = findPayrollValues(`${year - 1}-12-31`);
+  const ofToday = payrollValuesOn(day);
+  const found = findPayrollValues(`${year - 1}-12-31`);
+  const isAnother = found?.minimumWage !== ofToday.minimumWage || found?.inss !== ofToday.inss;
+  const ofLastYear = isAnother ? found : null;
   const chosen = wantsLastYear ? ofLastYear : null;
-  const values = chosen ?? payrollValuesOn(day);
+  const values = chosen ?? ofToday;
 
   return {
     values,
@@ -37,9 +40,9 @@ export function payrollView(day: string, wantsLastYear: boolean): PayrollView {
 }
 
 /** One line for the display and the tape. Null when the sum uses this year's values. */
-export function payrollNote({ values, year, isLastYearChosen, pending }: PayrollView) {
+export function payrollNote({ values, year, lastYear, isLastYearChosen, pending }: PayrollView) {
   const inssYear = yearOf(values.inss);
-  if (isLastYearChosen) return `Com os valores de ${inssYear}.`;
+  if (isLastYearChosen) return `Com os valores de ${lastYear}.`;
   if (pending.minimumWage) return `Com valores anteriores: os de ${year} ainda não entraram.`;
   if (pending.inss) return `Com o INSS de ${inssYear}: a tabela de ${year} ainda não entrou.`;
   return null;
@@ -55,13 +58,13 @@ export function payrollPeriod({ minimumWage, inss }: PayrollValues): string {
  * What the notice says, as its strong first sentence and the rest. "Até a última revisão", because a
  * portaria may be hours old, and the page cannot know.
  */
-export function payrollNotice({ values, year, isLastYearChosen, pending }: PayrollView) {
+export function payrollNotice({ values, year, lastYear, isLastYearChosen, pending }: PayrollView) {
   const wage = formatBRL(values.minimumWage.amount);
   const inssYear = yearOf(values.inss);
 
   if (isLastYearChosen) {
     return {
-      title: `Valores de ${inssYear}.`,
+      title: `Valores de ${lastYear}.`,
       text: `A conta usa o salário mínimo de ${wage} e a tabela do INSS de ${inssYear}.`,
     };
   }

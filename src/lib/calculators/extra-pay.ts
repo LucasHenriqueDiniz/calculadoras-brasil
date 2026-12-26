@@ -17,13 +17,14 @@
 import { roundToCentavos } from "./money";
 import type { PayrollValues } from "./payroll-values";
 
-export type WorkSchedule = "44h" | "42h" | "40h" | "36h" | "30h" | "12x36";
+/** The two that end in or are of 44 hours are how the week and 12x36 counted until 2026-12-15. */
+export type WorkSchedule = "44h" | "42h" | "40h" | "36h" | "30h" | "12x36" | "12x36-44h";
 
 /**
  * Monthly hours the salary pays for: five times the weekly hours. The decree sets
  * 210 and 200, and TST's Súmula 431 the 200; 220 was the one of the 44-hour week.
  * For 12x36, whose average is 42 hours, no rule names a divisor: 210 is this
- * calculator's reading, explained in the note.
+ * calculator's reading, explained in the note. Under the 44-hour week the TST used 220.
  */
 export const HOURLY_DIVISORS: Record<WorkSchedule, number> = {
   "44h": 220,
@@ -32,21 +33,38 @@ export const HOURLY_DIVISORS: Record<WorkSchedule, number> = {
   "36h": 180,
   "30h": 150,
   "12x36": 210,
+  "12x36-44h": 220,
 };
 
 /** The longest week the law allows today. */
 export const FULL_TIME_WEEK = "42h" satisfies WorkSchedule;
 
-/**
- * The 44-hour week ended on 2026-12-15, so only a payment of 2026 can be owed by it. In a later year
- * a schedule kept from then counts as the longest week of today.
- */
-const LAST_YEAR_OF_44_HOURS = 2026;
+export const isShiftSchedule = (schedule: WorkSchedule) =>
+  schedule === "12x36" || schedule === "12x36-44h";
 
-export const had44HourWeek = (paymentYear: number) => paymentYear <= LAST_YEAR_OF_44_HOURS;
+/** Today's schedules that counted another way until 2026-12-15, while the week had 44 hours. */
+const UNTIL_EC_141: readonly (readonly [now: WorkSchedule, before: WorkSchedule])[] = [
+  ["42h", "44h"],
+  ["12x36", "12x36-44h"],
+];
 
+/** The longest week the law allowed while each schedule counted. */
+export const weeklyLimitOf = (schedule: WorkSchedule) =>
+  UNTIL_EC_141.some(([, before]) => before === schedule) ? 44 : 42;
+
+/** Only a payment of 2026 can be owed by the 44-hour week. */
+export const had44HourWeek = (paymentYear: number) => paymentYear <= 2026;
+
+/** `schedule` as it counts for a payment of that year: one of the old week is no longer possible. */
 export function scheduleIn(paymentYear: number, schedule: WorkSchedule): WorkSchedule {
-  return schedule === "44h" && !had44HourWeek(paymentYear) ? FULL_TIME_WEEK : schedule;
+  if (had44HourWeek(paymentYear)) return schedule;
+  return UNTIL_EC_141.find(([, before]) => before === schedule)?.[0] ?? schedule;
+}
+
+/** What to start from for a late payment of that year: all of 2026 but two weeks had 44 hours. */
+export function usualScheduleIn(paymentYear: number, schedule: WorkSchedule): WorkSchedule {
+  if (!had44HourWeek(paymentYear)) return scheduleIn(paymentYear, schedule);
+  return UNTIL_EC_141.find(([now]) => now === schedule)?.[1] ?? schedule;
 }
 
 export type HazardGrade = "none" | "minimum" | "medium" | "maximum";
@@ -113,7 +131,6 @@ export interface ExtraPayResult {
   shiftHoursOverLimit: number;
 }
 
-const WEEKLY_HOURS_LIMIT = 42;
 const SHIFT_HOURS = 12;
 const LONGEST_MONTH_DAYS = 31;
 
@@ -125,7 +142,7 @@ export function calculateExtraPay(
   { minimumWage }: PayrollValues,
 ): ExtraPayResult {
   const salary = atLeastZero(monthlyGrossSalary);
-  const isShiftWork = input.schedule === "12x36";
+  const isShiftWork = isShiftSchedule(input.schedule);
   const divisor = HOURLY_DIVISORS[input.schedule];
 
   const hazardPay = roundToCentavos(minimumWage.amount * HAZARD_RATES[input.hazardGrade]);
@@ -152,7 +169,7 @@ export function calculateExtraPay(
   const nightPay = roundToCentavos(night);
   const weeklyRestPay = roundToCentavos(weeklyRest);
 
-  const monthlyLimit = (WEEKLY_HOURS_LIMIT * LONGEST_MONTH_DAYS) / 7;
+  const monthlyLimit = (weeklyLimitOf(input.schedule) * LONGEST_MONTH_DAYS) / 7;
 
   return {
     divisor,

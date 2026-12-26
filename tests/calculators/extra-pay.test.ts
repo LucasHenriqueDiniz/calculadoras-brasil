@@ -51,6 +51,7 @@ describe("calculateExtraPay — the hour", () => {
     expect(HOURLY_DIVISORS["30h"]).toBe(30 * 5);
     expect(HOURLY_DIVISORS["12x36"]).toBe(42 * 5);
     expect(HOURLY_DIVISORS["44h"]).toBe(44 * 5);
+    expect(HOURLY_DIVISORS["12x36-44h"]).toBe(44 * 5);
   });
 });
 

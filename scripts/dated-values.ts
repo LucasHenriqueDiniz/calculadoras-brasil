@@ -112,13 +112,14 @@ export function overdueOn(day: string, values = DATED_VALUES): DatedValue[] {
   return values.filter((value) => value.reviewBy <= day);
 }
 
-/** Every page whose prerendered HTML has the minimum wage or the INSS table in it. */
+/** Every page whose prerendered HTML has the minimum wage, the INSS table or their year in it. */
 export const PAYROLL_PAGES = [
   "/",
   "/calculadora-morar-sozinho",
   "/calculadora-salario-liquido",
   "/calculadora-inss-autonomo",
   "/calculadora-clt-vs-pj",
+  "/calculadora-previdencia-complementar",
   "/calculadora-beneficios-fiscais",
   "/metodologia",
 ] as const;

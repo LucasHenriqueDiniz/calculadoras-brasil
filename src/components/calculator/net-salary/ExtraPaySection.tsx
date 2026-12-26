@@ -8,14 +8,13 @@ import {
 } from "@/components/calculator/fields";
 import {
   MIN_NIGHT_PREMIUM,
+  isShiftSchedule,
   type ExtraPayInput,
   type HazardGrade,
   type WorkSchedule,
 } from "@/lib/calculators/extra-pay";
 
 export const EXTRA_PAY_SECTION_ID = "adicionais";
-
-const OLD_WEEK = { value: "44h", label: "44 horas, até 15/12/2026" } as const;
 
 const SCHEDULES: { value: WorkSchedule; label: string }[] = [
   { value: "42h", label: "42 horas por semana" },
@@ -25,8 +24,18 @@ const SCHEDULES: { value: WorkSchedule; label: string }[] = [
   { value: "12x36", label: "Escala 12x36" },
 ];
 
+/** For work done before the week of 42 hours. */
+const OLD_SCHEDULES: typeof SCHEDULES = [
+  { value: "44h", label: "44 horas, até 15/12/2026" },
+  { value: "12x36-44h", label: "12x36, até 15/12/2026" },
+];
+
+const OLD_SCHEDULE_HINT =
+  "Para o que você trabalhou até 15/12/2026, com a hora dividida por 220. Depois disso, é por 210.";
+
 const SCHEDULE_HINTS: Partial<Record<WorkSchedule, string>> = {
-  "44h": "Para o que você trabalhou até 15/12/2026. Depois disso, o limite é de 42 horas.",
+  "44h": OLD_SCHEDULE_HINT,
+  "12x36-44h": OLD_SCHEDULE_HINT,
   "42h": "O limite da lei caiu de 44 para 42 horas em 16/12/2026.",
 };
 
@@ -73,7 +82,7 @@ interface ExtraPaySectionProps {
 
 export function ExtraPaySection({ has44HourWeek, input, onChange }: ExtraPaySectionProps) {
   const change = (changes: Partial<ExtraPayInput>) => onChange({ ...input, ...changes });
-  const isShiftWork = input.schedule === "12x36";
+  const isShiftWork = isShiftSchedule(input.schedule);
 
   return (
     <FormSection
@@ -84,7 +93,7 @@ export function ExtraPaySection({ has44HourWeek, input, onChange }: ExtraPaySect
       <SelectField
         label="Sua jornada"
         value={input.schedule}
-        options={has44HourWeek ? [OLD_WEEK, ...SCHEDULES] : SCHEDULES}
+        options={has44HourWeek ? [...SCHEDULES, ...OLD_SCHEDULES] : SCHEDULES}
         onChange={(value) => change({ schedule: value as WorkSchedule })}
         hint={SCHEDULE_HINTS[input.schedule]}
       />

@@ -33,7 +33,9 @@ export const Route = createFileRoute("/")({
     links: [{ rel: "canonical", href: absoluteUrl("/") }],
   }),
   // Imported here so that neither the twelve calculators nor the guide's texts are in the page's
-  // own code: the prerendered page carries only what they produced.
+  // own code: the prerendered page carries only what they produced. A visitor who opens the page
+  // directly gets that too, so its examples change over with the build of dated-values.yml and not
+  // at midnight.
   loader: async () => {
     const [{ calculatorExamples }, { calculatorGuide }] = await Promise.all([
       import("@/data/calculator-examples"),

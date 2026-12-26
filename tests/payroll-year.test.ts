@@ -13,7 +13,7 @@ import {
   payrollValuesOn,
   yearOf,
 } from "../src/lib/calculators/payroll-values";
-import { scheduleIn } from "../src/lib/calculators/extra-pay";
+import { scheduleIn, usualScheduleIn } from "../src/lib/calculators/extra-pay";
 import { calculateNetSalary } from "../src/lib/calculators/salarioLiquido";
 import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "../src/data/calculator-defaults";
 import { payrollNote, payrollPeriod, payrollView } from "../src/lib/payroll-view";
@@ -137,8 +137,10 @@ describe("the view of a page", () => {
 
   it("says so when even the wage was left behind", () => {
     const newest = Math.max(...MINIMUM_WAGES.map(yearOf));
-    const view = payrollView(`${newest + 1}-01-01`, false);
+    const view = payrollView(`${newest + 1}-01-01`, true);
     expect(view.pending).toEqual({ minimumWage: true, inss: true });
+    // Last year had the same values, so there is nothing to choose.
+    expect(view.lastYear).toBeNull();
     expect(payrollNote(view)).toBe(
       `Com valores anteriores: os de ${newest + 1} ainda não entraram.`,
     );
@@ -172,23 +174,40 @@ describe("1 January 2027, before the INSS table", () => {
     expect(hazardPay(VALUES_JANUARY_2027)).toBe(348.6);
   });
 
-  it("divides a salary of 2026 by 220 where the week had 44 hours, and never one of 2027", () => {
-    const overtimePay = (year: number, values: typeof VALUES_2026) =>
-      calculateNetSalary(
-        {
-          ...SALARY_DEFAULTS,
-          monthlyGrossSalary: 3000,
-          extraPay: {
-            ...EXTRA_PAY_DEFAULTS,
-            schedule: scheduleIn(year, "44h"),
-            overtimeHours: 10,
+  it.each(["42h", "12x36"] as const)(
+    "divides a late salary of 2026 by 220 in %s, and never one of 2027",
+    (schedule) => {
+      const extraPay = (year: number, values: typeof VALUES_2026) =>
+        calculateNetSalary(
+          {
+            ...SALARY_DEFAULTS,
+            monthlyGrossSalary: 3000,
+            extraPay: {
+              ...EXTRA_PAY_DEFAULTS,
+              schedule: scheduleIn(year, usualScheduleIn(2026, schedule)),
+              overtimeHours: 10,
+              shifts: 16,
+            },
           },
-        },
-        values,
-      ).extraPay?.overtimePay;
-    // 3.000 ÷ 220 × 1,5 × 10, and 3.000 ÷ 210 × 1,5 × 10.
-    expect(overtimePay(2026, VALUES_2026)).toBe(204.55);
-    expect(overtimePay(2027, VALUES_JANUARY_2027)).toBe(214.29);
+          values,
+        ).extraPay;
+      // 3.000 ÷ 220 × 1,5 × 10, and 3.000 ÷ 210 × 1,5 × 10.
+      expect(extraPay(2026, VALUES_2026)?.overtimePay).toBe(204.55);
+      expect(extraPay(2027, VALUES_JANUARY_2027)?.overtimePay).toBe(214.29);
+      // 16 shifts are 192 hours: under 44 × 31 ÷ 7 = 194,86, and over 42 × 31 ÷ 7 = 186.
+      expect(extraPay(2026, VALUES_2026)?.shiftHoursOverLimit).toBe(0);
+      expect(extraPay(2027, VALUES_JANUARY_2027)?.shiftHoursOverLimit).toBeCloseTo(
+        schedule === "12x36" ? 6 : 0,
+        6,
+      );
+    },
+  );
+
+  it("gives a schedule of the old week today's name, and leaves the others alone", () => {
+    expect(usualScheduleIn(2027, "44h")).toBe("42h");
+    expect(usualScheduleIn(2027, "12x36-44h")).toBe("12x36");
+    expect(usualScheduleIn(2026, "36h")).toBe("36h");
+    expect(scheduleIn(2026, "42h")).toBe("42h");
   });
 
   it("raises the floor of the self-employed and keeps the ceiling", () => {

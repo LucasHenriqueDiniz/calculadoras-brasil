@@ -29,6 +29,7 @@ import {
   FULL_TIME_WEEK,
   had44HourWeek,
   scheduleIn,
+  usualScheduleIn,
   type ExtraPayInput,
 } from "@/lib/calculators/extra-pay";
 import { yearOf, type PayrollValues } from "@/lib/calculators/payroll-values";
@@ -381,17 +382,11 @@ function SalarioLiquidoCalculator() {
     guide.restart();
   }
 
-  // Of 2026, all but its last two weeks had 44 hours.
-  const weekOf = (isLastYear: boolean) =>
-    isLastYear && payroll.lastYear !== null && had44HourWeek(payroll.lastYear)
-      ? "44h"
-      : FULL_TIME_WEEK;
-
   function chooseLastYear(isChosen: boolean) {
     payroll.chooseLastYear(isChosen);
-    if (extra.input.schedule === weekOf(!isChosen)) {
-      setExtra({ ...extra, input: { ...extra.input, schedule: weekOf(isChosen) } });
-    }
+    const year = isChosen && payroll.lastYear !== null ? payroll.lastYear : payroll.year;
+    const schedule = usualScheduleIn(year, extra.input.schedule);
+    setExtra({ ...extra, input: { ...extra.input, schedule } });
   }
 
   const parts: Part[] = [
@@ -442,7 +437,12 @@ function SalarioLiquidoCalculator() {
               input: {
                 ...(extra.isOpen
                   ? extraInput
-                  : { ...EXTRA_PAY_DEFAULTS, schedule: weekOf(payroll.isLastYearChosen) }),
+                  : {
+                      ...EXTRA_PAY_DEFAULTS,
+                      schedule: payroll.isLastYearChosen
+                        ? usualScheduleIn(paymentYear, FULL_TIME_WEEK)
+                        : FULL_TIME_WEEK,
+                    }),
                 overtimeHours,
               },
             })
@@ -465,7 +465,7 @@ function SalarioLiquidoCalculator() {
         <PayrollNotice
           payroll={{ ...payroll, chooseLastYear }}
           lastYearQuestion={(year) =>
-            `O pagamento é de ${year}, como férias, rescisão ou salário atrasado?`
+            `É sobre um mês de ${year}? Vale para o salário de dezembro pago em janeiro, férias, rescisão e atrasados daquele ano.`
           }
         />
       }

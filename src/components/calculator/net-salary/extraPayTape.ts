@@ -3,6 +3,8 @@ import {
   HAZARD_RATES,
   MIN_NIGHT_PREMIUM,
   NIGHT_HOURS_PER_SHIFT,
+  isShiftSchedule,
+  weeklyLimitOf,
   type ExtraPayInput,
   type ExtraPayResult,
 } from "@/lib/calculators/extra-pay";
@@ -22,7 +24,7 @@ const LIST = new Intl.ListFormat("pt-BR");
 
 /** Names only what the visitor has, so that the line explains its own amount. */
 function weeklyRestNote(input: ExtraPayInput, result: ExtraPayResult): string {
-  const isShiftWork = input.schedule === "12x36";
+  const isShiftWork = isShiftSchedule(input.schedule);
   const sources = [
     result.overtimePay > 0 ? "das horas extras" : null,
     result.doublePay > 0 ? "das horas em domingo ou feriado" : null,
@@ -46,8 +48,9 @@ export function extraPayRows(
       ? `(${formatBRL(monthlyGrossSalary)} + insalubridade)`
       : formatBRL(monthlyGrossSalary);
   const hour = `Hora normal: ${formatBRL(result.baseHour)}, que é ${divided} ÷ ${result.divisor}.`;
-  const clockNightHours =
-    input.schedule === "12x36" ? input.shifts * NIGHT_HOURS_PER_SHIFT : input.nightHours;
+  const clockNightHours = isShiftSchedule(input.schedule)
+    ? input.shifts * NIGHT_HOURS_PER_SHIFT
+    : input.nightHours;
 
   const rows: (TapeRow & { amount: number })[] = [
     {
@@ -96,7 +99,7 @@ export function extraPayWarnings(input: ExtraPayInput, result: ExtraPayResult): 
   // Hours the calculator does not add on its own: the agreement decides what they become.
   if (result.shiftHoursOverLimit > 0) {
     warnings.push(
-      `Sem intervalo de descanso, ${formatTyped(input.shifts)} plantões de 12 horas passam da média de 42 horas por semana em pelo menos ${formatHours(result.shiftHoursOverLimit)} no mês. Se você tira o intervalo, desconte essas horas. Sua convenção diz se o que sobra vira folga ou hora extra. Se for pago, some em "Horas extras a 50%".`,
+      `Sem intervalo de descanso, ${formatTyped(input.shifts)} plantões de 12 horas passam da média de ${weeklyLimitOf(input.schedule)} horas por semana em pelo menos ${formatHours(result.shiftHoursOverLimit)} no mês. Se você tira o intervalo, desconte essas horas. Sua convenção diz se o que sobra vira folga ou hora extra. Se for pago, some em "Horas extras a 50%".`,
     );
   }
   return warnings;
