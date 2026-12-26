@@ -18,15 +18,21 @@ import { OvertimeTableSection } from "@/components/calculator/net-salary/Overtim
 import { PayslipFinder, SalaryGuide } from "@/components/calculator/net-salary/SalaryGuide";
 import { SALARY_STEPS, type SalaryStep } from "@/components/calculator/net-salary/salarySteps";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
+import { PayrollNotice } from "@/components/calculator/PayrollNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { Band, Prose } from "@/components/layout/Prose";
 import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
-import type { ExtraPayInput } from "@/lib/calculators/extra-pay";
-import { INSS_REFERENCE_YEAR, MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import {
+  FULL_TIME_WEEK,
+  had44HourWeek,
+  scheduleIn,
+  usualScheduleIn,
+  type ExtraPayInput,
+} from "@/lib/calculators/extra-pay";
+import { yearOf, type PayrollValues } from "@/lib/calculators/payroll-values";
 import {
   buildNetSalaryTable,
   calculateNetSalary,
@@ -35,18 +41,19 @@ import {
   type NetSalaryResult,
 } from "@/lib/calculators/salarioLiquido";
 import { nearestLevel } from "@/lib/nearest";
+import { BUILD_VALUES, oncePerValues, payrollNote, payrollPeriod } from "@/lib/payroll-view";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
-const PAGE_TITLE = `Calculadora de Salário Líquido ${INSS_REFERENCE_YEAR} com hora extra e noturno`;
+// The year of the INSS table and not of the calendar: the title promises the table the page has.
+const PAGE_TITLE = `Calculadora de Salário Líquido ${yearOf(BUILD_VALUES.inss)} com hora extra e noturno`;
 const PAGE_DESCRIPTION =
   "Calcule o salário líquido com INSS e imposto de renda. Some hora extra, adicional noturno, insalubridade ou escala 12x36 e veja quanto chega ao bolso.";
 
-const SIMPLIFIED_CEILING = simplifiedRouteCeiling(0);
-
-const FAQ: FAQItem[] = [
+const faqFor = (inssYear: number, simplifiedCeiling: number): FAQItem[] => [
   {
     question: "Qual é a diferença entre salário bruto e líquido?",
     answer:
@@ -84,7 +91,7 @@ const FAQ: FAQItem[] = [
   },
   {
     question: "O que é o desconto simplificado mensal?",
-    answer: `É um desconto fixo de R$ 607,20 que a fonte pagadora pode usar no lugar das deduções legais (INSS, dependentes, previdência) quando ele for mais vantajoso para você, como prevê o art. 4º, § 2º, da Lei 9.250/1995. Em ${INSS_REFERENCE_YEAR} isso acontece, sem dependentes, para salários até cerca de R$ ${formatNumber(SIMPLIFIED_CEILING, 0)}: abaixo disso o INSS é menor que R$ 607,20. A calculadora aplica sozinha o que for mais vantajoso.`,
+    answer: `É um desconto fixo de R$ 607,20 que a fonte pagadora pode usar no lugar das deduções legais (INSS, dependentes, previdência) quando ele for mais vantajoso para você, como prevê o art. 4º, § 2º, da Lei 9.250/1995. Com o INSS de ${inssYear} isso acontece, sem dependentes, para salários até cerca de R$ ${formatNumber(simplifiedCeiling, 0)}: abaixo disso o INSS é menor que R$ 607,20. A calculadora aplica sozinha o que for mais vantajoso.`,
   },
   {
     question: "Para a hora extra, o salário é dividido por 220, 210 ou 200?",
@@ -108,48 +115,40 @@ const FAQ: FAQItem[] = [
   },
 ];
 
-/** Gross salaries shown in the reference table, from the minimum wage up. */
+/** Gross salaries shown in the reference table, after the minimum wage. */
 const TABLE_GROSS_SALARIES = [
-  MINIMUM_WAGE,
-  2000,
-  2500,
-  3000,
-  3500,
-  4000,
-  4500,
-  5000,
-  5500,
-  6000,
-  7000,
-  8000,
-  10_000,
-  12_000,
-  15_000,
-  20_000,
+  2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 10_000, 12_000, 15_000, 20_000,
 ];
 
-const TABLE_ROWS = buildNetSalaryTable(TABLE_GROSS_SALARIES);
-const EXAMPLE = calculateNetSalary({
-  monthlyGrossSalary: 6000,
-  dependants: 0,
-  monthlyPrivatePension: 0,
-  monthlyMealAllowance: 0,
-  monthlyTransportCost: 0,
-  hasUnionDue: false,
+/** What the page says beyond the visitor's own result. */
+const contentFor = oncePerValues((values) => {
+  const rows = buildNetSalaryTable([values.minimumWage.amount, ...TABLE_GROSS_SALARIES], values);
+  const simplifiedCeiling = simplifiedRouteCeiling(values.inss);
+  return {
+    rows,
+    atExemptionLimit: rows.find((row) => row.monthlyGrossSalary === 5000),
+    example: calculateNetSalary({ ...SALARY_DEFAULTS, monthlyGrossSalary: 6000 }, values),
+    simplifiedCeiling,
+    faq: faqFor(yearOf(values.inss), simplifiedCeiling),
+  };
 });
-const AT_EXEMPTION_LIMIT = TABLE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
 
 interface TableSectionProps {
+  values: PayrollValues;
   /** The visitor's salary, or null while the page only has its example. */
   monthlyGrossSalary: number | null;
 }
 
-function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
-  const nearest = nearestLevel(TABLE_GROSS_SALARIES, monthlyGrossSalary);
+function SalaryTableSection({ values, monthlyGrossSalary }: TableSectionProps) {
+  const { rows, atExemptionLimit, example, simplifiedCeiling } = contentFor(values);
+  const nearest = nearestLevel(
+    rows.map((row) => row.monthlyGrossSalary),
+    monthlyGrossSalary,
+  );
   return (
     <Band
       id="tabela-salario-liquido"
-      title={`Quanto sobra do salário em ${INSS_REFERENCE_YEAR}, faixa a faixa`}
+      title={`Quanto sobra do salário ${payrollPeriod(values)}, faixa a faixa`}
     >
       <p>
         A tabela abaixo foi calculada pela própria calculadora desta página, para quem não tem
@@ -161,7 +160,7 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
       <ScrollRegion labelledBy="salario-liquido-table-caption">
         <table>
           <caption id="salario-liquido-table-caption" className="sr-only">
-            Salário líquido mensal em {INSS_REFERENCE_YEAR} por salário bruto, sem dependentes
+            Salário líquido mensal {payrollPeriod(values)}, por salário bruto, sem dependentes
           </caption>
           <thead>
             <tr>
@@ -176,7 +175,7 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
                 IR pela tabela
               </th>
               <th scope="col" className="text-right">
-                Redução 2026
+                Redução da lei
               </th>
               <th scope="col" className="text-right">
                 IR retido
@@ -190,7 +189,7 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
             </tr>
           </thead>
           <tbody>
-            {TABLE_ROWS.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.monthlyGrossSalary}
                 data-yours={row.monthlyGrossSalary === nearest || undefined}
@@ -230,11 +229,11 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
         <strong>Até R$ 5.000, o imposto retido é zero.</strong> Não porque a tabela progressiva
         mudou: ela continua cobrando a partir de R$ 2.428,80 de base. É a redução mensal criada pela
         Lei 15.270/2025, de até R$ 312,89, que anula o imposto de quem ganha até R$ 5.000.
-        {AT_EXEMPTION_LIMIT && (
+        {atExemptionLimit && (
           <>
             {" "}
-            Na linha de R$ 5.000, a tabela produz {formatBRL(AT_EXEMPTION_LIMIT.taxFromTable)} e a
-            redução tira exatamente {formatBRL(AT_EXEMPTION_LIMIT.reductionLei15270)}.
+            Na linha de R$ 5.000, a tabela produz {formatBRL(atExemptionLimit.taxFromTable)} e a
+            redução tira exatamente {formatBRL(atExemptionLimit.reductionLei15270)}.
           </>
         )}
       </p>
@@ -246,12 +245,12 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
       </p>
       <p>
         <strong>
-          Sem dependentes, o desconto simplificado vence até {formatBRL(SIMPLIFIED_CEILING)}.
+          Sem dependentes, o desconto simplificado vence até {formatBRL(simplifiedCeiling)}.
         </strong>{" "}
         A lei deixa abater da base mensal as deduções legais (INSS, dependentes e previdência
         complementar) ou um desconto fixo de R$ 607,20, o que for mais vantajoso para você (Lei
         9.250/1995, art. 4º, § 2º). Sem dependentes, o INSS só passa de R$ 607,20 a partir de{" "}
-        {formatBRL(SIMPLIFIED_CEILING)}; abaixo disso, o desconto simplificado retém menos imposto.
+        {formatBRL(simplifiedCeiling)}; abaixo disso, o desconto simplificado retém menos imposto.
         Em R$ 5.000, é essa escolha que zera o imposto: só com o INSS como dedução, ainda sobraria
         imposto a reter. Com um dependente ou mais, as deduções legais já passam de R$ 607,20 em
         toda a faixa em que há imposto a pagar.
@@ -260,25 +259,26 @@ function SalaryTableSection({ monthlyGrossSalary }: TableSectionProps) {
       <h3>Exemplo: R$ 6.000 de salário bruto, sem dependentes</h3>
       <ol>
         <li>
-          INSS: {formatBRL(EXAMPLE.inssWithheld)}, com cada alíquota aplicada só sobre a parte do
+          INSS: {formatBRL(example.inssWithheld)}, com cada alíquota aplicada só sobre a parte do
           salário dentro da sua faixa.
         </li>
         <li>
-          Abatimento na base: o INSS ({formatBRL(EXAMPLE.legalDeductions)}) já é maior que o
+          Abatimento na base: o INSS ({formatBRL(example.legalDeductions)}) já é maior que o
           desconto simplificado de R$ 607,20, então valem as deduções legais. Base do imposto:{" "}
-          {formatBRL(EXAMPLE.monthlyAssessableBase)}.
+          {formatBRL(example.monthlyAssessableBase)}.
         </li>
         <li>
-          Imposto pela tabela progressiva: {formatBRL(EXAMPLE.taxFromTable)} (alíquota de 27,5%
+          Imposto pela tabela progressiva: {formatBRL(example.taxFromTable)} (alíquota de 27,5%
           menos a parcela de R$ 908,73).
         </li>
         <li>
-          Redução de 2026: R$ 978,62 − 0,133145 × R$ 6.000 = {formatBRL(EXAMPLE.reductionLei15270)}.
+          Redução da Lei 15.270/2025: R$ 978,62 − 0,133145 × R$ 6.000 ={" "}
+          {formatBRL(example.reductionLei15270)}.
         </li>
         <li>
-          Imposto retido: {formatBRL(EXAMPLE.estimatedIrpfWithheld)}. Salário líquido:{" "}
-          {formatBRL(EXAMPLE.monthlyNetSalary)}, ou{" "}
-          {formatPercent((EXAMPLE.monthlyNetSalary / 6000) * 100)} do bruto.
+          Imposto retido: {formatBRL(example.estimatedIrpfWithheld)}. Salário líquido:{" "}
+          {formatBRL(example.monthlyNetSalary)}, ou{" "}
+          {formatPercent((example.monthlyNetSalary / 6000) * 100)} do bruto.
         </li>
       </ol>
     </Band>
@@ -301,7 +301,7 @@ export const Route = createFileRoute("/calculadora-salario-liquido")({
       description: PAGE_DESCRIPTION,
       url: absoluteUrl("/calculadora-salario-liquido"),
       applicationCategory: "FinanceApplication",
-      faq: FAQ,
+      faq: contentFor(BUILD_VALUES).faq,
     }),
   }),
   component: SalarioLiquidoCalculator,
@@ -349,9 +349,17 @@ function SalarioLiquidoCalculator() {
     SALARY_DEFAULTS,
   );
   const [extra, setExtra] = usePersistedState<ExtraPayState>(EXTRA_PAY_KEY, EXTRA_PAY_CLOSED);
+  const payroll = usePayrollYear();
+  const { values } = payroll;
+  const note = payrollNote(payroll);
+  const paymentYear = yearOf(values.minimumWage);
+  const extraInput = useMemo<ExtraPayInput>(
+    () => ({ ...extra.input, schedule: scheduleIn(paymentYear, extra.input.schedule) }),
+    [extra.input, paymentYear],
+  );
   const result = useMemo(
-    () => calculateNetSalary({ ...input, extraPay: extra.isOpen ? extra.input : undefined }),
-    [input, extra],
+    () => calculateNetSalary({ ...input, extraPay: extra.isOpen ? extraInput : undefined }, values),
+    [input, extra.isOpen, extraInput, values],
   );
   const extraPay = result.extraPay && result.extraPay.total > 0 ? result.extraPay : null;
 
@@ -370,7 +378,15 @@ function SalarioLiquidoCalculator() {
     setInput(SALARY_DEFAULTS);
     setExtra(EXTRA_PAY_CLOSED);
     setHasTyped(false);
+    payroll.chooseLastYear(false);
     guide.restart();
+  }
+
+  function chooseLastYear(isChosen: boolean) {
+    payroll.chooseLastYear(isChosen);
+    const year = isChosen && payroll.lastYear !== null ? payroll.lastYear : payroll.year;
+    const schedule = usualScheduleIn(year, extra.input.schedule);
+    setExtra({ ...extra, input: { ...extra.input, schedule } });
   }
 
   const parts: Part[] = [
@@ -418,11 +434,23 @@ function SalarioLiquidoCalculator() {
             setExtra({
               isOpen: extra.isOpen || overtimeHours > 0,
               // What was typed before the section was closed is out of the sum, and stays out.
-              input: { ...(extra.isOpen ? extra.input : EXTRA_PAY_DEFAULTS), overtimeHours },
+              input: {
+                ...(extra.isOpen
+                  ? extraInput
+                  : {
+                      ...EXTRA_PAY_DEFAULTS,
+                      schedule: payroll.isLastYearChosen
+                        ? usualScheduleIn(paymentYear, FULL_TIME_WEEK)
+                        : FULL_TIME_WEEK,
+                    }),
+                overtimeHours,
+              },
             })
           }
           extraPay={extraPay}
           result={result}
+          values={values}
+          note={note}
           isOwn={isOwn}
           onOpenFields={(sectionId) => {
             if (sectionId === EXTRA_PAY_SECTION_ID) setExtra({ ...extra, isOpen: true });
@@ -433,7 +461,15 @@ function SalarioLiquidoCalculator() {
       }
       moves={guide.moves}
       fields={fields}
-      finder={<PayslipFinder />}
+      notice={
+        <PayrollNotice
+          payroll={{ ...payroll, chooseLastYear }}
+          lastYearQuestion={(year) =>
+            `É sobre um mês de ${year}? Vale para o salário de dezembro pago em janeiro, férias, rescisão e atrasados daquele ano.`
+          }
+        />
+      }
+      finder={<PayslipFinder values={values} />}
       isTapeOut={fields.isOpen || guide.isAnswered("salary") || guide.step !== "salary"}
       tapeSummary={
         isOwn
@@ -445,6 +481,7 @@ function SalarioLiquidoCalculator() {
         value: formatBRL(result.monthlyNetSalary),
         description: "Salário líquido mensal",
         ...secondaryResult(result),
+        note,
       }}
       form={
         <>
@@ -477,7 +514,8 @@ function SalarioLiquidoCalculator() {
 
           {extra.isOpen ? (
             <ExtraPaySection
-              input={extra.input}
+              has44HourWeek={had44HourWeek(paymentYear)}
+              input={extraInput}
               onChange={(changed) => setExtra({ ...extra, input: changed })}
             />
           ) : null}
@@ -528,9 +566,7 @@ function SalarioLiquidoCalculator() {
             </div>
           </FormSection>
 
-          <FormEnd onReset={restart}>
-            <ReferenceYearNotice />
-          </FormEnd>
+          <FormEnd onReset={restart} />
         </>
       }
       tape={
@@ -546,7 +582,7 @@ function SalarioLiquidoCalculator() {
                 },
                 ...(extraPay
                   ? [
-                      ...extraPayRows(result.monthlyGrossSalary, extra.input, extraPay),
+                      ...extraPayRows(result.monthlyGrossSalary, extraInput, extraPay, values),
                       {
                         label: "Bruto do mês",
                         value: formatBRL(result.monthlyGrossPay),
@@ -633,16 +669,17 @@ function SalarioLiquidoCalculator() {
             },
           ]}
           warnings={[
+            ...(note ? [note] : []),
             ...(result.privatePensionExceedsSalary
               ? [
                   "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
                 ]
               : []),
-            ...(result.extraPay ? extraPayWarnings(extra.input, result.extraPay) : []),
+            ...(result.extraPay ? extraPayWarnings(extraInput, result.extraPay) : []),
           ]}
           copyText={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`}
           share={{
-            title: `Meu salário líquido ${INSS_REFERENCE_YEAR}`,
+            title: `Meu salário líquido ${yearOf(values.inss)}`,
             text: `Calculei que meu salário líquido é ${formatBRL(result.monthlyNetSalary)} (bruto de ${formatBRL(result.monthlyGrossPay)})`,
           }}
         />
@@ -653,8 +690,15 @@ function SalarioLiquidoCalculator() {
           <DisclaimerBox>
             <Prose>
               <p>
-                Esta calculadora estima seu salário líquido baseado nas tabelas de{" "}
-                {INSS_REFERENCE_YEAR}. Seu valor real pode variar conforme:
+                Esta calculadora estima seu salário líquido com a{" "}
+                <a href={values.inss.sourceUrl} target="_blank" rel="noreferrer">
+                  tabela do INSS de {yearOf(values.inss)}
+                </a>{" "}
+                e o{" "}
+                <a href={values.minimumWage.sourceUrl} target="_blank" rel="noreferrer">
+                  salário mínimo de {yearOf(values.minimumWage)}
+                </a>
+                . Seu valor real pode variar conforme:
               </p>
               <ul>
                 <li>Ajustes de IRPF na declaração anual (dependentes, deduções reais)</li>
@@ -675,9 +719,15 @@ function SalarioLiquidoCalculator() {
         </>
       }
     >
-      <SalaryTableSection monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null} />
-      <OvertimeTableSection monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null} />
-      <FAQSection items={FAQ} />
+      <SalaryTableSection
+        values={values}
+        monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null}
+      />
+      <OvertimeTableSection
+        values={values}
+        monthlyGrossSalary={isOwn ? input.monthlyGrossSalary : null}
+      />
+      <FAQSection items={contentFor(values).faq} />
       <RelatedCalculators excludeSlug="salario-liquido" />
       <RelatedPosts slugs={relatedPostsFor("salario-liquido")} />
     </GuidedLayout>

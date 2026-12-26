@@ -7,35 +7,65 @@
  * week went from 44 to 42 hours on 2026-12-16 and goes to 40 on 2027-12-16
  * (Emenda Constitucional 141/2026, art. 6º); the divisors, 210 and then 200, are
  * in Decreto 13.173/2026, art. 5º. ⚠️ On 2027-12-16 `FULL_TIME_WEEK` becomes "40h"
- * and the page's option for 42 hours goes.
+ * and the page's option for 42 hours stays only for a payment of 2027, as the one
+ * for 44 hours does for 2026 (`scheduleIn`).
  *
  * Every rule here has its source, and what was left out has its reason, in
  * docs/research/2026-12-24-overtime-night-hazard-pay/research.md.
  */
 
-import { MINIMUM_WAGE } from "./inss-constants";
 import { roundToCentavos } from "./money";
+import type { PayrollValues } from "./payroll-values";
 
-export type WorkSchedule = "42h" | "40h" | "36h" | "30h" | "12x36";
+/** The two that end in or are of 44 hours are how the week and 12x36 counted until 2026-12-15. */
+export type WorkSchedule = "44h" | "42h" | "40h" | "36h" | "30h" | "12x36" | "12x36-44h";
 
 /**
  * Monthly hours the salary pays for: five times the weekly hours. The decree sets
- * 210 and 200, and TST's Súmula 431 the 200. For 12x36, whose average is 42 hours,
- * no rule names a divisor: 210 is this calculator's reading, explained in the note.
+ * 210 and 200, and TST's Súmula 431 the 200; 220 was the one of the 44-hour week.
+ * For 12x36, whose average is 42 hours, no rule names a divisor: 210 is this
+ * calculator's reading, explained in the note. Under the 44-hour week the TST used 220.
  */
 export const HOURLY_DIVISORS: Record<WorkSchedule, number> = {
+  "44h": 220,
   "42h": 210,
   "40h": 200,
   "36h": 180,
   "30h": 150,
   "12x36": 210,
+  "12x36-44h": 220,
 };
 
 /** The longest week the law allows today. */
 export const FULL_TIME_WEEK = "42h" satisfies WorkSchedule;
 
-/** The divisor of the 44-hour week, in force until 2026-12-15. */
-export const DIVISOR_BEFORE_EC_141 = 220;
+export const isShiftSchedule = (schedule: WorkSchedule) =>
+  schedule === "12x36" || schedule === "12x36-44h";
+
+/** Today's schedules that counted another way until 2026-12-15, while the week had 44 hours. */
+const UNTIL_EC_141: readonly (readonly [now: WorkSchedule, before: WorkSchedule])[] = [
+  ["42h", "44h"],
+  ["12x36", "12x36-44h"],
+];
+
+/** The longest week the law allowed while each schedule counted. */
+export const weeklyLimitOf = (schedule: WorkSchedule) =>
+  UNTIL_EC_141.some(([, before]) => before === schedule) ? 44 : 42;
+
+/** Only a payment of 2026 can be owed by the 44-hour week. */
+export const had44HourWeek = (paymentYear: number) => paymentYear <= 2026;
+
+/** `schedule` as it counts for a payment of that year: one of the old week is no longer possible. */
+export function scheduleIn(paymentYear: number, schedule: WorkSchedule): WorkSchedule {
+  if (had44HourWeek(paymentYear)) return schedule;
+  return UNTIL_EC_141.find(([, before]) => before === schedule)?.[0] ?? schedule;
+}
+
+/** What to start from for a late payment of that year: all of 2026 but two weeks had 44 hours. */
+export function usualScheduleIn(paymentYear: number, schedule: WorkSchedule): WorkSchedule {
+  if (!had44HourWeek(paymentYear)) return scheduleIn(paymentYear, schedule);
+  return UNTIL_EC_141.find(([now]) => now === schedule)?.[1] ?? schedule;
+}
 
 export type HazardGrade = "none" | "minimum" | "medium" | "maximum";
 
@@ -101,7 +131,6 @@ export interface ExtraPayResult {
   shiftHoursOverLimit: number;
 }
 
-const WEEKLY_HOURS_LIMIT = 42;
 const SHIFT_HOURS = 12;
 const LONGEST_MONTH_DAYS = 31;
 
@@ -110,12 +139,13 @@ const atLeastZero = (value: number) => Math.max(value, 0);
 export function calculateExtraPay(
   monthlyGrossSalary: number,
   input: ExtraPayInput,
+  { minimumWage }: PayrollValues,
 ): ExtraPayResult {
   const salary = atLeastZero(monthlyGrossSalary);
-  const isShiftWork = input.schedule === "12x36";
+  const isShiftWork = isShiftSchedule(input.schedule);
   const divisor = HOURLY_DIVISORS[input.schedule];
 
-  const hazardPay = roundToCentavos(MINIMUM_WAGE * HAZARD_RATES[input.hazardGrade]);
+  const hazardPay = roundToCentavos(minimumWage.amount * HAZARD_RATES[input.hazardGrade]);
   // TST, OJ 47 of the SDI-1 for overtime, and Súmula 139 for the rest: hazard pay is salary.
   const baseHour = (salary + hazardPay) / divisor;
 
@@ -139,7 +169,7 @@ export function calculateExtraPay(
   const nightPay = roundToCentavos(night);
   const weeklyRestPay = roundToCentavos(weeklyRest);
 
-  const monthlyLimit = (WEEKLY_HOURS_LIMIT * LONGEST_MONTH_DAYS) / 7;
+  const monthlyLimit = (weeklyLimitOf(input.schedule) * LONGEST_MONTH_DAYS) / 7;
 
   return {
     divisor,

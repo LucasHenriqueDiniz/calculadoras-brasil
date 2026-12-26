@@ -39,7 +39,7 @@ Open work is in `backlog/`, as [Backlog.md](https://github.com/MrLesk/Backlog.md
 
 - Routes live in `src/routes/` and use TanStack Start file-based routing.
 - `src/lib/calculators/` is pure: no I/O, no clock, no imports from outside the directory. That is why its tests need no mocks.
-- The sitemap and the prerendering both depend on `src/lib/seo-pages.ts`. Its `lastmod` dates are kept by hand: move a page's date in the commit that changes the page. The exceptions are `/calculadora-custo-carro`, `/calculadora-conta-de-luz`, `/tarifa-de-energia` and the distributor pages when only their data changed: `scripts/refresh-*.mjs` moves those. Once a day `scripts/indexnow.ts` announces to Bing the pages whose date moved, so a date left behind is also a page Bing reads late.
+- The sitemap and the prerendering both depend on `src/lib/seo-pages.ts`. Its `lastmod` dates are kept by hand: move a page's date in the commit that changes the page. The exceptions are `/calculadora-custo-carro`, `/calculadora-conta-de-luz`, `/tarifa-de-energia` and the distributor pages when only their data changed: `scripts/refresh-*.mjs` moves those. The payroll pages are another, on the day a new minimum wage or INSS table comes into force: `.github/workflows/dated-values.yml` commits their dates to `main`. Once a day `scripts/indexnow.ts` announces to Bing the pages whose date moved, so a date left behind is also a page Bing reads late.
 - The SEO smoke test must cover any new public route, in `tests/seo-smoke.mjs`.
 - Preserve the absolute canonical, Open Graph, `WebApplication`, `BreadcrumbList` and `FAQPage` on the calculators.
 - For external public data, keep the timeout, the cache, the response-size limit and the manual fallback. The fallback answers HTTP 200 with `available: false` on purpose: the calculator still works when the source is down.
@@ -51,7 +51,7 @@ These two rules point in opposite directions on purpose, and mixing them up reac
 - **Everything written into the repo is English**: identifiers, comments, docstrings, test names, docs, commit messages and branch names. The one exception is `README.md`, which is in Portuguese since it presents a Brazilian product.
 - **Everything a visitor reads stays in Brazilian Portuguese**: page titles and descriptions, body and blog copy, form labels, user-facing error messages, SEO copy and JSON-LD. The audience is Brazilian. Translating any of it is a product regression, not a style fix.
 
-A thrown or logged message that no component renders is code, so it is English. The hardcoded copy a `catch` block puts on screen is product text, so it stays Portuguese.
+A thrown or logged message that no component renders is code, so it is English. The body of a GitHub issue is the exception: the owner reads it, so it is in Portuguese, the one `scripts/dated-values.ts` writes included. The hardcoded copy a `catch` block puts on screen is product text, so it stays Portuguese.
 
 ## Cautions
 

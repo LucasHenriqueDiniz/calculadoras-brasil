@@ -12,16 +12,14 @@ import {
 import { calculateSubscriptions } from "../src/lib/calculators/subscriptions";
 import { calculateMovingCost } from "../src/lib/calculators/movingCost";
 import { calculatePetCost } from "../src/lib/calculators/petCost";
-import {
-  buildPlanComparisonTable,
-  calculateInssAutonomo,
-} from "../src/lib/calculators/inssAutonomo";
-import {
-  calculateEmployeeInss,
-  MINIMUM_WAGE,
-  INSS_CEILING,
-} from "../src/lib/calculators/inss-constants";
 import { truncateToCentavos } from "../src/lib/calculators/money";
+import {
+  INSS_CEILING,
+  MINIMUM_WAGE,
+  buildPlanComparisonTable,
+  calculateEmployeeInss,
+  calculateInssAutonomo,
+} from "./values-2026";
 
 describe("core calculators", () => {
   it("computes the car cost scenario", () => {

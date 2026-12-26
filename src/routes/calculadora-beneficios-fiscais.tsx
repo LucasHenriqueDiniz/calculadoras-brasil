@@ -6,7 +6,7 @@ import { CurrencyInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
+import { PayrollNotice } from "@/components/calculator/PayrollNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { BENEFITS_DEFAULTS } from "@/data/calculator-defaults";
@@ -17,22 +17,25 @@ import {
   calculateTaxFreeBenefits,
   type TaxFreeBenefitsInput,
 } from "@/lib/calculators/beneficiosFiscais";
-import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { Prose } from "@/components/layout/Prose";
 import { nearestLevel } from "@/lib/nearest";
+import { oncePerValues, payrollNote, payrollPeriod } from "@/lib/payroll-view";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /** The page's table: R$ 800 of meal benefit, at each salary. */
 const TABLE_BENEFIT = 800;
-const EQUIVALENCE_ROWS = buildBenefitEquivalenceTable(
-  [MINIMUM_WAGE, 3000, 5000, 6500, 8000, 12_000, 20_000],
-  TABLE_BENEFIT,
+const equivalenceRowsFor = oncePerValues((values) =>
+  buildBenefitEquivalenceTable(
+    [values.minimumWage.amount, 3000, 5000, 6500, 8000, 12_000, 20_000],
+    TABLE_BENEFIT,
+    values,
+  ),
 );
-
-const AT_5000 = EQUIVALENCE_ROWS.find((row) => row.monthlyGrossSalary === 5000);
 
 function percent(share: number): string {
   return `${(share * 100).toFixed(0)}%`;
@@ -95,7 +98,10 @@ function Calculator() {
     "beneficios-input-v3",
     BENEFITS_DEFAULTS,
   );
-  const result = useMemo(() => calculateTaxFreeBenefits(input), [input]);
+  const payroll = usePayrollYear();
+  const { values } = payroll;
+  const note = payrollNote(payroll);
+  const result = useMemo(() => calculateTaxFreeBenefits(input, values), [input, values]);
 
   const summary = `Meus benefícios de ${formatBRL(result.monthlyBenefitTotal)} por mês valem um aumento bruto de ${formatBRL(result.equivalentGrossRaise)}.`;
 
@@ -109,7 +115,9 @@ function Calculator() {
         description: "De aumento bruto para ter o mesmo dinheiro",
         secondaryLabel: "Valor dos benefícios por mês, sem desconto",
         secondaryValue: formatBRL(result.monthlyBenefitTotal),
+        note,
       }}
+      notice={<PayrollNotice payroll={payroll} />}
       form={
         <>
           <FormSection title="Salário e benefícios" description="Valores mensais">
@@ -132,9 +140,7 @@ function Calculator() {
               hint="O total das passagens do mês, antes do vale-transporte"
             />
           </FormSection>
-          <FormEnd onReset={() => setInput(BENEFITS_DEFAULTS)}>
-            <ReferenceYearNotice />
-          </FormEnd>
+          <FormEnd onReset={() => setInput(BENEFITS_DEFAULTS)} />
         </>
       }
       tape={
@@ -172,6 +178,7 @@ function Calculator() {
               ],
             },
           ]}
+          warnings={note ? [note] : []}
           copyText={summary}
           share={{ title: "Calculadora Benefícios Fiscais", text: summary }}
         />
@@ -203,7 +210,7 @@ function Calculator() {
         </>
       }
     >
-      <EquivalenceSection monthlyGrossSalary={input.monthlyGrossSalary} />
+      <EquivalenceSection values={values} monthlyGrossSalary={input.monthlyGrossSalary} />
       <FAQSection items={FAQ} />
       <RelatedCalculators excludeSlug="beneficios-fiscais" />
       <RelatedPosts slugs={relatedPostsFor("beneficios-fiscais")} />
@@ -211,9 +218,17 @@ function Calculator() {
   );
 }
 
-function EquivalenceSection({ monthlyGrossSalary }: { monthlyGrossSalary: number }) {
+function EquivalenceSection({
+  values,
+  monthlyGrossSalary,
+}: {
+  values: PayrollValues;
+  monthlyGrossSalary: number;
+}) {
+  const rows = equivalenceRowsFor(values);
+  const at5000 = rows.find((row) => row.monthlyGrossSalary === 5000);
   const nearest = nearestLevel(
-    EQUIVALENCE_ROWS.map((row) => row.monthlyGrossSalary),
+    rows.map((row) => row.monthlyGrossSalary),
     monthlyGrossSalary,
   );
   return (
@@ -227,7 +242,8 @@ function EquivalenceSection({ monthlyGrossSalary }: { monthlyGrossSalary: number
       <ScrollRegion labelledBy="beneficios-fiscais-table-caption">
         <table>
           <caption id="beneficios-fiscais-table-caption" className="sr-only">
-            Aumento bruto equivalente a R$ 800 de vale-refeição, por salário, em 2026
+            Aumento bruto equivalente a R$ 800 de vale-refeição, por salário,{" "}
+            {payrollPeriod(values)}
           </caption>
           <thead>
             <tr>
@@ -244,7 +260,7 @@ function EquivalenceSection({ monthlyGrossSalary }: { monthlyGrossSalary: number
             </tr>
           </thead>
           <tbody>
-            {EQUIVALENCE_ROWS.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.monthlyGrossSalary}
                 data-yours={row.monthlyGrossSalary === nearest || undefined}
@@ -260,13 +276,14 @@ function EquivalenceSection({ monthlyGrossSalary }: { monthlyGrossSalary: number
       </ScrollRegion>
       <YourRowNote />
       <p>
-        A diferença depende da faixa. Até cerca de R$ 5.000, a redução de 2026 isenta o salário do
-        imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga INSS e
-        imposto de renda e ainda encolhe a redução de 2026, que vai sumindo até R$ 7.350. Por isso,
-        para quem ganha {formatBRL(AT_5000?.monthlyGrossSalary ?? 5000)}, {formatBRL(TABLE_BENEFIT)}{" "}
-        de vale-refeição valem {formatBRL(AT_5000?.equivalentGrossRaise ?? 0)} de aumento. Acima do
-        teto do INSS, só o imposto de renda incide. Em contrapartida, salário maior aumenta também o
-        FGTS, o 13º e as férias, o que o benefício não faz.
+        A diferença depende da faixa. Até cerca de R$ 5.000, a redução da Lei 15.270/2025 isenta o
+        salário do imposto de renda, e o aumento só paga INSS. Logo acima, cada real de aumento paga
+        INSS e imposto de renda e ainda encolhe essa redução, que vai sumindo até R$ 7.350. Por
+        isso, para quem ganha {formatBRL(at5000?.monthlyGrossSalary ?? 5000)},{" "}
+        {formatBRL(TABLE_BENEFIT)} de vale-refeição valem{" "}
+        {formatBRL(at5000?.equivalentGrossRaise ?? 0)} de aumento. Acima do teto do INSS, só o
+        imposto de renda incide. Em contrapartida, salário maior aumenta também o FGTS, o 13º e as
+        férias, o que o benefício não faz.
       </p>
     </Prose>
   );

@@ -6,12 +6,12 @@ import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { PENSION_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL, formatPercent } from "@/lib/format";
+import { IRPF_REFERENCE_YEAR } from "@/lib/calculators/irpf-constants";
 import {
   buildPgblSavingTable,
   calculateSupplementaryPension,
@@ -21,6 +21,7 @@ import { Prose } from "@/components/layout/Prose";
 import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
@@ -100,6 +101,7 @@ function Calculator() {
     "previdencia-input-v3",
     PENSION_DEFAULTS,
   );
+  const { year } = usePayrollYear();
   const result = useMemo(() => calculateSupplementaryPension(input), [input]);
 
   const summary = `Saldo projetado de ${formatBRL(result.balanceAtHorizon)} em ${duration(result.horizonMonths)}, com ${formatBRL(input.monthlyPgblContribution)} por mês.`;
@@ -115,6 +117,17 @@ function Calculator() {
         secondaryLabel: "Imposto a menos no ano com o PGBL",
         secondaryValue: formatBRL(result.annualIrpfSaving),
       }}
+      notice={
+        year > IRPF_REFERENCE_YEAR ? (
+          <DisclaimerBox>
+            <p>
+              <strong>Regras de {IRPF_REFERENCE_YEAR}.</strong> A economia de imposto é a da
+              declaração sobre a renda de {IRPF_REFERENCE_YEAR}. O que você contribuir em {year}{" "}
+              entra na declaração de {year + 1}, e a economia pode mudar.
+            </p>
+          </DisclaimerBox>
+        ) : null
+      }
       form={
         <>
           <FormSection title="Contribuição" description="Quanto você quer contribuir mensalmente">
@@ -151,9 +164,7 @@ function Calculator() {
               hint="Quanto tempo até parar de trabalhar"
             />
           </FormSection>
-          <FormEnd onReset={() => setInput(PENSION_DEFAULTS)}>
-            <ReferenceYearNotice scope="taxSaving" />
-          </FormEnd>
+          <FormEnd onReset={() => setInput(PENSION_DEFAULTS)} />
         </>
       }
       tape={
@@ -188,7 +199,7 @@ function Calculator() {
                 {
                   label: "Imposto a menos no ano",
                   value: formatBRL(result.annualIrpfSaving),
-                  subtext: "Adiado para o resgate, não eliminado",
+                  subtext: `Com as regras da renda de ${IRPF_REFERENCE_YEAR}. É adiado para o resgate, não eliminado.`,
                 },
                 {
                   label: "Saldo em 10 anos",
@@ -264,7 +275,7 @@ function PgblSavingSection({ grossAnnualIncome }: { grossAnnualIncome: number })
       <ScrollRegion labelledBy="previdencia-complementar-table-caption">
         <table>
           <caption id="previdencia-complementar-table-caption" className="sr-only">
-            Economia de IRPF com um PGBL de 12% da renda, por renda anual, em 2026
+            Economia de IRPF com um PGBL de 12% da renda, por renda anual, em {IRPF_REFERENCE_YEAR}
           </caption>
           <thead>
             <tr>

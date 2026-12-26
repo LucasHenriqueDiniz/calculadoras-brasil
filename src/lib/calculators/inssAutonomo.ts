@@ -17,12 +17,8 @@
  * amounts are always the ones assessed by INSS.
  */
 
-import {
-  INSS_REFERENCE_YEAR,
-  MINIMUM_WAGE,
-  INSS_CEILING,
-  contributionSalary,
-} from "./inss-constants";
+import { contributionSalary } from "./inss";
+import type { PayrollValues } from "./payroll-values";
 
 export type InssPlan = "normal" | "simplificado";
 
@@ -42,7 +38,6 @@ export interface InssAutonomoInput {
 }
 
 export interface InssAutonomoResult {
-  referenceYear: number;
   grossMonthlyIncome: number;
   /** Effective base of the standard plan, already clamped to floor and ceiling. */
   contributionBase: number;
@@ -116,12 +111,17 @@ const INCREMENT_THRESHOLD_YEARS = { masculino: 20, feminino: 15 } as const;
 const BASE_PERCENTAGE = 60;
 const PERCENTAGE_PER_EXTRA_YEAR = 2;
 
-export function calculateInssAutonomo(input: InssAutonomoInput): InssAutonomoResult {
+export function calculateInssAutonomo(
+  input: InssAutonomoInput,
+  values: PayrollValues,
+): InssAutonomoResult {
+  const minimumWage = values.minimumWage.amount;
+  const { ceiling } = values.inss;
   const grossMonthlyIncome = Math.max(input.grossMonthlyIncome, 0);
-  const contributionBase = contributionSalary(grossMonthlyIncome);
+  const contributionBase = contributionSalary(grossMonthlyIncome, values);
 
   const standardMonthlyContribution = contributionBase * STANDARD_PLAN_RATE;
-  const simplifiedMonthlyContribution = MINIMUM_WAGE * SIMPLIFIED_PLAN_RATE;
+  const simplifiedMonthlyContribution = minimumWage * SIMPLIFIED_PLAN_RATE;
 
   const standardPlan: PlanDetail = {
     base: contributionBase,
@@ -133,7 +133,7 @@ export function calculateInssAutonomo(input: InssAutonomoInput): InssAutonomoRes
   };
 
   const simplifiedPlan: PlanDetail = {
-    base: MINIMUM_WAGE,
+    base: minimumWage,
     rate: SIMPLIFIED_PLAN_RATE * 100,
     monthlyContribution: simplifiedMonthlyContribution,
     annualContribution: simplifiedMonthlyContribution * 12,
@@ -162,15 +162,14 @@ export function calculateInssAutonomo(input: InssAutonomoInput): InssAutonomoRes
   // Here the current contribution salary stands in as an approximation.
   const grossBenefit = contributionBase * (appliedAveragePercentage / 100);
   const standardPlanBenefitEstimate = minimumTimeReached
-    ? Math.min(Math.max(grossBenefit, MINIMUM_WAGE), INSS_CEILING)
+    ? Math.min(Math.max(grossBenefit, minimumWage), ceiling)
     : 0;
 
   return {
-    referenceYear: INSS_REFERENCE_YEAR,
     grossMonthlyIncome,
     contributionBase,
-    cappedByCeiling: grossMonthlyIncome > INSS_CEILING,
-    raisedToFloor: grossMonthlyIncome > 0 && grossMonthlyIncome < MINIMUM_WAGE,
+    cappedByCeiling: grossMonthlyIncome > ceiling,
+    raisedToFloor: grossMonthlyIncome > 0 && grossMonthlyIncome < minimumWage,
     standardPlan,
     simplifiedPlan,
     annualCostDifference: standardPlan.annualContribution - simplifiedPlan.annualContribution,
@@ -179,7 +178,7 @@ export function calculateInssAutonomo(input: InssAutonomoInput): InssAutonomoRes
     minimumContributionYears,
     minimumRetirementAge: MINIMUM_RETIREMENT_AGE[input.contributorSex],
     standardPlanBenefitEstimate,
-    simplifiedPlanBenefitEstimate: MINIMUM_WAGE,
+    simplifiedPlanBenefitEstimate: minimumWage,
     appliedAveragePercentage,
     minimumTimeReached,
   };
@@ -207,14 +206,18 @@ export function buildPlanComparisonTable(
   years: number,
   sex: InssAutonomoInput["contributorSex"],
   affiliatedBeforeReform: boolean,
+  values: PayrollValues,
 ): PlanComparisonRow[] {
   return incomes.map((grossMonthlyIncome) => {
-    const result = calculateInssAutonomo({
-      grossMonthlyIncome,
-      contributedMonths: years * 12,
-      contributorSex: sex,
-      affiliatedBeforeReform,
-    });
+    const result = calculateInssAutonomo(
+      {
+        grossMonthlyIncome,
+        contributedMonths: years * 12,
+        contributorSex: sex,
+        affiliatedBeforeReform,
+      },
+      values,
+    );
 
     return {
       grossMonthlyIncome: result.grossMonthlyIncome,

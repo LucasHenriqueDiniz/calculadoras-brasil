@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { calculatorExamples } from "@/data/calculator-examples";
 import { calculators } from "@/data/calculators";
+import { VALUES_2026 } from "./values-2026";
 
 describe("calculatorExamples", () => {
-  const examples = calculatorExamples();
+  const examples = calculatorExamples(VALUES_2026);
 
   it("has one for every calculator, and none left over", () => {
     expect(Object.keys(examples).sort()).toEqual(calculators.map(({ slug }) => slug).sort());

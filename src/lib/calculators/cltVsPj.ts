@@ -22,10 +22,10 @@
  * review.
  */
 
-import { INSS_CEILING, MINIMUM_WAGE } from "./inss-constants";
 import { DEDUCTION_PER_DEPENDENT_MONTHLY } from "./irpf-constants";
 import { monthlyIncomeTax } from "./irpf-monthly";
 import { roundToCentavos } from "./money";
+import type { InssTable, PayrollValues } from "./payroll-values";
 import { calculateNetSalary } from "./salarioLiquido";
 import {
   SIMPLES_MODEL_REVENUE_LIMIT,
@@ -135,7 +135,9 @@ const CLT_BENEFITS_RATE = 1 / 12 + 0.15;
 const PARTNER_INSS_RATE = 0.11;
 
 /** The most the partner pays in a month, however large the pró-labore: the rate on the RGPS ceiling. */
-export const MAX_PARTNER_INSS = roundToCentavos(PARTNER_INSS_RATE * INSS_CEILING);
+export function maxPartnerInss({ ceiling }: InssTable): number {
+  return roundToCentavos(PARTNER_INSS_RATE * ceiling);
+}
 
 /** Lei 9.250, art. 6º-A: monthly distribution above which the whole of it is taxed. */
 const DIVIDEND_WITHHOLDING_THRESHOLD = 50_000;
@@ -144,7 +146,7 @@ const DIVIDEND_WITHHOLDING_RATE = 0.1;
 /** A difference this small is a tie: both sides are rounded to the centavo. */
 const TIE_TOLERANCE = 0.01;
 
-export function calculateCltVsPj(input: CltVsPjInput): CltVsPjResult {
+export function calculateCltVsPj(input: CltVsPjInput, values: PayrollValues): CltVsPjResult {
   const cltGrossSalary = Math.max(input.cltGrossSalary, 0);
   const monthlyPjOffer = Math.max(input.monthlyPjOffer, 0);
   const pjMonthlyCosts = Math.max(input.pjMonthlyCosts, 0);
@@ -157,14 +159,17 @@ export function calculateCltVsPj(input: CltVsPjInput): CltVsPjResult {
   // it is more beneficial — overstating the CLT withholding by up to R$ 23,78
   // between R$ 4.878 and R$ 5.754 of gross, exactly where CLT and PJ are close.
   // One call is what makes the two pages agree by construction.
-  const clt = calculateNetSalary({
-    monthlyGrossSalary: cltGrossSalary,
-    dependants: input.dependants,
-    monthlyPrivatePension: 0,
-    monthlyMealAllowance: 0,
-    monthlyTransportCost: 0,
-    hasUnionDue: false,
-  });
+  const clt = calculateNetSalary(
+    {
+      monthlyGrossSalary: cltGrossSalary,
+      dependants: input.dependants,
+      monthlyPrivatePension: 0,
+      monthlyMealAllowance: 0,
+      monthlyTransportCost: 0,
+      hasUnionDue: false,
+    },
+    values,
+  );
   const cltInssWithheld = clt.inssWithheld;
   const cltTax: MonthlyIrpfDetail = {
     assessableBase: clt.monthlyAssessableBase,
@@ -178,14 +183,19 @@ export function calculateCltVsPj(input: CltVsPjInput): CltVsPjResult {
   const cltWithBenefits = roundToCentavos(cltNet + cltBenefits);
 
   // ---- PJ side -----------------------------------------------------------
-  const pj = computePjSide(monthlyPjOffer, pjMonthlyCosts, dependants);
+  const pj = computePjSide(monthlyPjOffer, pjMonthlyCosts, dependants, values);
 
   // ---- The comparison ----------------------------------------------------
   // What a PJ must invoice to match the CLT package is a property of that
   // package and of the deductible expenses. It is solved for, not stepped
   // towards from the offer on the table, so two candidates weighing different
   // offers against the same salary are told the same figure.
-  const breakEvenPjOffer = solveBreakEvenPjOffer(cltWithBenefits, pjMonthlyCosts, dependants);
+  const breakEvenPjOffer = solveBreakEvenPjOffer(
+    cltWithBenefits,
+    pjMonthlyCosts,
+    dependants,
+    values,
+  );
 
   const difference = roundToCentavos(pj.net - cltWithBenefits);
   const cltIsBetter = cltWithBenefits > pj.net;
@@ -231,7 +241,7 @@ export function calculateCltVsPj(input: CltVsPjInput): CltVsPjResult {
  *
  * - `fatorR`: 28% of the invoice (never below the minimum wage), which meets the
  *   Fator R and taxes in Anexo III.
- * - `minimumWage`: the minimum wage, which below roughly R$ 5.789 of invoice is
+ * - `minimumWage`: the minimum wage, which below roughly R$ 5.789 of invoice (2026) is
  *   already 28% and lands in Anexo III too, and above it lands in Anexo V.
  * - `dividendThreshold`: whatever pró-labore leaves exactly R$ 50.000 to
  *   distribute, in either annex it qualifies for. Without it, art. 6º-A's 10% on
@@ -247,13 +257,22 @@ function computePjSide(
   monthlyPjOffer: number,
   costs: number,
   dependants: number,
+  values: PayrollValues,
 ): PjDetail & { net: number } {
+  const minimumWage = values.minimumWage.amount;
   const at = (proLabore: number, strategy: ProLaboreStrategy) =>
-    pjSideAt(monthlyPjOffer, Math.min(monthlyPjOffer, proLabore), strategy, costs, dependants);
+    pjSideAt(
+      monthlyPjOffer,
+      Math.min(monthlyPjOffer, proLabore),
+      strategy,
+      costs,
+      dependants,
+      values.inss,
+    );
 
   const candidates = [
-    at(Math.max(MINIMUM_WAGE, fatorRProLabore(monthlyPjOffer)), "fatorR"),
-    at(MINIMUM_WAGE, "minimumWage"),
+    at(Math.max(minimumWage, fatorRProLabore(monthlyPjOffer)), "fatorR"),
+    at(minimumWage, "minimumWage"),
   ];
 
   for (const annex of ["III", "V"] as const) {
@@ -261,7 +280,7 @@ function computePjSide(
     const proLabore = roundToCentavos(
       monthlyPjOffer - das - costs - DIVIDEND_WITHHOLDING_THRESHOLD,
     );
-    if (proLabore >= MINIMUM_WAGE && annexFor(proLabore, monthlyPjOffer) === annex) {
+    if (proLabore >= minimumWage && annexFor(proLabore, monthlyPjOffer) === annex) {
       candidates.push(at(proLabore, "dividendThreshold"));
     }
   }
@@ -275,6 +294,7 @@ function pjSideAt(
   strategy: ProLaboreStrategy,
   costs: number,
   dependants: number,
+  inss: InssTable,
 ): PjDetail & { net: number } {
   const proLabore = roundToCentavos(requestedProLabore);
   const rbt12 = monthlyPjOffer * 12;
@@ -282,7 +302,7 @@ function pjSideAt(
   const dasEffectiveRate = simplesEffectiveRate(annex, rbt12);
   const das = roundToCentavos(monthlyPjOffer * dasEffectiveRate);
 
-  const inssWithheld = roundToCentavos(PARTNER_INSS_RATE * Math.min(proLabore, INSS_CEILING));
+  const inssWithheld = roundToCentavos(PARTNER_INSS_RATE * Math.min(proLabore, inss.ceiling));
   const tax = monthlyIncomeTax(
     proLabore,
     inssWithheld + dependants * DEDUCTION_PER_DEPENDENT_MONTHLY,
@@ -329,20 +349,27 @@ function pjSideAt(
  * by about R$ 5.000 at that point. Targets that sit on the drop — CLT packages
  * past roughly R$ 50.000 a month — can bisect to either side of it.
  */
-function solveBreakEvenPjOffer(target: number, costs: number, dependants: number): number {
+function solveBreakEvenPjOffer(
+  target: number,
+  costs: number,
+  dependants: number,
+  values: PayrollValues,
+): number {
   if (target <= 0) {
     return 0;
   }
 
+  const netOf = (invoice: number) => computePjSide(invoice, costs, dependants, values).net;
+
   let high = Math.max(target, 1);
-  while (computePjSide(high, costs, dependants).net < target && high < Number.MAX_SAFE_INTEGER) {
+  while (netOf(high) < target && high < Number.MAX_SAFE_INTEGER) {
     high *= 2;
   }
 
   let low = 0;
   for (let step = 0; step < 100; step += 1) {
     const middle = (low + high) / 2;
-    if (computePjSide(middle, costs, dependants).net < target) {
+    if (netOf(middle) < target) {
       low = middle;
     } else {
       high = middle;
@@ -354,7 +381,7 @@ function solveBreakEvenPjOffer(target: number, costs: number, dependants: number
   // target — CLT R$ 5.000 with R$ 300 of costs bisected to R$ 6.560,88, which
   // nets R$ 5.665,15 against a package of R$ 5.665,16.
   let answer = Math.ceil(high * 100) / 100;
-  while (computePjSide(answer, costs, dependants).net < target) {
+  while (netOf(answer) < target) {
     answer = roundToCentavos(answer + 0.01);
   }
   return answer;
@@ -411,21 +438,23 @@ export interface BreakEvenRow {
 export function buildBreakEvenTable(
   cltGrossSalaries: readonly number[],
   pjMonthlyCosts: number,
+  values: PayrollValues,
   dependants = 0,
 ): BreakEvenRow[] {
   return cltGrossSalaries.map((cltGrossSalary) => {
-    const atSalary = calculateCltVsPj({
-      cltGrossSalary,
-      monthlyPjOffer: 0,
-      dependants,
-      pjMonthlyCosts,
-    });
-    const atBreakEven = calculateCltVsPj({
-      cltGrossSalary,
-      monthlyPjOffer: atSalary.breakEvenPjOffer,
-      dependants,
-      pjMonthlyCosts,
-    });
+    const atSalary = calculateCltVsPj(
+      { cltGrossSalary, monthlyPjOffer: 0, dependants, pjMonthlyCosts },
+      values,
+    );
+    const atBreakEven = calculateCltVsPj(
+      {
+        cltGrossSalary,
+        monthlyPjOffer: atSalary.breakEvenPjOffer,
+        dependants,
+        pjMonthlyCosts,
+      },
+      values,
+    );
 
     return {
       cltGrossSalary: atSalary.cltGrossSalary,

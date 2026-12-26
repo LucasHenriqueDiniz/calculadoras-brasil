@@ -11,7 +11,7 @@ The bar: every figure a page shows is either computed by its own calculator or t
 
 **Source.** Each rate, limit, price or legal claim traces to a note in `docs/research/<date>-<topic>/research.md`, with the page that was read kept under `fetches/`. Prefer the primary source (statute, Receita, ANEEL, ANP) to an article about it. Find the source before changing the formula.
 
-**One copy of each rule.** Shared tax parameters live in `inss-constants.ts`, `irpf-constants.ts`, `irpf-monthly.ts` and `simples-nacional.ts`, under `src/lib/calculators/`. Import them; three calculators once held their own copies, and each was wrong in a different way. The monthly and annual IRPF tables are published separately, and neither is the other times twelve.
+**One copy of each rule.** Shared tax parameters live in `payroll-values.ts`, `inss.ts`, `irpf-constants.ts`, `irpf-monthly.ts` and `simples-nacional.ts`, under `src/lib/calculators/`. Import them; three calculators once held their own copies, and each was wrong in a different way. The monthly and annual IRPF tables are published separately, and neither is the other times twelve.
 
 **Page content comes from the calculator.** A table is built by an exported function that calls the calculator (`buildFeedingTable` in `petCost.ts` is an example). Figures in the FAQ and in worked examples are interpolated from the same results, through `src/lib/format.ts`. Where a table rounds an input for display, compute with the rounded value, so that the form gives the same answer.
 
@@ -30,11 +30,24 @@ The bar: every figure a page shows is either computed by its own calculator or t
 | ------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ANP fuel prices                                                                 | `node scripts/refresh-anp-snapshot.mjs`             | nothing: the script moves the `lastmod` of `/calculadora-custo-carro`                                                                                                                                                                                          |
 | ANEEL tariffs                                                                   | `node scripts/refresh-aneel-snapshot.mjs`           | the COPEL row pinned in `tests/seo-smoke.mjs`, if its tariff changed; the script moves the `lastmod` of `/tarifa-de-energia` and of the distributor pages. After the deploy, `node scripts/verify-aneel-pages.mjs <page url>` compares a published page with ANEEL |
-| Rents and food basket, streaming plans, ANTT freight floor, INSS, IRPF, Simples | by hand, from the source named in the file's header | a new `fetches/` note and the page's `lastmod`                                                                                                                                                                                                                |
+| Rents and food basket, streaming plans, ANTT freight floor, IRPF, Simples | by hand, from the source named in the file's header | a new `fetches/` note, the page's `lastmod`, and `reviewBy` in `scripts/dated-values.ts`                                                                                                                                                                                                                |
 
 `.github/workflows/refresh-public-data.yml` runs the first two every Wednesday and opens a pull request when a figure changed. It publishes nothing: the pull request is merged by hand.
 
-`INSS_REFERENCE_YEAR` moves once the minimum wage and the INSS table of the new year are both in, and the monthly IRPF table in `irpf-constants.ts` has been checked against the Receita's page for that year: the net-salary page dates all three with it, and it takes down the "Valores de <ano>" notice that six pages show from 1 January. The other pages still have the year typed in their table captions and descriptions.
+### The minimum wage and the INSS table
+
+Both are lists in `src/lib/calculators/payroll-values.ts`, and a new year is one new record at the end (decision D13). Nothing else holds the figures.
+
+1. Read the act on Planalto, in the Diário Oficial or on the ministry's page. A forecast does not go in. Keep it under `docs/research/<date>-<topic>/fetches/`.
+2. Add the record. `from` is the day the act says it applies from, which for the INSS table is 1 January even though the portaria comes out later. Never edit an old record: payments of that year still use it.
+3. Move the `lastmod` of the pages in `PAYROLL_PAGES` (`scripts/dated-values.ts`), unless the record starts on a later day: then `dated-values.yml` moves them on that day.
+4. Run the tests. `tests/payroll-year.test.ts` checks that the first bracket ends at the wage of the year and the last one at the ceiling. Its cases for the days without a table of 2027 stop running by themselves once that table is on file. The tests in `tests/calculators/` stay on 2026 (`tests/values-2026.ts`); add a few by hand for the new table.
+5. In `tests/seo-smoke.mjs`, redo by hand the rows that depend on the INSS table: R$ 4.498,50 and R$ 385,11 in the salary table, R$ 220,00 in the overtime table, R$ 6.560,90 in the CLT vs PJ table and R$ 1.103,45 in the benefits table.
+6. See the site on the day: `BUILD_DAY=2028-01-01 pnpm run build`, then `BUILD_DAY=2028-01-01 pnpm run test:seo`.
+
+The note "a conta ainda usa a tabela do INSS de <ano>" and the year in the net salary title follow from the record. The page of the annual return has its own year, `IRPF_REFERENCE_YEAR`.
+
+`scripts/dated-values.ts` lists every value kept by hand with the day it has to be looked at again, and `.github/workflows/dated-values.yml` opens an issue on that day. After looking at the source, move `reviewBy` there, even when the value did not change.
 
 ## Adding a calculator
 

@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildNetSalaryTable,
-  calculateNetSalary,
-  simplifiedRouteCeiling,
   type NetSalaryInput,
   transportEmployeeShare,
 } from "../../src/lib/calculators/salarioLiquido";
 import {
-  IRPF_MONTHLY_TABLE_2026,
+  IRPF_MONTHLY_TABLE,
   SIMPLIFIED_DEDUCTION_MONTHLY,
 } from "../../src/lib/calculators/irpf-constants";
 import { calculateIrpf } from "../../src/lib/calculators/irpf";
-import { INSS_CEILING, calculateEmployeeInss } from "../../src/lib/calculators/inss-constants";
+import {
+  INSS_CEILING,
+  buildNetSalaryTable,
+  calculateEmployeeInss,
+  calculateNetSalary,
+  simplifiedRouteCeiling,
+} from "../values-2026";
 
 /**
  * The monthly incidence table exactly as the Receita Federal publishes it,
@@ -38,11 +41,11 @@ const OFFICIAL_MONTHLY_TABLE_2026 = [
 ];
 
 /** The upper bound of every bounded bracket, read from the module, never copied. */
-const BRACKET_BOUNDARIES = IRPF_MONTHLY_TABLE_2026.map((bracket) => bracket.upTo).filter((upTo) =>
+const BRACKET_BOUNDARIES = IRPF_MONTHLY_TABLE.map((bracket) => bracket.upTo).filter((upTo) =>
   Number.isFinite(upTo),
 );
 
-const TOP_MARGINAL_RATE = IRPF_MONTHLY_TABLE_2026[IRPF_MONTHLY_TABLE_2026.length - 1].rate;
+const TOP_MARGINAL_RATE = IRPF_MONTHLY_TABLE[IRPF_MONTHLY_TABLE.length - 1].rate;
 
 /** What the published table charges on a monthly base, rounded as a payslip is. */
 function officialTableTax(base: number): number {
@@ -285,7 +288,7 @@ describe("calculateNetSalary — the monthly table is the published one", () => 
    * properties a *wrong* table has just as readily as a right one.
    */
   it("carries the Receita Federal's own brackets", () => {
-    expect(IRPF_MONTHLY_TABLE_2026).toEqual(OFFICIAL_MONTHLY_TABLE_2026);
+    expect(IRPF_MONTHLY_TABLE).toEqual(OFFICIAL_MONTHLY_TABLE_2026);
   });
 
   /**

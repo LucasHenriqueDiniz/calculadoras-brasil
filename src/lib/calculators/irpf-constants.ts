@@ -19,6 +19,28 @@
  * duplication was the defect, the wrong figures were its symptom.
  */
 
+import type { PublishedValue } from "./payroll-values";
+
+/**
+ * The ano-calendário of the annual return: income of 2026, declared in 2027. The annual calculators
+ * stay on it after the year turns. The monthly withholding follows the date of the payment instead.
+ */
+export const IRPF_REFERENCE_YEAR = 2026;
+
+/** Since when the monthly table applies. The law gives it no last day. */
+export const IRPF_MONTHLY_TABLE_SOURCE: PublishedValue = {
+  from: "2025-05-01",
+  act: "Lei 11.482/2007, art. 1º",
+  sourceUrl: "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2007/lei/l11482.htm",
+};
+
+/** The same for the monthly reduction. */
+export const MONTHLY_REDUCTION_SOURCE: PublishedValue = {
+  from: "2026-01-01",
+  act: "Lei 15.270/2025",
+  sourceUrl: "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15270.htm",
+};
+
 /** One row of an incidence table: its upper bound, its rate, its parcela a deduzir. */
 export interface IrpfBracket {
   readonly upTo: number;
@@ -27,13 +49,16 @@ export interface IrpfBracket {
 }
 
 /**
- * Official monthly incidence table from January 2026, Receita Federal.
+ * Official monthly incidence table, Receita Federal. In force since May 2025 (Lei 11.482/2007, art.
+ * 1º, in the wording of Lei 15.191/2025), and the monthly reduction further down since January 2026
+ * (Lei 9.250/1995, art. 3º-A). Neither law sets an end date, so both go on in 2027 until another
+ * one changes them: docs/research/2026-12-26-payroll-values-2027/research.md.
  *
  * Each bracket carries only its upper bound. The shape that paired a `max` with
  * the next bracket's `min` needed two numbers to agree, and they did not — every
  * base in between matched no bracket at all and fell through to a fallback.
  */
-export const IRPF_MONTHLY_TABLE_2026: readonly IrpfBracket[] = [
+export const IRPF_MONTHLY_TABLE: readonly IrpfBracket[] = [
   { upTo: 2428.8, rate: 0.0, deduction: 0 },
   { upTo: 2826.65, rate: 0.075, deduction: 182.16 },
   { upTo: 3751.05, rate: 0.15, deduction: 394.16 },
@@ -87,9 +112,9 @@ export const SIMPLIFIED_DEDUCTION_MONTHLY = 607.2;
 
 // Lei 15.270/2025, monthly reduction (Art. 3º-A). Applied to the tax the table
 // produces rather than changing the brackets, which is why no table expresses it.
-const MONTHLY_REDUCTION_FULL_UP_TO = 5000.0;
+export const MONTHLY_REDUCTION_FULL_UP_TO = 5000.0;
 const MONTHLY_REDUCTION_FULL_AMOUNT = 312.89;
-const MONTHLY_REDUCTION_PHASE_OUT_UP_TO = 7350.0;
+export const MONTHLY_REDUCTION_PHASE_OUT_UP_TO = 7350.0;
 const MONTHLY_REDUCTION_PHASE_OUT_BASE = 978.62;
 const MONTHLY_REDUCTION_PHASE_OUT_RATE = 0.133145;
 
@@ -107,7 +132,7 @@ const ANNUAL_REDUCTION_PHASE_OUT_RATE = 0.095575;
  * non-negative base matches exactly one.
  */
 export function findMonthlyTaxBracket(monthlyBase: number): IrpfBracket {
-  return findBracket(IRPF_MONTHLY_TABLE_2026, monthlyBase);
+  return findBracket(IRPF_MONTHLY_TABLE, monthlyBase);
 }
 
 /**

@@ -6,7 +6,7 @@ import { CurrencyInput, NumberInput } from "@/components/calculator/fields";
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
+import { PayrollNotice } from "@/components/calculator/PayrollNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { Prose } from "@/components/layout/Prose";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
@@ -14,17 +14,20 @@ import { CLT_VS_PJ_DEFAULTS } from "@/data/calculator-defaults";
 import { relatedPostsFor } from "@/data/calculators";
 import { formatBRL, formatPercent } from "@/lib/format";
 import {
-  MAX_PARTNER_INSS,
   buildBreakEvenTable,
   calculateCltVsPj,
+  maxPartnerInss,
   type CltVsPjInput,
   type CltVsPjResult,
   type ProLaboreStrategy,
 } from "@/lib/calculators/cltVsPj";
+import { yearOf, type PayrollValues } from "@/lib/calculators/payroll-values";
 import { SIMPLES_ANNEX_III, SIMPLES_ANNEX_V } from "@/lib/calculators/simples-nacional";
 import { nearestLevel } from "@/lib/nearest";
+import { BUILD_VALUES, oncePerValues, payrollNote, payrollPeriod } from "@/lib/payroll-view";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
@@ -34,22 +37,30 @@ const EXAMPLE_COSTS = 300;
 const BREAK_EVEN_SALARIES = [
   3000, 4000, 5000, 6000, 8000, 10_000, 12_000, 15_000, 20_000, 25_000, 30_000,
 ];
-const BREAK_EVEN_ROWS = buildBreakEvenTable(BREAK_EVEN_SALARIES, EXAMPLE_COSTS);
-const LOWEST_MARGIN = Math.min(...BREAK_EVEN_ROWS.map((row) => row.aboveGross));
-const HIGHEST_MARGIN = Math.max(...BREAK_EVEN_ROWS.map((row) => row.aboveGross));
-
 const EXAMPLE_SALARY = 6000;
-const EXAMPLE = calculateCltVsPj({
-  cltGrossSalary: EXAMPLE_SALARY,
-  monthlyPjOffer: 0,
-  dependants: 0,
-  pjMonthlyCosts: EXAMPLE_COSTS,
-});
-const EXAMPLE_AT_BREAK_EVEN = calculateCltVsPj({
-  cltGrossSalary: EXAMPLE_SALARY,
-  monthlyPjOffer: EXAMPLE.breakEvenPjOffer,
-  dependants: 0,
-  pjMonthlyCosts: EXAMPLE_COSTS,
+
+/** What the page says beyond the visitor's own result. */
+const contentFor = oncePerValues((values) => {
+  const rows = buildBreakEvenTable(BREAK_EVEN_SALARIES, EXAMPLE_COSTS, values);
+  const margins = rows.map((row) => row.aboveGross);
+  const exampleInput = {
+    cltGrossSalary: EXAMPLE_SALARY,
+    monthlyPjOffer: 0,
+    dependants: 0,
+    pjMonthlyCosts: EXAMPLE_COSTS,
+  };
+  const example = calculateCltVsPj(exampleInput, values);
+  const partnerInssCap = formatBRL(maxPartnerInss(values.inss));
+  return {
+    rows,
+    example,
+    exampleAtBreakEven: calculateCltVsPj(
+      { ...exampleInput, monthlyPjOffer: example.breakEvenPjOffer },
+      values,
+    ),
+    partnerInssCap,
+    faq: faqFor(Math.min(...margins), Math.max(...margins), partnerInssCap),
+  };
 });
 
 function percent(share: number, digits = 0): string {
@@ -74,13 +85,12 @@ const STRATEGY_LABEL: Record<ProLaboreStrategy, string> = {
   dividendThreshold: "pró-labore ajustado para distribuir no máximo R$ 50 mil",
 };
 
-const DESCRIPTION =
-  "Compare CLT e PJ no Simples Nacional com as regras de 2026: DAS do Anexo III ou V, Fator R, INSS e IR do pró-labore, e quanto faturar para empatar com FGTS, 13º e férias.";
+const DESCRIPTION = `Compare CLT e PJ no Simples Nacional com as regras de ${yearOf(BUILD_VALUES.inss)}: DAS do Anexo III ou V, Fator R, INSS e IR do pró-labore, e quanto faturar para empatar com FGTS, 13º e férias.`;
 
-const FAQ = [
+const faqFor = (lowestMargin: number, highestMargin: number, partnerInssCap: string) => [
   {
     question: "Quanto preciso ganhar como PJ para igualar a CLT?",
-    answer: `Depende do salário e dos custos da empresa. Nesta simulação, com uma empresa de serviços no Simples Nacional, sem dependentes e R$ ${EXAMPLE_COSTS} de custos mensais, o faturamento de equilíbrio fica entre ${percent(LOWEST_MARGIN)} e ${percent(HIGHEST_MARGIN)} acima do salário bruto para salários de R$ 3.000 a R$ 30.000. A conta soma do lado CLT o líquido e os direitos (13º, FGTS e férias com um terço) e desconta do lado PJ o DAS, o INSS e o imposto de renda do pró-labore e os custos. Confirme o seu caso com um contador.`,
+    answer: `Depende do salário e dos custos da empresa. Nesta simulação, com uma empresa de serviços no Simples Nacional, sem dependentes e R$ ${EXAMPLE_COSTS} de custos mensais, o faturamento de equilíbrio fica entre ${percent(lowestMargin)} e ${percent(highestMargin)} acima do salário bruto para salários de R$ 3.000 a R$ 30.000. A conta soma do lado CLT o líquido e os direitos (13º, FGTS e férias com um terço) e desconta do lado PJ o DAS, o INSS e o imposto de renda do pró-labore e os custos. Confirme o seu caso com um contador.`,
   },
   {
     question: "O que a CLT garante e o PJ não tem?",
@@ -94,7 +104,7 @@ const FAQ = [
   },
   {
     question: "Quais custos o PJ tem que a calculadora considera?",
-    answer: `O DAS do Simples Nacional, calculado pela alíquota efetiva do Anexo III ou V; o INSS de 11% sobre o pró-labore, limitado a ${formatBRL(MAX_PARTNER_INSS)} por mês; o imposto de renda retido sobre o pró-labore, com as mesmas regras de um salário; os custos mensais que você informar, como contador e certificado digital; e, quando a distribuição de lucros passa de R$ 50 mil no mês, a retenção de 10% criada pela Lei 15.270/2025.`,
+    answer: `O DAS do Simples Nacional, calculado pela alíquota efetiva do Anexo III ou V; o INSS de 11% sobre o pró-labore, limitado a ${partnerInssCap} por mês; o imposto de renda retido sobre o pró-labore, com as mesmas regras de um salário; os custos mensais que você informar, como contador e certificado digital; e, quando a distribuição de lucros passa de R$ 50 mil no mês, a retenção de 10% criada pela Lei 15.270/2025.`,
   },
   {
     question: "O que é o Fator R e por que ele importa?",
@@ -123,7 +133,7 @@ export const Route = createFileRoute("/calculadora-clt-vs-pj")({
       description: DESCRIPTION,
       path: "/calculadora-clt-vs-pj",
       applicationCategory: "FinanceApplication",
-      faq: FAQ,
+      faq: contentFor(BUILD_VALUES).faq,
     }),
   }),
   component: Calculator,
@@ -134,7 +144,10 @@ function Calculator() {
     "clt-vs-pj-input-v3",
     CLT_VS_PJ_DEFAULTS,
   );
-  const result = useMemo(() => calculateCltVsPj(input), [input]);
+  const payroll = usePayrollYear();
+  const { values } = payroll;
+  const note = payrollNote(payroll);
+  const result = useMemo(() => calculateCltVsPj(input, values), [input, values]);
   const pj = result.pjDetail;
 
   const verdict = result.analysis.isTie
@@ -151,7 +164,9 @@ function Calculator() {
         value: result.analysis.isTie ? "Empate" : formatBRL(result.analysis.monthlyDifference),
         description: verdictLabel(result),
         secondaryValue: `CLT: ${formatBRL(result.cltWithBenefits)}, com 13º, férias e FGTS. PJ: ${formatBRL(result.pjNet)}, já sem impostos e custos.`,
+        note,
       }}
+      notice={<PayrollNotice payroll={payroll} />}
       form={
         <>
           <FormSection title="Cenário CLT" description="Seu salário bruto em regime CLT">
@@ -189,9 +204,7 @@ function Calculator() {
               hint="Contador, certificado digital, sistemas. No Simples eles não reduzem o imposto."
             />
           </FormSection>
-          <FormEnd onReset={() => setInput(CLT_VS_PJ_DEFAULTS)}>
-            <ReferenceYearNotice />
-          </FormEnd>
+          <FormEnd onReset={() => setInput(CLT_VS_PJ_DEFAULTS)} />
         </>
       }
       tape={
@@ -241,6 +254,7 @@ function Calculator() {
               ],
             },
           ]}
+          warnings={note ? [note] : []}
           copyText={summary}
           share={{ title: "Calculadora CLT vs PJ", text: summary }}
         />
@@ -288,21 +302,25 @@ function Calculator() {
         </>
       }
     >
-      <BreakEvenSection cltGrossSalary={input.cltGrossSalary} />
-      <FAQSection items={FAQ} />
+      <BreakEvenSection values={values} cltGrossSalary={input.cltGrossSalary} />
+      <FAQSection items={contentFor(values).faq} />
       <RelatedCalculators excludeSlug="clt-vs-pj" />
       <RelatedPosts slugs={relatedPostsFor("clt-vs-pj")} />
     </CalculatorLayout>
   );
 }
 
-function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
-  const nearest = nearestLevel(
-    BREAK_EVEN_ROWS.map((row) => row.cltGrossSalary),
-    cltGrossSalary,
-  );
-  const atBreakEven = EXAMPLE_AT_BREAK_EVEN.pjDetail;
-  const benefits = EXAMPLE.cltWithBenefits - EXAMPLE.cltNet;
+function BreakEvenSection({
+  values,
+  cltGrossSalary,
+}: {
+  values: PayrollValues;
+  cltGrossSalary: number;
+}) {
+  const { rows, example, exampleAtBreakEven, partnerInssCap } = contentFor(values);
+  const nearest = nearestLevel(BREAK_EVEN_SALARIES, cltGrossSalary);
+  const atBreakEven = exampleAtBreakEven.pjDetail;
+  const benefits = example.cltWithBenefits - example.cltNet;
 
   return (
     <Prose>
@@ -315,7 +333,8 @@ function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
       <ScrollRegion labelledBy="clt-vs-pj-table-caption">
         <table>
           <caption id="clt-vs-pj-table-caption" className="sr-only">
-            Faturamento PJ de equilíbrio por salário CLT, em 2026, no Simples Nacional
+            Faturamento PJ de equilíbrio por salário CLT, no Simples Nacional,{" "}
+            {payrollPeriod(values)}
           </caption>
           <thead>
             <tr>
@@ -335,7 +354,7 @@ function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
             </tr>
           </thead>
           <tbody>
-            {BREAK_EVEN_ROWS.map((row) => (
+            {rows.map((row) => (
               <tr key={row.cltGrossSalary} data-yours={row.cltGrossSalary === nearest || undefined}>
                 <th scope="row">{formatBRL(row.cltGrossSalary)}</th>
                 <td className="text-right">{formatBRL(row.cltNet)}</td>
@@ -358,9 +377,9 @@ function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
       <h2>Para onde vai o faturamento de um PJ</h2>
       <p>
         Um exemplo com os números da própria simulação, para um salário CLT de{" "}
-        {formatBRL(EXAMPLE_SALARY)}: o líquido CLT é {formatBRL(EXAMPLE.cltNet)}, os direitos somam{" "}
-        {formatBRL(benefits)} e o pacote fica em {formatBRL(EXAMPLE.cltWithBenefits)}. O faturamento
-        PJ que empata com ele é de {formatBRL(EXAMPLE.breakEvenPjOffer)} por mês, e se reparte
+        {formatBRL(EXAMPLE_SALARY)}: o líquido CLT é {formatBRL(example.cltNet)}, os direitos somam{" "}
+        {formatBRL(benefits)} e o pacote fica em {formatBRL(example.cltWithBenefits)}. O faturamento
+        PJ que empata com ele é de {formatBRL(example.breakEvenPjOffer)} por mês, e se reparte
         assim:
       </p>
       <ul>
@@ -373,8 +392,8 @@ function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
         <li>
           <strong>Pró-labore:</strong> {formatBRL(atBreakEven.proLabore)}, a retirada mensal do
           sócio. Sobre ele saem {formatBRL(atBreakEven.inssWithheld)} de INSS (11%, com teto de{" "}
-          {formatBRL(MAX_PARTNER_INSS)}) e {formatBRL(atBreakEven.irpfWithheld)} de imposto de
-          renda, pelas mesmas regras de um salário.
+          {partnerInssCap}) e {formatBRL(atBreakEven.irpfWithheld)} de imposto de renda, pelas
+          mesmas regras de um salário.
         </li>
         <li>
           <strong>Custos:</strong> {formatBRL(atBreakEven.costs)} da empresa. No Simples eles não
@@ -462,7 +481,7 @@ function BreakEvenSection({ cltGrossSalary }: { cltGrossSalary: number }) {
       <p>
         Trocar de regime não elimina o 13º, as férias e a rescisão: transfere a responsabilidade por
         eles para você. No exemplo de {formatBRL(EXAMPLE_SALARY)}, os {formatBRL(benefits)} mensais
-        atribuídos aos direitos equivalem a {percent(benefits / EXAMPLE.breakEvenPjOffer, 1)} do
+        atribuídos aos direitos equivalem a {percent(benefits / example.breakEvenPjOffer, 1)} do
         faturamento de equilíbrio. Guardar essa fatia de cada nota recria o que o contrato fazia
         sozinho, em três caixas: uma para férias e 13º, uma para os meses entre contratos e uma,
         intocável, para os impostos.

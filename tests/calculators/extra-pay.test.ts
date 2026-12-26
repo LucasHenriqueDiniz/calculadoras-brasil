@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EXTRA_PAY_DEFAULTS } from "../../src/data/calculator-defaults";
-import {
-  DIVISOR_BEFORE_EC_141,
-  HOURLY_DIVISORS,
-  calculateExtraPay,
-  type ExtraPayInput,
-} from "../../src/lib/calculators/extra-pay";
-import {
-  buildOvertimeTable,
-  calculateNetSalary,
-  type NetSalaryInput,
-} from "../../src/lib/calculators/salarioLiquido";
+import { HOURLY_DIVISORS, type ExtraPayInput } from "../../src/lib/calculators/extra-pay";
+import { type NetSalaryInput } from "../../src/lib/calculators/salarioLiquido";
+import { buildOvertimeTable, calculateExtraPay, calculateNetSalary } from "../values-2026";
 
 /*
  * Every expected figure below was worked out by hand, on paper rules and the 2026 tables, before
@@ -58,7 +50,8 @@ describe("calculateExtraPay — the hour", () => {
     expect(HOURLY_DIVISORS["36h"]).toBe(36 * 5);
     expect(HOURLY_DIVISORS["30h"]).toBe(30 * 5);
     expect(HOURLY_DIVISORS["12x36"]).toBe(42 * 5);
-    expect(DIVISOR_BEFORE_EC_141).toBe(44 * 5);
+    expect(HOURLY_DIVISORS["44h"]).toBe(44 * 5);
+    expect(HOURLY_DIVISORS["12x36-44h"]).toBe(44 * 5);
   });
 });
 

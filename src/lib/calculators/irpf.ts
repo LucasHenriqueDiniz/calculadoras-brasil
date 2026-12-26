@@ -10,15 +10,17 @@
  * is stated once, at the door, by `grossAnnualIncome`.
  */
 
-import { calculateEmployeeInss } from "./inss-constants";
+import { calculateEmployeeInss } from "./inss";
 import {
   DEDUCTION_PER_DEPENDENT_ANNUAL,
+  IRPF_REFERENCE_YEAR,
   MAX_DEDUCTION_EDUCATION_ANNUAL,
   MAX_SIMPLIFIED_DEDUCTION_ANNUAL,
   SIMPLIFIED_DEDUCTION_RATE_ANNUAL,
   annualReductionLei15270,
   findAnnualTaxBracket,
 } from "./irpf-constants";
+import { payrollValuesOn } from "./payroll-values";
 
 export interface IrpfInput {
   grossAnnualIncome: number;
@@ -52,6 +54,9 @@ export interface IrpfResult {
   marginalRate: string;
 }
 
+/** The INSS withheld in the year the return is about, whatever today's table is. */
+const INSS_TABLE = payrollValuesOn(`${IRPF_REFERENCE_YEAR}-12-31`).inss;
+
 /** PGBL contributions deduct up to this share of taxable income. */
 const MAX_PENSION_SHARE_OF_INCOME = 0.12;
 
@@ -78,7 +83,7 @@ export function calculateIrpf(input: IrpfInput): IrpfResult {
   // computed on the monthly salary and annualised. What matters is not the rate
   // but the ceiling: a flat percentage of gross income has none, and deducted
   // R$ 50.000 from an income of R$ 500.000 against a legal maximum of R$ 11.857.
-  const inssWithheld = calculateEmployeeInss(grossAnnualIncome / 12) * 12;
+  const inssWithheld = calculateEmployeeInss(grossAnnualIncome / 12, INSS_TABLE) * 12;
 
   // 2. taxable base after INSS
   const baseAfterInss = grossAnnualIncome - inssWithheld;

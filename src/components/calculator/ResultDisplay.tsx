@@ -9,6 +9,8 @@ export interface MainResult {
   description?: string;
   secondaryLabel?: string;
   secondaryValue?: string;
+  /** What limits the number today, as an INSS table that is about to change. */
+  note?: string | null;
 }
 
 /** A figure as large as the display takes, which writes itself again when it changes. */
@@ -61,6 +63,7 @@ export function ResultDisplay({
         <div className="bench-result-notes">
           {result.description ? <p>{result.description}</p> : null}
           {secondary ? <p>{secondary}</p> : null}
+          {result.note ? <p>{result.note}</p> : null}
         </div>
       </div>
     </div>

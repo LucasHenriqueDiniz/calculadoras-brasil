@@ -88,7 +88,7 @@ export function Footer() {
               Conteúdo informativo. Não constitui aconselhamento financeiro, jurídico ou
               veterinário.
             </p>
-            <p>{`© ${__BUILD_YEAR__} Calcule Brasil. Todos os direitos reservados.`}</p>
+            <p>{`© ${__BUILD_DAY__.slice(0, 4)} Calcule Brasil. Todos os direitos reservados.`}</p>
           </div>
         </div>
       </footer>

@@ -6,7 +6,7 @@ import { CurrencyInput, NumberInput, SelectField } from "@/components/calculator
 import { DisclaimerBox, YourRowNote } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
+import { PayrollNotice } from "@/components/calculator/PayrollNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { INSS_DEFAULTS } from "@/data/calculator-defaults";
@@ -18,21 +18,26 @@ import {
   type InssAutonomoInput,
 } from "@/lib/calculators/inssAutonomo";
 import { Prose } from "@/components/layout/Prose";
-import { MINIMUM_WAGE, INSS_CEILING } from "@/lib/calculators/inss-constants";
+import { yearOf, type PayrollValues } from "@/lib/calculators/payroll-values";
 import { nearestLevel } from "@/lib/nearest";
+import { oncePerValues, payrollNote, payrollPeriod } from "@/lib/payroll-view";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
 /** The plan table: a man affiliated before the reform, with 30 years of contribution. */
 const TABLE_YEARS = INSS_DEFAULTS.contributedMonths / 12;
 
-const PLAN_ROWS = buildPlanComparisonTable(
-  [MINIMUM_WAGE, 2500, 3500, 5000, INSS_CEILING],
-  TABLE_YEARS,
-  "masculino",
-  true,
+const planRowsFor = oncePerValues((values) =>
+  buildPlanComparisonTable(
+    [values.minimumWage.amount, 2500, 3500, 5000, values.inss.ceiling],
+    TABLE_YEARS,
+    "masculino",
+    true,
+    values,
+  ),
 );
 
 const DESCRIPTION =
@@ -102,17 +107,22 @@ function Calculator() {
     "inss-autonomo-input-v3",
     INSS_DEFAULTS,
   );
-  const result = useMemo(() => calculateInssAutonomo(input), [input]);
+  const payroll = usePayrollYear();
+  const { values } = payroll;
+  const minimumWage = formatBRL(values.minimumWage.amount);
+  const ceiling = formatBRL(values.inss.ceiling);
+  const result = useMemo(() => calculateInssAutonomo(input, values), [input, values]);
 
-  const avisos: string[] = [];
+  const note = payrollNote(payroll);
+  const avisos: string[] = note ? [note] : [];
   if (result.cappedByCeiling) {
     avisos.push(
-      `Sua renda está acima do teto do INSS (${formatBRL(INSS_CEILING)}). A contribuição do plano normal é calculada sobre o teto, e o benefício também fica limitado a ele.`,
+      `Sua renda está acima do teto do INSS (${ceiling}). A contribuição do plano normal é calculada sobre o teto, e o benefício também fica limitado a ele.`,
     );
   }
   if (result.raisedToFloor) {
     avisos.push(
-      `Sua renda está abaixo do salário mínimo (${formatBRL(MINIMUM_WAGE)}). O salário de contribuição não pode ser menor que o mínimo, então a base foi elevada a esse piso.`,
+      `Sua renda está abaixo do salário mínimo (${minimumWage}). O salário de contribuição não pode ser menor que o mínimo, então a base foi elevada a esse piso.`,
     );
   }
   if (!result.minimumTimeReached) {
@@ -133,7 +143,14 @@ function Calculator() {
         description: `Por mês sobre um salário de contribuição de ${formatBRL(result.contributionBase)}`,
         secondaryLabel: "Plano simplificado (11% sobre o salário mínimo)",
         secondaryValue: formatBRL(result.simplifiedPlan.monthlyContribution),
+        note,
       }}
+      notice={
+        <PayrollNotice
+          payroll={payroll}
+          lastYearQuestion={(year) => `Vai pagar a contribuição de um mês de ${year}?`}
+        />
+      }
       form={
         <>
           <FormSection
@@ -144,7 +161,7 @@ function Calculator() {
               label="Renda mensal bruta"
               value={input.grossMonthlyIncome}
               onChange={(v) => setInput({ ...input, grossMonthlyIncome: v })}
-              hint={`Limitada entre ${formatBRL(MINIMUM_WAGE)} e ${formatBRL(INSS_CEILING)} para fins de contribuição`}
+              hint={`Limitada entre ${minimumWage} e ${ceiling} para fins de contribuição`}
             />
             <NumberInput
               label="Meses já contribuídos"
@@ -176,9 +193,12 @@ function Calculator() {
               hint="A data em que a reforma da previdência entrou em vigor"
             />
           </FormSection>
-          <FormEnd onReset={() => setInput(INSS_DEFAULTS)}>
-            <ReferenceYearNotice />
-          </FormEnd>
+          <FormEnd
+            onReset={() => {
+              setInput(INSS_DEFAULTS);
+              payroll.chooseLastYear(false);
+            }}
+          />
         </>
       }
       tape={
@@ -218,7 +238,7 @@ function Calculator() {
               rows: [
                 {
                   label: "Teto do benefício — plano normal",
-                  value: formatBRL(INSS_CEILING),
+                  value: ceiling,
                   subtext: "Benefícios proporcionais à média das contribuições, até o teto do INSS",
                 },
                 {
@@ -260,7 +280,7 @@ function Calculator() {
           <CompareBars
             title="Até quanto o benefício pode chegar"
             bars={[
-              { label: "Plano normal", value: INSS_CEILING, isMain: true },
+              { label: "Plano normal", value: values.inss.ceiling, isMain: true },
               { label: "Plano simplificado", value: result.simplifiedPlanBenefitEstimate },
             ]}
           />
@@ -279,14 +299,21 @@ function Calculator() {
               O plano mais barato não é automaticamente o melhor: o simplificado limita seus
               benefícios a um salário mínimo e não conta tempo para a aposentadoria por tempo de
               contribuição. Confirme sua situação no extrato do CNIS, no Meu INSS, e consulte um
-              profissional de previdência antes de decidir. Valores de referência do ano-base{" "}
-              {result.referenceYear}.
+              profissional de previdência antes de decidir. Valores usados:{" "}
+              <a href={values.minimumWage.sourceUrl} target="_blank" rel="noreferrer">
+                salário mínimo de {yearOf(values.minimumWage)}
+              </a>
+              , {minimumWage}, e{" "}
+              <a href={values.inss.sourceUrl} target="_blank" rel="noreferrer">
+                teto do INSS de {yearOf(values.inss)}
+              </a>
+              , {ceiling}.
             </p>
           </DisclaimerBox>
         </>
       }
     >
-      <PlanTableSection grossMonthlyIncome={input.grossMonthlyIncome} />
+      <PlanTableSection values={values} grossMonthlyIncome={input.grossMonthlyIncome} />
       <FAQSection items={FAQ} />
       <RelatedCalculators excludeSlug="inss-autonomo" />
       <RelatedPosts slugs={relatedPostsFor("inss-autonomo")} />
@@ -294,9 +321,16 @@ function Calculator() {
   );
 }
 
-function PlanTableSection({ grossMonthlyIncome }: { grossMonthlyIncome: number }) {
+function PlanTableSection({
+  values,
+  grossMonthlyIncome,
+}: {
+  values: PayrollValues;
+  grossMonthlyIncome: number;
+}) {
+  const rows = planRowsFor(values);
   const nearest = nearestLevel(
-    PLAN_ROWS.map((row) => row.grossMonthlyIncome),
+    rows.map((row) => row.grossMonthlyIncome),
     grossMonthlyIncome,
   );
   return (
@@ -310,7 +344,8 @@ function PlanTableSection({ grossMonthlyIncome }: { grossMonthlyIncome: number }
       <ScrollRegion labelledBy="inss-autonomo-table-caption">
         <table>
           <caption id="inss-autonomo-table-caption" className="sr-only">
-            Contribuição mensal e benefício estimado nos planos de 20% e 11%, em 2026
+            Contribuição mensal e benefício estimado nos planos de 20% e 11%,{" "}
+            {payrollPeriod(values)}
           </caption>
           <thead>
             <tr>
@@ -333,7 +368,7 @@ function PlanTableSection({ grossMonthlyIncome }: { grossMonthlyIncome: number }
             </tr>
           </thead>
           <tbody>
-            {PLAN_ROWS.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.grossMonthlyIncome}
                 data-yours={row.grossMonthlyIncome === nearest || undefined}

@@ -2,43 +2,58 @@ import { YourRowNote } from "@/components/calculator/results";
 import { Band } from "@/components/layout/Prose";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "@/data/calculator-defaults";
-import {
-  DIVISOR_BEFORE_EC_141,
-  FULL_TIME_WEEK,
-  HOURLY_DIVISORS,
-  MIN_NIGHT_PREMIUM,
-} from "@/lib/calculators/extra-pay";
-import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
+import { FULL_TIME_WEEK, HOURLY_DIVISORS, MIN_NIGHT_PREMIUM } from "@/lib/calculators/extra-pay";
+import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { buildOvertimeTable, calculateNetSalary } from "@/lib/calculators/salarioLiquido";
 import { formatBRL, formatNumber } from "@/lib/format";
 import { nearestLevel } from "@/lib/nearest";
+import { oncePerValues } from "@/lib/payroll-view";
 
 const OVERTIME_HOURS = 10;
-const TABLE_SALARIES = [MINIMUM_WAGE, 2000, 2500, 3000, 4000, 5000, 6000, 8000];
-const ROWS = buildOvertimeTable(TABLE_SALARIES, OVERTIME_HOURS);
-const AT_EXEMPTION_LIMIT = ROWS.find((row) => row.monthlyGrossSalary === 5000);
-
+/** After the minimum wage. */
+const TABLE_SALARIES = [2000, 2500, 3000, 4000, 5000, 6000, 8000];
 const SHIFT_SALARY = 2500;
-const SHIFT_EXAMPLE = calculateNetSalary({
-  ...SALARY_DEFAULTS,
-  monthlyGrossSalary: SHIFT_SALARY,
-  extraPay: {
-    ...EXTRA_PAY_DEFAULTS,
-    schedule: "12x36",
-    isNightShift: true,
-    hazardGrade: "medium",
-  },
+
+const contentFor = oncePerValues((values) => {
+  const rows = buildOvertimeTable(
+    [values.minimumWage.amount, ...TABLE_SALARIES],
+    OVERTIME_HOURS,
+    values,
+  );
+  return {
+    rows,
+    atExemptionLimit: rows.find((row) => row.monthlyGrossSalary === 5000),
+    shiftExample: calculateNetSalary(
+      {
+        ...SALARY_DEFAULTS,
+        monthlyGrossSalary: SHIFT_SALARY,
+        extraPay: {
+          ...EXTRA_PAY_DEFAULTS,
+          schedule: "12x36",
+          isNightShift: true,
+          hazardGrade: "medium",
+        },
+      },
+      values,
+    ),
+  };
 });
 
 const DIVISOR = HOURLY_DIVISORS[FULL_TIME_WEEK];
 
 export function OvertimeTableSection({
+  values,
   monthlyGrossSalary,
 }: {
+  values: PayrollValues;
   monthlyGrossSalary: number | null;
 }) {
-  const nearest = nearestLevel(TABLE_SALARIES, monthlyGrossSalary);
-  const { extraPay } = SHIFT_EXAMPLE;
+  const { rows, atExemptionLimit, shiftExample } = contentFor(values);
+  const nearest = nearestLevel(
+    rows.map((row) => row.monthlyGrossSalary),
+    monthlyGrossSalary,
+  );
+  const { extraPay } = shiftExample;
 
   return (
     <Band id="hora-extra" title="Quanto vale a hora extra com a semana de 42 horas">
@@ -52,7 +67,7 @@ export function OvertimeTableSection({
           Emenda Constitucional 141/2026
         </a>
         ). O salário não diminui, e a hora vale mais: ele é dividido por {DIVISOR}, e não por{" "}
-        {DIVISOR_BEFORE_EC_141} (
+        {HOURLY_DIVISORS["44h"]} (
         <a
           href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/D13173.htm"
           target="_blank"
@@ -94,7 +109,7 @@ export function OvertimeTableSection({
             </tr>
           </thead>
           <tbody>
-            {ROWS.map((row) => (
+            {rows.map((row) => (
               <tr
                 key={row.monthlyGrossSalary}
                 data-yours={row.monthlyGrossSalary === nearest || undefined}
@@ -117,14 +132,14 @@ export function OvertimeTableSection({
         depois de INSS e imposto de renda, para quem não tem dependentes.
       </p>
 
-      {AT_EXEMPTION_LIMIT ? (
+      {atExemptionLimit ? (
         <>
           <h3>Perto de R$ 5.000, a hora extra rende menos</h3>
           <p>
             Quem ganha R$ 5.000 não tem imposto de renda retido. Com {OVERTIME_HOURS} horas extras,
             o mês passa desse limite e o imposto aparece: dos{" "}
-            {formatBRL(AT_EXEMPTION_LIMIT.overtimeGross)} a mais, sobram{" "}
-            {formatBRL(AT_EXEMPTION_LIMIT.overtimeNet)}.
+            {formatBRL(atExemptionLimit.overtimeGross)} a mais, sobram{" "}
+            {formatBRL(atExemptionLimit.overtimeNet)}.
           </p>
         </>
       ) : null}
@@ -182,9 +197,9 @@ export function OvertimeTableSection({
               são {formatBRL(extraPay.nightPay)}.
             </li>
             <li>
-              Bruto do mês: {formatBRL(SHIFT_EXAMPLE.monthlyGrossPay)}. Líquido:{" "}
-              {formatBRL(SHIFT_EXAMPLE.monthlyNetSalary)}, ou {formatBRL(SHIFT_EXAMPLE.extraPayNet)}{" "}
-              a mais do que só com o salário.
+              Bruto do mês: {formatBRL(shiftExample.monthlyGrossPay)}. Líquido:{" "}
+              {formatBRL(shiftExample.monthlyNetSalary)}, ou {formatBRL(shiftExample.extraPayNet)} a
+              mais do que só com o salário.
             </li>
           </ol>
         </>

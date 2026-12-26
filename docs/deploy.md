@@ -1,7 +1,9 @@
 # Deploy
 
 This Worker is published by Cloudflare **Workers Builds**, triggered by a push
-to Git. There is no deploy GitHub Action: `ci.yml` only verifies.
+to Git. There is no deploy GitHub Action: `ci.yml` only verifies. One workflow
+pushes to `main` by itself, `dated-values.yml`, on the day a minimum wage or an
+INSS table already on file comes into force (decision D13).
 
 ## What is configured in the dashboard
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { type TaxFreeBenefitsInput } from "../../src/lib/calculators/beneficiosFiscais";
 import {
   buildBenefitEquivalenceTable,
+  calculateNetSalary,
   calculateTaxFreeBenefits,
-  type TaxFreeBenefitsInput,
-} from "../../src/lib/calculators/beneficiosFiscais";
-import { calculateNetSalary } from "../../src/lib/calculators/salarioLiquido";
+} from "../values-2026";
 
 const BASELINE: TaxFreeBenefitsInput = {
   monthlyGrossSalary: 5_000,

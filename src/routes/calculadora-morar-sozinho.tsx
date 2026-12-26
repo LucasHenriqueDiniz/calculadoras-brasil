@@ -5,7 +5,6 @@ import { CurrencyInput } from "@/components/calculator/fields";
 import { BreakdownTable, CompositionChart, DisclaimerBox } from "@/components/calculator/results";
 import { ResultTape } from "@/components/calculator/ResultTape";
 import { FAQSection, type FAQItem } from "@/components/calculator/FAQSection";
-import { ReferenceYearNotice } from "@/components/calculator/ReferenceYearNotice";
 import { RelatedCalculators } from "@/components/calculator/RelatedCalculators";
 import { RelatedPosts } from "@/components/calculator/RelatedPosts";
 import { Prose } from "@/components/layout/Prose";
@@ -13,7 +12,6 @@ import { CAPITAL_LIVING_COSTS } from "@/data/capital-living-costs";
 import { LIVING_ALONE_DEFAULTS } from "@/data/calculator-defaults";
 import { getCalculator, relatedPostsFor } from "@/data/calculators";
 import { formatBRL } from "@/lib/format";
-import { MINIMUM_WAGE } from "@/lib/calculators/inss-constants";
 import {
   FINANCIAL_STATUS_BANDS,
   buildCapitalCostTable,
@@ -21,8 +19,11 @@ import {
   type LivingAloneInput,
   type LivingAloneResult,
 } from "@/lib/calculators/livingAlone";
+import { yearOf } from "@/lib/calculators/payroll-values";
+import { BUILD_VALUES, oncePerValues } from "@/lib/payroll-view";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
@@ -36,11 +37,11 @@ const DEFAULT_RESULT = calculateLivingAloneCost(LIVING_ALONE_DEFAULTS);
 
 /** The flat the capitals table prices: the page's scenario, not a source's figure. */
 const RENT_AREA_M2 = 40;
-const CAPITAL_TABLE = buildCapitalCostTable(
-  CAPITAL_LIVING_COSTS.capitals,
-  RENT_AREA_M2,
-  MINIMUM_WAGE,
+const capitalTableFor = oncePerValues(({ minimumWage }) =>
+  buildCapitalCostTable(CAPITAL_LIVING_COSTS.capitals, RENT_AREA_M2, minimumWage.amount),
 );
+// For the figures in reais, which no wage changes.
+const CAPITAL_TABLE = capitalTableFor(BUILD_VALUES);
 const DEAREST = CAPITAL_TABLE[0];
 const CHEAPEST = CAPITAL_TABLE[CAPITAL_TABLE.length - 1];
 
@@ -325,8 +326,10 @@ function LivingAloneTape({ result, shareText }: { result: LivingAloneResult; sha
   );
 }
 
-/** The editorial section under the calculator. Static, so it takes no props. */
+/** The editorial section under the calculator. Only the wage in it follows the date. */
 function CapitalCostSection() {
+  const { values, year, pending } = usePayrollYear();
+  const { minimumWage } = values;
   return (
     <Prose>
       <h2>Quanto custa morar sozinho em cada capital</h2>
@@ -337,7 +340,6 @@ function CapitalCostSection() {
         lei define para um adulto por mês. Condomínio, contas e transporte ficam de fora, por isso é
         um piso, não o custo total.
       </p>
-      <ReferenceYearNotice scope="minimumWageColumn" />
       <ScrollRegion labelledBy="morar-sozinho-table-caption">
         <table>
           <caption id="morar-sozinho-table-caption" className="sr-only">
@@ -361,7 +363,7 @@ function CapitalCostSection() {
             </tr>
           </thead>
           <tbody>
-            {CAPITAL_TABLE.map((row) => (
+            {capitalTableFor(values).map((row) => (
               <tr key={row.city}>
                 <th scope="row">
                   {row.city} ({row.uf})
@@ -380,8 +382,12 @@ function CapitalCostSection() {
         tamanhos. Os de um dormitório custam mais por m²: no país,{" "}
         {perSquareMetre(ONE_BEDROOM_RENT_PER_M2)} contra {perSquareMetre(ALL_SIZES_RENT_PER_M2)} da
         média. Boa Vista, Macapá, Palmas, Porto Velho e Rio Branco têm cesta básica, mas não têm
-        índice de aluguel, e ficaram de fora. O salário mínimo usado é o de 2026,{" "}
-        {formatBRL(MINIMUM_WAGE)}.
+        índice de aluguel, e ficaram de fora. O{" "}
+        <a href={minimumWage.sourceUrl} target="_blank" rel="noreferrer">
+          salário mínimo
+        </a>{" "}
+        usado é o de {yearOf(minimumWage)}, {formatBRL(minimumWage.amount)}.
+        {pending.minimumWage ? ` O de ${year} ainda não entrou na tabela.` : null}
       </p>
       <p>
         Fontes:{" "}

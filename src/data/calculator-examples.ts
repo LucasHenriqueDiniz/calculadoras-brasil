@@ -8,6 +8,7 @@ import { calculateLivingAloneCost } from "@/lib/calculators/livingAlone";
 import { calculateMovingCost } from "@/lib/calculators/movingCost";
 import { calculatePetCost } from "@/lib/calculators/petCost";
 import { calculateSupplementaryPension } from "@/lib/calculators/previdenciaComplementar";
+import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { calculateNetSalary } from "@/lib/calculators/salarioLiquido";
 import { calculateSubscriptions } from "@/lib/calculators/subscriptions";
 import { formatBRL } from "@/lib/format";
@@ -39,7 +40,7 @@ function largest(rows: readonly { label: string; monthly: number }[]) {
  * Each calculator run with the values it opens with, by slug. The home page calls this from its
  * loader, so the calculators reach the visitor's browser only on their own pages.
  */
-export function calculatorExamples(): Record<string, CalculatorExample> {
+export function calculatorExamples(values: PayrollValues): Record<string, CalculatorExample> {
   const car = calculateCarCost(defaults.CAR_DEFAULTS);
   const livingAlone = calculateLivingAloneCost(defaults.LIVING_ALONE_DEFAULTS);
   const bill = calculateElectricityBill({
@@ -51,11 +52,11 @@ export function calculatorExamples(): Record<string, CalculatorExample> {
   const pet = calculatePetCost(defaults.PET_DEFAULTS);
   const regimes = compareIrpfRegimes(defaults.IRPF_DEFAULTS);
   const irpf = regimes[regimes.better];
-  const salary = calculateNetSalary(defaults.SALARY_DEFAULTS);
-  const inss = calculateInssAutonomo(defaults.INSS_DEFAULTS);
-  const contracts = calculateCltVsPj(defaults.CLT_VS_PJ_DEFAULTS);
+  const salary = calculateNetSalary(defaults.SALARY_DEFAULTS, values);
+  const inss = calculateInssAutonomo(defaults.INSS_DEFAULTS, values);
+  const contracts = calculateCltVsPj(defaults.CLT_VS_PJ_DEFAULTS, values);
   const pension = calculateSupplementaryPension(defaults.PENSION_DEFAULTS);
-  const benefits = calculateTaxFreeBenefits(defaults.BENEFITS_DEFAULTS);
+  const benefits = calculateTaxFreeBenefits(defaults.BENEFITS_DEFAULTS, values);
 
   return {
     "custo-carro": {

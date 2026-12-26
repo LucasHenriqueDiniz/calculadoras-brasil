@@ -6,10 +6,19 @@
  * (Anexos III and V in the wording of LC 155/2016, vigência 01/01/2018):
  * docs/research/2026-10-18-pj-simples-nacional/fetches/planalto-lc-123-2006-art-18-anexos.md.
  *
- * ⚠️ Both annexes carry "Vide Lei Complementar nº 214, de 2025" — the tax reform.
- * Its effect on the DAS in 2026 was not researched; these are the tables
- * Planalto prints as current.
+ * The tax reform replaces both annexes on 2027-01-01 (LC 214/2025, art. 519 and Anexos XX and XXII).
+ * For 2027 and 2028 the first five bands keep the rates and the parcelas below, and the sixth goes
+ * to 32,9% and 30,4%. The model stops before the sixth (`SIMPLES_MODEL_REVENUE_LIMIT`), so nothing
+ * here follows the date: docs/research/2026-12-26-payroll-values-2027/research.md.
  */
+
+import type { PublishedValue } from "./payroll-values";
+
+export const SIMPLES_ANNEXES_SOURCE: PublishedValue = {
+  from: "2018-01-01",
+  act: "Lei Complementar 123/2006, Anexos III e V",
+  sourceUrl: "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp123.htm",
+};
 
 export type SimplesAnnex = "III" | "V";
 

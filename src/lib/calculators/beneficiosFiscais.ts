@@ -21,6 +21,7 @@
 
 import { calculateNetSalary, transportEmployeeShare } from "./salarioLiquido";
 import { roundToCentavos } from "./money";
+import type { PayrollValues } from "./payroll-values";
 
 export interface TaxFreeBenefitsInput {
   /** The base salary, which sets the vale-transporte share and the rate a raise is taxed at. */
@@ -45,15 +46,18 @@ export interface TaxFreeBenefitsResult {
   taxesOnEquivalentRaise: number;
 }
 
-function netAt(monthlyGrossSalary: number): number {
-  return calculateNetSalary({
-    monthlyGrossSalary,
-    dependants: 0,
-    monthlyPrivatePension: 0,
-    monthlyMealAllowance: 0,
-    monthlyTransportCost: 0,
-    hasUnionDue: false,
-  }).monthlyNetSalary;
+function netAt(monthlyGrossSalary: number, values: PayrollValues): number {
+  return calculateNetSalary(
+    {
+      monthlyGrossSalary,
+      dependants: 0,
+      monthlyPrivatePension: 0,
+      monthlyMealAllowance: 0,
+      monthlyTransportCost: 0,
+      hasUnionDue: false,
+    },
+    values,
+  ).monthlyNetSalary;
 }
 
 /** Wider than any stretch where the net stands still: a raise leaves at least 58% of itself. */
@@ -66,15 +70,19 @@ const FLAT_STRETCH = 0.1;
  * one back, because the INSS and the tax move a whole centavo at a time; the walk
  * therefore starts a little below what the bisection found.
  */
-function equivalentRaise(monthlyGrossSalary: number, target: number): number {
+function equivalentRaise(
+  monthlyGrossSalary: number,
+  target: number,
+  values: PayrollValues,
+): number {
   if (target <= 0) return 0;
 
-  const base = netAt(monthlyGrossSalary);
+  const base = netAt(monthlyGrossSalary, values);
   let low = 0;
   let high = target * 3 + 1;
   for (let step = 0; step < 100; step += 1) {
     const middle = (low + high) / 2;
-    if (netAt(monthlyGrossSalary + middle) - base < target) {
+    if (netAt(monthlyGrossSalary + middle, values) - base < target) {
       low = middle;
     } else {
       high = middle;
@@ -82,13 +90,16 @@ function equivalentRaise(monthlyGrossSalary: number, target: number): number {
   }
 
   let answer = roundToCentavos(Math.max(high - FLAT_STRETCH, 0));
-  while (netAt(monthlyGrossSalary + answer) - base < target - 1e-9) {
+  while (netAt(monthlyGrossSalary + answer, values) - base < target - 1e-9) {
     answer = roundToCentavos(answer + 0.01);
   }
   return answer;
 }
 
-export function calculateTaxFreeBenefits(input: TaxFreeBenefitsInput): TaxFreeBenefitsResult {
+export function calculateTaxFreeBenefits(
+  input: TaxFreeBenefitsInput,
+  values: PayrollValues,
+): TaxFreeBenefitsResult {
   const salary = Math.max(input.monthlyGrossSalary, 0);
   const meal = Math.max(input.monthlyMealAllowance, 0);
   const transportCost = Math.max(input.monthlyTransportCost, 0);
@@ -96,7 +107,7 @@ export function calculateTaxFreeBenefits(input: TaxFreeBenefitsInput): TaxFreeBe
   const employeeShare = transportEmployeeShare(salary, transportCost);
   const transportEmployerShare = roundToCentavos(transportCost - employeeShare);
   const monthlyBenefitTotal = roundToCentavos(meal + transportEmployerShare);
-  const equivalentGrossRaise = equivalentRaise(salary, monthlyBenefitTotal);
+  const equivalentGrossRaise = equivalentRaise(salary, monthlyBenefitTotal, values);
 
   return {
     monthlyMealAllowance: meal,
@@ -122,13 +133,13 @@ export interface BenefitEquivalenceRow {
 export function buildBenefitEquivalenceTable(
   salaries: readonly number[],
   monthlyMealAllowance: number,
+  values: PayrollValues,
 ): BenefitEquivalenceRow[] {
   return salaries.map((monthlyGrossSalary) => {
-    const result = calculateTaxFreeBenefits({
-      monthlyGrossSalary,
-      monthlyMealAllowance,
-      monthlyTransportCost: 0,
-    });
+    const result = calculateTaxFreeBenefits(
+      { monthlyGrossSalary, monthlyMealAllowance, monthlyTransportCost: 0 },
+      values,
+    );
 
     return {
       monthlyGrossSalary,

@@ -8,6 +8,7 @@ import {
 } from "@/components/calculator/fields";
 import {
   MIN_NIGHT_PREMIUM,
+  isShiftSchedule,
   type ExtraPayInput,
   type HazardGrade,
   type WorkSchedule,
@@ -22,6 +23,21 @@ const SCHEDULES: { value: WorkSchedule; label: string }[] = [
   { value: "30h", label: "30 horas por semana" },
   { value: "12x36", label: "Escala 12x36" },
 ];
+
+/** For work done before the week of 42 hours. */
+const OLD_SCHEDULES: typeof SCHEDULES = [
+  { value: "44h", label: "44 horas, até 15/12/2026" },
+  { value: "12x36-44h", label: "12x36, até 15/12/2026" },
+];
+
+const OLD_SCHEDULE_HINT =
+  "Para o que você trabalhou até 15/12/2026, com a hora dividida por 220. Depois disso, é por 210.";
+
+const SCHEDULE_HINTS: Partial<Record<WorkSchedule, string>> = {
+  "44h": OLD_SCHEDULE_HINT,
+  "12x36-44h": OLD_SCHEDULE_HINT,
+  "42h": "O limite da lei caiu de 44 para 42 horas em 16/12/2026.",
+};
 
 const HAZARD_GRADES: { value: HazardGrade; label: string }[] = [
   { value: "none", label: "Não recebo" },
@@ -58,13 +74,15 @@ export function ExtraPayKey({ isOpen, onToggle }: { isOpen: boolean; onToggle: (
 }
 
 interface ExtraPaySectionProps {
+  /** The payment may be for work done before the week of 42 hours. */
+  has44HourWeek: boolean;
   input: ExtraPayInput;
   onChange: (input: ExtraPayInput) => void;
 }
 
-export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
+export function ExtraPaySection({ has44HourWeek, input, onChange }: ExtraPaySectionProps) {
   const change = (changes: Partial<ExtraPayInput>) => onChange({ ...input, ...changes });
-  const isShiftWork = input.schedule === "12x36";
+  const isShiftWork = isShiftSchedule(input.schedule);
 
   return (
     <FormSection
@@ -75,13 +93,9 @@ export function ExtraPaySection({ input, onChange }: ExtraPaySectionProps) {
       <SelectField
         label="Sua jornada"
         value={input.schedule}
-        options={SCHEDULES}
+        options={has44HourWeek ? [...SCHEDULES, ...OLD_SCHEDULES] : SCHEDULES}
         onChange={(value) => change({ schedule: value as WorkSchedule })}
-        hint={
-          input.schedule === "42h"
-            ? "O limite da lei caiu de 44 para 42 horas em 16/12/2026."
-            : undefined
-        }
+        hint={SCHEDULE_HINTS[input.schedule]}
       />
       <SelectField
         label="Insalubridade"

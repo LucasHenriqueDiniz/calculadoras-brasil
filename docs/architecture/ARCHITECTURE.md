@@ -46,7 +46,8 @@ src/
     seo-pages.ts        37 paths + per-page lastmod. Drives BOTH the sitemap and the prerender
     structured-data.ts  JSON-LD builders (WebApplication, BreadcrumbList, FAQPage)
     useDecimalField.ts  usePersistedState.ts  keypad.ts
-    site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts  reference-year.ts
+    site.ts  format.ts  blog.ts  chart-colors.ts  utils.ts
+    brasilia-day.ts  payroll-view.ts  usePayrollYear.ts   which year's wage and INSS table a page uses (D13)
     hundred.ts  nearest.ts   the shares of a hundred squares, the table row nearest a value
   data/
     calculators.ts      metadata for the 12 calculators, keyed by slug
@@ -74,13 +75,13 @@ src/
   router.tsx
   styles.css            fonts, colour tokens and the base elements
   device.css            the parts of the design: .machine .lcd .key .tape .fanfold .sheet (D10)
-  build-constants.d.ts  __BUILD_YEAR__, the one build-time constant (vite.config.ts)
+  build-constants.d.ts  __BUILD_DAY__, the one build-time constant (vite.config.ts)
 ```
 
 ### The domain is pure, and that is measured
 
-`src/lib/calculators/` is 19 modules that do no I/O. Every import in the directory is internal. The
-shared rules (`inss-constants`, `irpf-constants`, `irpf-monthly`, `simples-nacional`,
+`src/lib/calculators/` is 21 modules that do no I/O. Every import in the directory is internal. The
+shared rules (`payroll-values`, `inss`, `irpf-constants`, `irpf-monthly`, `simples-nacional`,
 `antt-freight-floor`, `money`) import at most one another, and a calculator imports them or another
 calculator whose answer it needs: `cltVsPj` and `beneficiosFiscais` call `salarioLiquido`, and
 `previdenciaComplementar` calls `irpf`. This prints any import that leaves the directory:
@@ -165,6 +166,38 @@ port contract here: both adapters return it, the client consumes it, and the dis
 ## Decisions
 
 _Context, decision, and what it rules out. Newest first. A superseded entry stays, marked._
+
+### D13 — A value set by law carries the day it starts, and the pages follow the date
+
+**Status: decided on 2026-12-26**, for issue #72.
+
+**Context.** The minimum wage and the INSS table were two constants with one year between them. Every
+January the site was wrong until somebody edited them, and in the days between the decree and the
+portaria no edit was right: the wage is the new one and the table is still the old one. A payment owed
+from the year before had no page to calculate it at all.
+
+**Decision.**
+
+1. `payroll-values.ts` keeps a list of wages and a list of INSS tables. Each record has its first day,
+   the act and the act's official address. A new year is a new record, added once the act is published,
+   and the old ones stay.
+2. A calculator takes the values as an argument and has no default. The domain still has no clock.
+3. A page renders first with the values of the day it was built (`__BUILD_DAY__`), so that hydration
+   matches, and then with those of today in Brasília (`usePayrollYear`). No deploy is needed at midnight.
+4. While the INSS table belongs to an earlier year, the display, the tape and a note beside them say so.
+   On the net salary and the self-employed pages one key puts last year's values in the sum. The choice
+   is not saved.
+5. The annual return stays on `IRPF_REFERENCE_YEAR`, whatever the date.
+6. `.github/workflows/dated-values.yml` opens an issue when a value passes its review day
+   (`scripts/dated-values.ts`), and commits the new `lastmod` to main when a value on file comes into
+   force. That commit is the one thing in this repository that publishes without a person: it changes
+   dates only, runs every check first, and the figure was already reviewed when its record went in.
+
+**Rules out.**
+
+- A forecast or a figure from the press as a record. The note says that the table is not out instead.
+- Building the new INSS table out of the new wage and the old brackets.
+- Turning the title's year before the INSS table of that year is on file.
 
 ### D12 — A calculator asks for one thing at a time
 
@@ -428,7 +461,7 @@ Decided 2026-09-04. Research and sources:
 **Rules out.** Modelling the 2026 exemption as a bracket change. The law left the brackets alone
 and subtracts a separate reduction from the tax they produce, so a single table cannot express it
 however the numbers are chosen. It also rules out the flat 10% INSS: the correct progressive
-contribution already exists in `inss-constants.ts` in the same directory.
+contribution already exists in `inss.ts` in the same directory.
 
 ### D2 — `calculadoras-brasil` stays as the persisted-data prefix
 

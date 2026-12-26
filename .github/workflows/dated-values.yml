@@ -1,0 +1,107 @@
+name: Dated values
+
+# The minimum wage, the INSS table and the other figures that a law dates. Two jobs, once a day:
+#
+# - `overdue` opens an issue when a value is past the day somebody should have looked at it again.
+# - `republish` rebuilds the site on the day a value on file comes into force. In the browser the
+#   pages change over at midnight by themselves; the prerendered HTML, which is what a search engine
+#   reads, needs a build. It commits the new `lastmod` of those pages to main, and that push is what
+#   Workers Builds publishes. It never brings a value in: whoever added the record did (D13).
+#
+# To rehearse it, run it by hand on a branch with a day of next year. It then pushes to that branch.
+
+on:
+  schedule:
+    # 00:10 in Brasília, and 06:10 for the days when GitHub drops or delays the first one.
+    - cron: "10 3 * * *"
+    - cron: "10 9 * * *"
+  workflow_dispatch:
+    inputs:
+      day:
+        description: "Rehearse as if today were this day (YYYY-MM-DD). Not on main."
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dated-values-${{ github.ref }}
+
+env:
+  # Empty means today. vite.config.ts and scripts/dated-values.ts read it.
+  BUILD_DAY: ${{ github.ref_name != 'main' && inputs.day || '' }}
+
+jobs:
+  overdue:
+    name: Values past their review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Open the issue, or bring the open one up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Dated values are past their review
+        run: |
+          node scripts/dated-values.ts overdue > "$RUNNER_TEMP/overdue.md"
+          cat "$RUNNER_TEMP/overdue.md"
+          # A rehearsal only prints.
+          if [ ! -s "$RUNNER_TEMP/overdue.md" ] || [ -n "$BUILD_DAY" ]; then exit 0; fi
+
+          number=$(gh issue list --state open --limit 200 --json number,title \
+            --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/overdue.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/overdue.md" \
+              --label bug --label "priority: high"
+          fi
+
+  republish:
+    name: Rebuild for a value in force
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Dependencies run below; the token is handed only to the last step.
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Date the pages a value changed
+        id: pages
+        run: |
+          node scripts/dated-values.ts republish
+          git diff --quiet || echo "moved=true" >> "$GITHUB_OUTPUT"
+
+      # A push made with GITHUB_TOKEN does not start ci.yml, so the same checks run here.
+      - uses: pnpm/action-setup@v4
+        if: steps.pages.outputs.moved
+      - name: Check the site on that day
+        if: steps.pages.outputs.moved
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm run lint
+          pnpm test
+          pnpm run build
+          pnpm run test:seo
+      - name: Publish
+        if: steps.pages.outputs.moved
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(seo): date the pages whose payroll values came into force" -- src/lib/seo-pages.ts
+          gh auth setup-git
+          git push origin "HEAD:$GITHUB_REF_NAME"
