@@ -35,7 +35,7 @@ import {
   SIMPLES_ANNEX_V,
   SIMPLES_MODEL_REVENUE_LIMIT,
 } from "@/lib/calculators/simples-nacional";
-import { formatBRL, formatLongDate, formatPlain } from "@/lib/format";
+import { formatBRL, formatLongDate, formatPlain, formatShortDate } from "@/lib/format";
 import { absoluteUrl } from "@/lib/site";
 import { usePayrollYear } from "@/lib/usePayrollYear";
 
@@ -445,7 +445,7 @@ function MetodologiaPage() {
                 <tr key={name}>
                   <th scope="row">{name}</th>
                   <td>{amount}</td>
-                  <td>{formatLongDate(source.from)}</td>
+                  <td>{formatShortDate(source.from)}</td>
                   <td>
                     <a href={source.sourceUrl} target="_blank" rel="noreferrer">
                       {source.act}
