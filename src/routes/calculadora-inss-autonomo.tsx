@@ -193,7 +193,12 @@ function Calculator() {
               hint="A data em que a reforma da previdência entrou em vigor"
             />
           </FormSection>
-          <FormEnd onReset={() => setInput(INSS_DEFAULTS)} />
+          <FormEnd
+            onReset={() => {
+              setInput(INSS_DEFAULTS);
+              payroll.chooseLastYear(false);
+            }}
+          />
         </>
       }
       tape={

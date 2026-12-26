@@ -25,7 +25,12 @@ import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "@/data/calculator-defaults"
 import { relatedPostsFor } from "@/data/calculators";
 import { Band, Prose } from "@/components/layout/Prose";
 import { formatBRL, formatNumber, formatPercent } from "@/lib/format";
-import type { ExtraPayInput } from "@/lib/calculators/extra-pay";
+import {
+  FULL_TIME_WEEK,
+  had44HourWeek,
+  scheduleIn,
+  type ExtraPayInput,
+} from "@/lib/calculators/extra-pay";
 import { yearOf, type PayrollValues } from "@/lib/calculators/payroll-values";
 import {
   buildNetSalaryTable,
@@ -346,10 +351,14 @@ function SalarioLiquidoCalculator() {
   const payroll = usePayrollYear();
   const { values } = payroll;
   const note = payrollNote(payroll);
+  const paymentYear = yearOf(values.minimumWage);
+  const extraInput = useMemo<ExtraPayInput>(
+    () => ({ ...extra.input, schedule: scheduleIn(paymentYear, extra.input.schedule) }),
+    [extra.input, paymentYear],
+  );
   const result = useMemo(
-    () =>
-      calculateNetSalary({ ...input, extraPay: extra.isOpen ? extra.input : undefined }, values),
-    [input, extra, values],
+    () => calculateNetSalary({ ...input, extraPay: extra.isOpen ? extraInput : undefined }, values),
+    [input, extra.isOpen, extraInput, values],
   );
   const extraPay = result.extraPay && result.extraPay.total > 0 ? result.extraPay : null;
 
@@ -368,7 +377,21 @@ function SalarioLiquidoCalculator() {
     setInput(SALARY_DEFAULTS);
     setExtra(EXTRA_PAY_CLOSED);
     setHasTyped(false);
+    payroll.chooseLastYear(false);
     guide.restart();
+  }
+
+  // Of 2026, all but its last two weeks had 44 hours.
+  const weekOf = (isLastYear: boolean) =>
+    isLastYear && payroll.lastYear !== null && had44HourWeek(payroll.lastYear)
+      ? "44h"
+      : FULL_TIME_WEEK;
+
+  function chooseLastYear(isChosen: boolean) {
+    payroll.chooseLastYear(isChosen);
+    if (extra.input.schedule === weekOf(!isChosen)) {
+      setExtra({ ...extra, input: { ...extra.input, schedule: weekOf(isChosen) } });
+    }
   }
 
   const parts: Part[] = [
@@ -416,7 +439,12 @@ function SalarioLiquidoCalculator() {
             setExtra({
               isOpen: extra.isOpen || overtimeHours > 0,
               // What was typed before the section was closed is out of the sum, and stays out.
-              input: { ...(extra.isOpen ? extra.input : EXTRA_PAY_DEFAULTS), overtimeHours },
+              input: {
+                ...(extra.isOpen
+                  ? extraInput
+                  : { ...EXTRA_PAY_DEFAULTS, schedule: weekOf(payroll.isLastYearChosen) }),
+                overtimeHours,
+              },
             })
           }
           extraPay={extraPay}
@@ -435,7 +463,7 @@ function SalarioLiquidoCalculator() {
       fields={fields}
       notice={
         <PayrollNotice
-          payroll={payroll}
+          payroll={{ ...payroll, chooseLastYear }}
           lastYearQuestion={(year) =>
             `O pagamento é de ${year}, como férias, rescisão ou salário atrasado?`
           }
@@ -486,7 +514,8 @@ function SalarioLiquidoCalculator() {
 
           {extra.isOpen ? (
             <ExtraPaySection
-              input={extra.input}
+              has44HourWeek={had44HourWeek(paymentYear)}
+              input={extraInput}
               onChange={(changed) => setExtra({ ...extra, input: changed })}
             />
           ) : null}
@@ -553,7 +582,7 @@ function SalarioLiquidoCalculator() {
                 },
                 ...(extraPay
                   ? [
-                      ...extraPayRows(result.monthlyGrossSalary, extra.input, extraPay, values),
+                      ...extraPayRows(result.monthlyGrossSalary, extraInput, extraPay, values),
                       {
                         label: "Bruto do mês",
                         value: formatBRL(result.monthlyGrossPay),
@@ -646,7 +675,7 @@ function SalarioLiquidoCalculator() {
                   "A contribuição ao PGBL é maior do que sobra do salário. Confira se você digitou o valor de um mês, e não o do ano.",
                 ]
               : []),
-            ...(result.extraPay ? extraPayWarnings(extra.input, result.extraPay) : []),
+            ...(result.extraPay ? extraPayWarnings(extraInput, result.extraPay) : []),
           ]}
           copyText={`Salário líquido: ${formatBRL(result.monthlyNetSalary)}`}
           share={{

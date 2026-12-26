@@ -356,7 +356,7 @@ try {
   ]) {
     const page = textContent(await (await fetch(`${BASE_URL}${route}`)).text());
     assert.equal(
-      page.includes("ainda não foi publicada"),
+      page.includes("A conta ainda usa"),
       isInssPending,
       `${route} must say that the INSS table is last year's only while it is (${payrollDay})`,
     );

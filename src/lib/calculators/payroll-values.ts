@@ -5,7 +5,7 @@
  *
  * A new year is one new record at the end of a list, and an old one is never edited: a payment that
  * was due in 2026 keeps the values of 2026. The pages pick the record by the date
- * (`usePayrollValues`), so a record goes in as soon as its act is published, even before the day it
+ * (`usePayrollYear`), so a record goes in as soon as its act is published, even before the day it
  * takes effect. A forecast, or a figure from the press, does not go in.
  *
  * What was read, and where: docs/research/2026-12-26-payroll-values-2027/research.md.

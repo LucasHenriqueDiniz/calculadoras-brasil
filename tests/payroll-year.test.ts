@@ -13,6 +13,7 @@ import {
   payrollValuesOn,
   yearOf,
 } from "../src/lib/calculators/payroll-values";
+import { scheduleIn } from "../src/lib/calculators/extra-pay";
 import { calculateNetSalary } from "../src/lib/calculators/salarioLiquido";
 import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "../src/data/calculator-defaults";
 import { payrollNote, payrollPeriod, payrollView } from "../src/lib/payroll-view";
@@ -118,7 +119,7 @@ describe("the view of a page", () => {
       const view = payrollView(day, false);
       expect(view.values).toEqual(VALUES_JANUARY_2027);
       expect(view.pending).toEqual({ minimumWage: false, inss: true });
-      expect(payrollNote(view)).toBe("Com o INSS de 2026: a tabela de 2027 ainda não saiu.");
+      expect(payrollNote(view)).toBe("Com o INSS de 2026: a tabela de 2027 ainda não entrou.");
       expect(payrollPeriod(view.values)).toBe("com o INSS de 2026");
     },
   );
@@ -138,6 +139,9 @@ describe("the view of a page", () => {
     const newest = Math.max(...MINIMUM_WAGES.map(yearOf));
     const view = payrollView(`${newest + 1}-01-01`, false);
     expect(view.pending).toEqual({ minimumWage: true, inss: true });
+    expect(payrollNote(view)).toBe(
+      `Com os valores de ${newest}: os de ${newest + 1} ainda não entraram.`,
+    );
   });
 
   it("ignores the choice of a year that is not on file", () => {
@@ -166,6 +170,25 @@ describe("1 January 2027, before the INSS table", () => {
       ).extraPay?.hazardPay;
     expect(hazardPay(VALUES_2026)).toBe(324.2);
     expect(hazardPay(VALUES_JANUARY_2027)).toBe(348.6);
+  });
+
+  it("divides a salary of 2026 by 220 where the week had 44 hours, and never one of 2027", () => {
+    const overtimePay = (year: number, values: typeof VALUES_2026) =>
+      calculateNetSalary(
+        {
+          ...SALARY_DEFAULTS,
+          monthlyGrossSalary: 3000,
+          extraPay: {
+            ...EXTRA_PAY_DEFAULTS,
+            schedule: scheduleIn(year, "44h"),
+            overtimeHours: 10,
+          },
+        },
+        values,
+      ).extraPay?.overtimePay;
+    // 3.000 ÷ 220 × 1,5 × 10, and 3.000 ÷ 210 × 1,5 × 10.
+    expect(overtimePay(2026, VALUES_2026)).toBe(204.55);
+    expect(overtimePay(2027, VALUES_JANUARY_2027)).toBe(214.29);
   });
 
   it("raises the floor of the self-employed and keeps the ceiling", () => {
@@ -227,8 +250,8 @@ describe("the notice", () => {
 
   it.skipIf(hasTableOf2027).each(["2027-01-01", "2027-01-15"])("on %s names both years", (day) => {
     const html = noticeOn(day);
-    expect(html).toContain("A tabela do INSS de 2027 ainda não foi publicada.");
-    expect(html).toContain("A conta usa a de 2026");
+    expect(html).toContain("A conta ainda usa a tabela do INSS de 2026.");
+    expect(html).toContain("a de 2027 não tinha sido publicada");
     expect(html).toMatch(/salário mínimo já é o de 2027, R\$\s1\.743,00/);
     expect(html).toContain("Usar os valores de 2026");
   });

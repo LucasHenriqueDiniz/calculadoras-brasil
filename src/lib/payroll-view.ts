@@ -38,10 +38,11 @@ export function payrollView(day: string, wantsLastYear: boolean): PayrollView {
 
 /** One line for the display and the tape. Null when the sum uses this year's values. */
 export function payrollNote({ values, year, isLastYearChosen, pending }: PayrollView) {
-  if (isLastYearChosen) return `Com os valores de ${yearOf(values.inss)}.`;
-  if (pending.inss) {
-    return `Com o INSS de ${yearOf(values.inss)}: a tabela de ${year} ainda não saiu.`;
-  }
+  const inssYear = yearOf(values.inss);
+  if (isLastYearChosen) return `Com os valores de ${inssYear}.`;
+  if (pending.minimumWage)
+    return `Com os valores de ${inssYear}: os de ${year} ainda não entraram.`;
+  if (pending.inss) return `Com o INSS de ${inssYear}: a tabela de ${year} ainda não entrou.`;
   return null;
 }
 
@@ -51,7 +52,10 @@ export function payrollPeriod({ minimumWage, inss }: PayrollValues): string {
   return yearOf(minimumWage) === inssYear ? `em ${inssYear}` : `com o INSS de ${inssYear}`;
 }
 
-/** What the notice says, as its strong first sentence and the rest. */
+/**
+ * What the notice says, as its strong first sentence and the rest. "Até a última revisão", because a
+ * portaria may be hours old, and the page cannot know.
+ */
 export function payrollNotice({ values, year, isLastYearChosen, pending }: PayrollView) {
   const wage = formatBRL(values.minimumWage.amount);
   const inssYear = yearOf(values.inss);
@@ -65,14 +69,14 @@ export function payrollNotice({ values, year, isLastYearChosen, pending }: Payro
   // Nobody updated the site: the decree comes out in December.
   if (pending.minimumWage) {
     return {
-      title: `Valores de ${inssYear}.`,
-      text: `O salário mínimo e a tabela do INSS de ${year} ainda não entraram nesta conta, e o resultado pode mudar.`,
+      title: `A conta ainda usa os valores de ${inssYear}.`,
+      text: `O salário mínimo e a tabela do INSS de ${year} ainda não entraram, e o resultado pode mudar.`,
     };
   }
   if (pending.inss) {
     return {
-      title: `A tabela do INSS de ${year} ainda não foi publicada.`,
-      text: `A conta usa a de ${inssYear}, e o resultado pode mudar quando a nova sair. O salário mínimo já é o de ${year}, ${wage}.`,
+      title: `A conta ainda usa a tabela do INSS de ${inssYear}.`,
+      text: `Até a última revisão desta página, a de ${year} não tinha sido publicada. O resultado pode mudar quando ela sair. O salário mínimo já é o de ${year}, ${wage}.`,
     };
   }
   return { title: `Valores de ${year}.`, text: null };

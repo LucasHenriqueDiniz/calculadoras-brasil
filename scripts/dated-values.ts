@@ -108,8 +108,8 @@ function aYearAfter(day: string): string {
   return `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`;
 }
 
-export function overdueOn(day: string): DatedValue[] {
-  return DATED_VALUES.filter((value) => value.reviewBy <= day);
+export function overdueOn(day: string, values = DATED_VALUES): DatedValue[] {
+  return values.filter((value) => value.reviewBy <= day);
 }
 
 /** Every page whose prerendered HTML has the minimum wage or the INSS table in it. */

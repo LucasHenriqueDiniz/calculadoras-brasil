@@ -328,7 +328,7 @@ function LivingAloneTape({ result, shareText }: { result: LivingAloneResult; sha
 
 /** The editorial section under the calculator. Only the wage in it follows the date. */
 function CapitalCostSection() {
-  const { values } = usePayrollYear();
+  const { values, year, pending } = usePayrollYear();
   const { minimumWage } = values;
   return (
     <Prose>
@@ -387,6 +387,7 @@ function CapitalCostSection() {
           salário mínimo
         </a>{" "}
         usado é o de {yearOf(minimumWage)}, {formatBRL(minimumWage.amount)}.
+        {pending.minimumWage ? ` O de ${year} ainda não entrou na tabela.` : null}
       </p>
       <p>
         Fontes:{" "}

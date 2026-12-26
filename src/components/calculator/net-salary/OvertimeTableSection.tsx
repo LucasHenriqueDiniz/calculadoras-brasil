@@ -2,12 +2,7 @@ import { YourRowNote } from "@/components/calculator/results";
 import { Band } from "@/components/layout/Prose";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 import { EXTRA_PAY_DEFAULTS, SALARY_DEFAULTS } from "@/data/calculator-defaults";
-import {
-  DIVISOR_BEFORE_EC_141,
-  FULL_TIME_WEEK,
-  HOURLY_DIVISORS,
-  MIN_NIGHT_PREMIUM,
-} from "@/lib/calculators/extra-pay";
+import { FULL_TIME_WEEK, HOURLY_DIVISORS, MIN_NIGHT_PREMIUM } from "@/lib/calculators/extra-pay";
 import type { PayrollValues } from "@/lib/calculators/payroll-values";
 import { buildOvertimeTable, calculateNetSalary } from "@/lib/calculators/salarioLiquido";
 import { formatBRL, formatNumber } from "@/lib/format";
@@ -72,7 +67,7 @@ export function OvertimeTableSection({
           Emenda Constitucional 141/2026
         </a>
         ). O salário não diminui, e a hora vale mais: ele é dividido por {DIVISOR}, e não por{" "}
-        {DIVISOR_BEFORE_EC_141} (
+        {HOURLY_DIVISORS["44h"]} (
         <a
           href="https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/D13173.htm"
           target="_blank"

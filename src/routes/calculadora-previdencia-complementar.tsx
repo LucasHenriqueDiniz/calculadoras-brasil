@@ -21,6 +21,7 @@ import { Prose } from "@/components/layout/Prose";
 import { nearestLevel } from "@/lib/nearest";
 import { absoluteUrl } from "@/lib/site";
 import { calculatorStructuredData } from "@/lib/structured-data";
+import { usePayrollYear } from "@/lib/usePayrollYear";
 import { usePersistedState } from "@/lib/usePersistedState";
 import { ScrollRegion } from "@/components/layout/ScrollRegion";
 
@@ -100,6 +101,7 @@ function Calculator() {
     "previdencia-input-v3",
     PENSION_DEFAULTS,
   );
+  const { year } = usePayrollYear();
   const result = useMemo(() => calculateSupplementaryPension(input), [input]);
 
   const summary = `Saldo projetado de ${formatBRL(result.balanceAtHorizon)} em ${duration(result.horizonMonths)}, com ${formatBRL(input.monthlyPgblContribution)} por mês.`;
@@ -115,6 +117,17 @@ function Calculator() {
         secondaryLabel: "Imposto a menos no ano com o PGBL",
         secondaryValue: formatBRL(result.annualIrpfSaving),
       }}
+      notice={
+        year > IRPF_REFERENCE_YEAR ? (
+          <DisclaimerBox>
+            <p>
+              <strong>Regras de {IRPF_REFERENCE_YEAR}.</strong> A economia de imposto é a da
+              declaração sobre a renda de {IRPF_REFERENCE_YEAR}. O que você contribuir em {year}{" "}
+              entra na declaração de {year + 1}, e a economia pode mudar.
+            </p>
+          </DisclaimerBox>
+        ) : null
+      }
       form={
         <>
           <FormSection title="Contribuição" description="Quanto você quer contribuir mensalmente">
@@ -186,7 +199,7 @@ function Calculator() {
                 {
                   label: "Imposto a menos no ano",
                   value: formatBRL(result.annualIrpfSaving),
-                  subtext: `Na declaração de ${IRPF_REFERENCE_YEAR + 1}, sobre a renda de ${IRPF_REFERENCE_YEAR}. É adiado para o resgate, não eliminado.`,
+                  subtext: `Com as regras da renda de ${IRPF_REFERENCE_YEAR}. É adiado para o resgate, não eliminado.`,
                 },
                 {
                   label: "Saldo em 10 anos",

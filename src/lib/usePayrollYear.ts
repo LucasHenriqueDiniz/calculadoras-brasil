@@ -18,7 +18,13 @@ export interface PayrollYear extends PayrollView {
 export function usePayrollYear(): PayrollYear {
   const [day, setDay] = useState(__BUILD_DAY__);
   const [wantsLastYear, chooseLastYear] = useState(false);
-  useLayoutEffect(() => setDay(currentDay()), []);
+  useLayoutEffect(() => {
+    const readClock = () => setDay(currentDay());
+    readClock();
+    // A phone keeps a tab for days, and the year may turn in between.
+    document.addEventListener("visibilitychange", readClock);
+    return () => document.removeEventListener("visibilitychange", readClock);
+  }, []);
 
   const view = useMemo(() => payrollView(day, wantsLastYear), [day, wantsLastYear]);
   return { ...view, chooseLastYear };

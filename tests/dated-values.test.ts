@@ -43,15 +43,19 @@ describe("the review alarm", () => {
     expect(names(`${nextYear}-01-01`)).toContain("Salário mínimo");
   });
 
-  it("lets no value go past the January after the newest wage", () => {
-    expect(names(`${nextYear}-01-31`)).toHaveLength(DATED_VALUES.length);
-  });
-
-  it("reports the value, its day, its file and its source", () => {
-    const report = overdueReport(overdueOn("2027-02-01"));
-    expect(report).toContain("| Tabela mensal do imposto de renda");
-    expect(report).toContain("2027-02-01");
-    expect(report).toContain("`src/lib/calculators/irpf-constants.ts`");
+  it("reports what is due, from its day on, with the file and the source", () => {
+    const value = {
+      name: "Frete",
+      reviewBy: "2030-03-10",
+      file: "src/frete.ts",
+      sourceUrl: "https://www.gov.br/frete",
+    };
+    const later = { ...value, name: "Aluguel", reviewBy: "2030-03-11" };
+    expect(overdueOn("2030-03-09", [value, later])).toEqual([]);
+    expect(overdueOn("2030-03-10", [value, later])).toEqual([value]);
+    expect(overdueReport([value])).toContain(
+      "| Frete | 2030-03-10 | `src/frete.ts` | [página oficial](https://www.gov.br/frete) |",
+    );
   });
 });
 

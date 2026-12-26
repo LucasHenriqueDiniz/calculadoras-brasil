@@ -45,7 +45,7 @@ Both are lists in `src/lib/calculators/payroll-values.ts`, and a new year is one
 5. In `tests/seo-smoke.mjs`, redo by hand the rows that depend on the INSS table: R$ 4.498,50 and R$ 385,11 in the salary table, R$ 220,00 in the overtime table, R$ 6.560,90 in the CLT vs PJ table and R$ 1.103,45 in the benefits table.
 6. See the site on the day: `BUILD_DAY=2028-01-01 pnpm run build`, then `BUILD_DAY=2028-01-01 pnpm run test:seo`.
 
-The note "a tabela do INSS de <ano> ainda não foi publicada" and the year in the net salary title follow from the record. The page of the annual return has its own year, `IRPF_REFERENCE_YEAR`.
+The note "a conta ainda usa a tabela do INSS de <ano>" and the year in the net salary title follow from the record. The page of the annual return has its own year, `IRPF_REFERENCE_YEAR`.
 
 `scripts/dated-values.ts` lists every value kept by hand with the day it has to be looked at again, and `.github/workflows/dated-values.yml` opens an issue on that day. After looking at the source, move `reviewBy` there, even when the value did not change.
 

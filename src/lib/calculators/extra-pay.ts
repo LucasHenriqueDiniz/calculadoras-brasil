@@ -7,7 +7,8 @@
  * week went from 44 to 42 hours on 2026-12-16 and goes to 40 on 2027-12-16
  * (Emenda Constitucional 141/2026, art. 6º); the divisors, 210 and then 200, are
  * in Decreto 13.173/2026, art. 5º. ⚠️ On 2027-12-16 `FULL_TIME_WEEK` becomes "40h"
- * and the page's option for 42 hours goes.
+ * and the page's option for 42 hours stays only for a payment of 2027, as the one
+ * for 44 hours does for 2026 (`scheduleIn`).
  *
  * Every rule here has its source, and what was left out has its reason, in
  * docs/research/2026-12-24-overtime-night-hazard-pay/research.md.
@@ -16,14 +17,16 @@
 import { roundToCentavos } from "./money";
 import type { PayrollValues } from "./payroll-values";
 
-export type WorkSchedule = "42h" | "40h" | "36h" | "30h" | "12x36";
+export type WorkSchedule = "44h" | "42h" | "40h" | "36h" | "30h" | "12x36";
 
 /**
  * Monthly hours the salary pays for: five times the weekly hours. The decree sets
- * 210 and 200, and TST's Súmula 431 the 200. For 12x36, whose average is 42 hours,
- * no rule names a divisor: 210 is this calculator's reading, explained in the note.
+ * 210 and 200, and TST's Súmula 431 the 200; 220 was the one of the 44-hour week.
+ * For 12x36, whose average is 42 hours, no rule names a divisor: 210 is this
+ * calculator's reading, explained in the note.
  */
 export const HOURLY_DIVISORS: Record<WorkSchedule, number> = {
+  "44h": 220,
   "42h": 210,
   "40h": 200,
   "36h": 180,
@@ -34,8 +37,17 @@ export const HOURLY_DIVISORS: Record<WorkSchedule, number> = {
 /** The longest week the law allows today. */
 export const FULL_TIME_WEEK = "42h" satisfies WorkSchedule;
 
-/** The divisor of the 44-hour week, in force until 2026-12-15. */
-export const DIVISOR_BEFORE_EC_141 = 220;
+/**
+ * The 44-hour week ended on 2026-12-15, so only a payment of 2026 can be owed by it. In a later year
+ * a schedule kept from then counts as the longest week of today.
+ */
+const LAST_YEAR_OF_44_HOURS = 2026;
+
+export const had44HourWeek = (paymentYear: number) => paymentYear <= LAST_YEAR_OF_44_HOURS;
+
+export function scheduleIn(paymentYear: number, schedule: WorkSchedule): WorkSchedule {
+  return schedule === "44h" && !had44HourWeek(paymentYear) ? FULL_TIME_WEEK : schedule;
+}
 
 export type HazardGrade = "none" | "minimum" | "medium" | "maximum";
 

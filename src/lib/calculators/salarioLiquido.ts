@@ -23,7 +23,6 @@
  */
 
 import {
-  DIVISOR_BEFORE_EC_141,
   FULL_TIME_WEEK,
   HOURLY_DIVISORS,
   MIN_NIGHT_PREMIUM,
@@ -313,7 +312,7 @@ export function buildOvertimeTable(
 
     return {
       monthlyGrossSalary,
-      hourBefore: monthlyGrossSalary / DIVISOR_BEFORE_EC_141,
+      hourBefore: monthlyGrossSalary / HOURLY_DIVISORS["44h"],
       hour,
       overtimeHour: hour * 1.5,
       doubleHour: hour * 2,

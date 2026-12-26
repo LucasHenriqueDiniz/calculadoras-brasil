@@ -51,7 +51,7 @@ These two rules point in opposite directions on purpose, and mixing them up reac
 - **Everything written into the repo is English**: identifiers, comments, docstrings, test names, docs, commit messages and branch names. The one exception is `README.md`, which is in Portuguese since it presents a Brazilian product.
 - **Everything a visitor reads stays in Brazilian Portuguese**: page titles and descriptions, body and blog copy, form labels, user-facing error messages, SEO copy and JSON-LD. The audience is Brazilian. Translating any of it is a product regression, not a style fix.
 
-A thrown or logged message that no component renders is code, so it is English. The hardcoded copy a `catch` block puts on screen is product text, so it stays Portuguese.
+A thrown or logged message that no component renders is code, so it is English. The body of a GitHub issue is the exception: the owner reads it, so it is in Portuguese, the one `scripts/dated-values.ts` writes included. The hardcoded copy a `catch` block puts on screen is product text, so it stays Portuguese.
 
 ## Cautions
 
